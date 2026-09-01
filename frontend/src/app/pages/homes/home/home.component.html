@@ -1,0 +1,65 @@
+<div class="page">
+
+  <!-- ---------- Navbar (floating cream pill) ---------- -->
+  <nav class="navbar">
+    <a routerLink="/home" class="brand">
+      <img src="images/main/logo.png" alt="โลโก้" class="brand-logo">
+    </a>
+
+    <div class="nav-links">
+      <a routerLink="/home" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}" class="nav-link">แนะนำเมนู</a>
+      <a routerLink="/analysis" routerLinkActive="active" class="nav-link">วิเคราะห์</a>
+      <a routerLink="/history" routerLinkActive="active" class="nav-link">ประวัติ</a>
+    </div>
+
+    <div class="profile-area" (click)="$event.stopPropagation()">
+      <button class="profile-btn" (click)="toggleDropdown($event)">
+        <span>Profile</span>
+        <span class="avatar">👤</span>
+      </button>
+
+      <div class="dropdown" *ngIf="dropdownOpen">
+        <ng-container *ngIf="authService.isLoggedIn(); else guestMenu">
+          <button class="dropdown-item" (click)="goToProfile()">โปรไฟล์ของฉัน</button>
+          <button class="dropdown-item" routerLink="/history">ประวัติการสั่ง</button>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item danger" (click)="logout()">ออกจากระบบ</button>
+        </ng-container>
+        <ng-template #guestMenu>
+        <span class="dropdown-disabled">คุณยังไม่ได้เข้าสู่ระบบ</span>
+          <button class="dropdown-item" (click)="goToLogin()">เข้าสู่ระบบ</button>
+        </ng-template>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ---------- Hero ---------- -->
+  <section class="hero">
+    <img src="images/main/main.png" alt="อาหารแนะนำ" class="hero-img">
+    <h1 class="hero-title">มื้อนี้กินไรดี?</h1>
+    <p class="hero-subtitle">
+      คิดไม่ออกใช่ไหม ลองใช้พวกเราดูสิ<br>
+      เลือกโหมดที่คุณอยากลอง เปิดประสบการณ์ใหม่ๆ ไปพร้อมกับเรา!!!
+    </p>
+  </section>
+
+  <!-- ---------- Feature cards ---------- -->
+  <section class="feature-section">
+    <button class="feature-card" (click)="goToRandomMenu()">
+      <div class="feature-img-box">
+        <img src="images/main/random.png" alt="สุ่มเมนู" class="feature-img">
+      </div>
+      <p class="feature-desc">ลูกเล่นที่น่าลอง<br>สุ่มจากความชอบของคุณ</p>
+      <span class="feature-link">สุ่มเมนู <span class="arrow">➜</span></span>
+    </button>
+
+    <button class="feature-card" (click)="goToAskAi()">
+      <div class="feature-img-box">
+        <img src="images/main/ai.png" alt="แนะนำด้วย AI" class="feature-img">
+      </div>
+      <p class="feature-desc">บอกความต้องการเอง<br>ให้ AI เลือกให้ตรงใจ</p>
+      <span class="feature-link">แนะนำด้วย AI <span class="arrow">➜</span></span>
+    </button>
+  </section>
+
+</div>

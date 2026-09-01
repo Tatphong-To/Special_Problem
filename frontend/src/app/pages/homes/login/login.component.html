@@ -1,0 +1,59 @@
+<div class="login-page">
+
+  <button class="close-btn" routerLink="/home" aria-label="ยกเลิก กลับหน้าหลัก">✕</button>
+
+  <!-- ---------- Left: illustration panel ---------- -->
+  <div class="illustration-panel">
+    <img src="images/main/login.png" alt="KinRai" class="illustration-img">
+  </div>
+
+  <!-- ---------- Right: form panel ---------- -->
+  <div class="form-panel">
+    <h1 class="title">Welcome to<br>KinRai</h1>
+    <p class="subtitle">
+      ขอบคุณที่สนใจมาเป็นส่วนหนึ่งของเรา<br>
+      หวังว่าท่านจะได้รับประสบการณ์ดีๆ
+    </p>
+
+    <form (ngSubmit)="submit()" class="login-form">
+
+      <div class="field">
+        <label for="username">Username</label>
+        <input
+          id="username"
+          type="text"
+          name="username"
+          [(ngModel)]="username"
+          autocomplete="username">
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          type="password"
+          name="password"
+          [(ngModel)]="password"
+          autocomplete="current-password">
+      </div>
+
+      <p class="error-text" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+      <div class="row-between">
+        <label class="remember">
+          <input type="checkbox" name="remember" [(ngModel)]="remember">
+          <span>Remember</span>
+        </label>
+        <a routerLink="/forgot-password" class="forget-link">Forget Password ?</a>
+      </div>
+
+      <button type="submit" class="login-btn" [disabled]="isSubmitting">
+        {{ isSubmitting ? 'กำลังเข้าสู่ระบบ...' : 'Login' }}
+      </button>
+
+      <a routerLink="/signup" class="signup-link">Sign up</a>
+
+    </form>
+  </div>
+
+</div>

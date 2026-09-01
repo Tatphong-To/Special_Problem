@@ -1,0 +1,44 @@
+<div class="topbar">
+  <span class="step-label">ขั้นตอนที่ 1</span>
+  <button class="skip-btn" (click)="skip()">ข้าม</button>
+</div>
+
+<div class="wizard-container">
+
+  <!-- Progress stepper -->
+  <div class="stepper">
+    <div class="stepper-line"></div>
+    <div class="stepper-dot active">
+      <span class="dot"></span>
+      <span class="dot-number">1</span>
+    </div>
+    <div class="stepper-dot">
+      <span class="dot"></span>
+      <span class="dot-number">2</span>
+    </div>
+    <div class="stepper-dot">
+      <span class="dot"></span>
+      <span class="dot-number">3</span>
+    </div>
+  </div>
+
+  <h1 class="title">บอกความชอบของคุณ</h1>
+  <p class="subtitle">เพื่อให้เราสามารถแนะนำคุณได้ตรงใจตั้งแต่ครั้งแรก เราอยากทราบอะไรก่อน</p>
+
+  <h2 class="section-label">รสชาติที่คุณชอบ</h2>
+
+  <div class="chip-group">
+    <button
+      *ngFor="let taste of tasteOptions"
+      class="chip"
+      [class.selected]="isSelected(taste.key)"
+      (click)="toggle(taste.key)">
+      <span>{{ taste.label }}</span>
+    </button>
+  </div>
+
+</div>
+
+<div class="footer">
+  <button class="continue-btn" (click)="next()">เรียบร้อย</button>
+</div>
