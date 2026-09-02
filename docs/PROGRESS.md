@@ -194,3 +194,30 @@
   `scraper.processing.clean.aroifin_clean` — รันจาก project root ด้วย venv python
 - **วิธีรัน scraper ต่อจากนี้**: `cd scraper && .venv\Scripts\activate` แล้ว
   `python -m scraper.<module>` จาก project root (หรือ `.venv/Scripts/python.exe -m ...`)
+
+### Phase 1.2 — Lotus clean
+
+- [scraper/config.py] — เพิ่ม `LOTUS_CLEAN_DIR = DATA_DIR / "clean" / "ingredient" / "lotus"`
+- [scraper/processing/clean/lotus_clean.py] — ใหม่: อ่าน `lotus_raw.xlsx` → normalize → dedupe บน
+  canonical source_url (ตัด query string) → map เข้ารูปตาราง `product` → `products.csv`;
+  reuse `stable_id()` + `text()` จาก `aroifin_clean.py`
+- [scraper/data/clean/ingredient/lotus/products.csv] — ผลรัน:
+  raw 5903 → **unique 5813** (dup url 90 ตัวถูกยุบ); 12 หมวด; blank price/image_url/name/url = 0;
+  blank original_price 4559 (= ไม่มีส่วนลด); blank `source_product_id` 2540 (URL แบบ slug ไม่ใช่ตัวเลข
+  เช่น `/product/lotuss-pathum-...` — เป็นสินค้าจริง แค่คนละ URL scheme, `source_product_id` เป็น
+  reference-only อยู่แล้ว, key จริงคือ `product_key` = hash ของ canonical url, dup = 0)
+
+### ⚠️ พบ bug — BigC pagination (Phase 1.4 blocker)
+
+- `scraper/scrapers/ingredient/bigc.py` **มี** pagination loop (`scrape_category`: วน `page_number` 1→10,
+  URL `{category_url}?limit=90&page={N}`, `break` เมื่อหน้าไหนได้ 0 สินค้า)
+- แต่ **ไม่ทำงานจริง**: หลักฐาน — 13/16 หมวดได้ **90 แถวเป๊ะ** (= `ITEMS_PER_PAGE`), อีก 3 หมวด < 90
+  (ผัก 87, ปลาและอาหารทะเล 83, ไข่ 38); `product_id`/`source_url` **ซ้ำ 0** ทั้งไฟล์ → หน้า 2 ไม่ได้
+  ดึงของหน้า 1 ซ้ำ แต่ได้ `[]` → `break` หลังหน้า 1 ทุกหมวด
+- เทียบ Lotus (สินค้าประเภทเดียวกัน ใช้ scroll): เนื้อสัตว์ Lotus 1139 vs BigC 90; เครื่องปรุง Lotus ~1011
+- สรุป: **URL param `?limit=90&page=N` ไม่ได้ขับ pagination ของ BigC** (เว็บน่าจะใช้ infinite scroll /
+  load-more เหมือน Lotus) → เก็บได้แค่ ≤90 ตัวแรก/หมวด; ข้อมูล BigC 1378 แถว = truncated หนัก
+  (13 หมวดที่ตัน 90 ขาดสินค้าส่วนใหญ่ไป); 3 หมวดที่ < 90 คือหมวดที่เก็บครบจริง
+- secondary: `discount_percent` regex ไม่เคย match → คอลัมน์ว่าง 100% (clean จะ drop ทิ้งอยู่แล้ว)
+- **รอเจ้าของตัดสินใจ**: (ก) แก้ bigc.py ใช้ scroll แบบ Lotus แล้ว re-scrape ให้ครบ, หรือ
+  (ข) ยอมรับ 1378 แถวเท่าที่มี แล้ว clean ต่อตามแผน

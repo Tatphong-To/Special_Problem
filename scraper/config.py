@@ -60,6 +60,7 @@ INGREDIENT_RAW_DIR.mkdir(parents=True, exist_ok=True)
 
 LOTUS_BASE_URL = "https://www.lotuss.com/th"
 LOTUS_RAW_FILE = INGREDIENT_RAW_DIR / "lotus_raw.xlsx"
+LOTUS_CLEAN_DIR = DATA_DIR / "clean" / "ingredient" / "lotus"
 
 LOTUS_CATEGORIES = {
     "ข้าว": (
