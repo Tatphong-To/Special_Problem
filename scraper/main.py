@@ -124,6 +124,13 @@ def run_export() -> None:
     build_database.main()
 
 
+def run_profile(sources: list[str]) -> int:
+    from scraper.processing.profiling import profile_clean
+
+    _banner("PROFILE: clean CSV data-quality gate")
+    return profile_clean.main(["--source", *sources] if sources else None)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m scraper.main",
@@ -154,6 +161,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--all",
         action="store_true",
         help="= --clean (ทุกแหล่ง) + --export (ไม่รวม --scrape)",
+    )
+    parser.add_argument(
+        "--profile",
+        nargs="*",
+        metavar="SOURCE",
+        help="รัน data-quality profiler บน clean CSV (ไม่ระบุ source = ทุกแหล่ง)",
     )
     parser.add_argument(
         "--yes",
@@ -187,6 +200,10 @@ def main(argv: list[str] | None = None) -> None:
         if args.export:
             run_export()
             did_something = True
+
+    if args.profile is not None:
+        run_profile(args.profile)
+        did_something = True
 
     if not did_something:
         parser.print_help()

@@ -354,3 +354,17 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - **⚠️ caveat ตอน apply**: ต้องยืนยันชื่อ constraint เดิมด้วย `SELECT conname FROM pg_constraint ...`
   ก่อน DROP จริง (มี comment เตือนในไฟล์ + note ใน PLAN Phase 4.0); ยังไม่มี DB รันในตอนนี้ →
   Flyway จะ apply V1+V2 ตอน Phase 3/4
+
+### Phase 1.9 — data-quality profiler
+
+- [scraper/processing/profiling/profile_clean.py] — ใหม่: เช็ค clean CSV ทั้ง 4 แหล่ง vs schema
+  V1/V2 — key null/dup (blocker), NOT NULL (blocker), numeric parse/ติดลบ (blocker), FK ครบ (blocker),
+  row-count เทียบ raw, null-rate ทุกคอลัมน์, value domain (`source` literal, `category` ⊆ config);
+  warnings: needs_review, original_price<price, BigC 90-cap, food ไม่มี TH name ฯลฯ
+  - `Report` class (blockers/warnings/metrics/verdict); helper `check_key/check_not_null/check_numeric/check_fk`
+  - **cross-source metric** (rough, ก่อน Phase 2): ingredient names 2483 → lowercase+substring ใน
+    product_name 16.8% / food_name (EN+TH) 2.6% / either 17.0%
+  - CLI `--source [..] --json`, exit 0 = ทุกแหล่ง READY / 1 = มี NOT READY
+- [scraper/main.py] — เพิ่ม `--profile [SOURCE...]` → เรียก `profile_clean.main()`
+- **ผลรัน**: NOT READY ครั้งแรกที่ aroifin (recipe_ingredients key ซ้ำ 49 คู่) → หลัง V2 + แก้ profiler
+  ให้ key = `(recipe_id, ingredient_id, position)` → **ทุกแหล่ง READY, exit 0**

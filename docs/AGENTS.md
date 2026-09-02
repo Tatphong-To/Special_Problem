@@ -40,8 +40,9 @@ Special_Problem-add-agent-planning/   # working dir (branch: Tatphong-Update)
       ingredient/{bigc.py, lotus.py}   # makro.py = stub ว่าง (รอลบ Phase 0.5)
       nutrition/{calforlife.py}        # ไฟล์ว่างใน branch นี้ — โค้ดจริง 1249 บรรทัดอยู่ origin/main (PLAN 1.8)
       recipe/{aroifin.py}              # wongnai.py = dead code, import พัง (รอลบ Phase 0.5)
-    processing/         # แยกตามขั้นตอน (clean → export)
+    processing/         # แยกตามขั้นตอน (clean → profile → export)
       clean/{aroifin_clean.py, lotus_clean.py, bigc_clean.py, calforlife_clean.py, product_common.py}
+      profiling/{profile_clean.py}   # data-quality gate: clean CSV vs schema (READY/NOT READY)
       export/{build_database.py, _workbook.py}   # รวมทุก clean CSV → food_database.xlsx (โมดูลเดียว)
     data/
       raw/

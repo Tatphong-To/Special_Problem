@@ -91,8 +91,14 @@
   copy `calforlife.py` (1248 บรรทัด) จาก `bc15e83` + แก้ **แค่ 3 บรรทัด import** (flat → package `scraper.`);
   constants ครบใน config, output 31 คอลัมน์ตรง schema, checkpoint format ตรงไฟล์ที่มี → resume หน้า 71 ได้
   **สถานะ = parked** ไม่รัน scrape (รอ Phase 8.1) — รายละเอียดผลเทียบใน PROGRESS 2026-09-02
-- **1.9** (optional) profiling ต่อแหล่ง — reuse pattern จาก `wongnai_profiling.py` เดิม
-  (verdict READY / NOT READY ก่อน DB load)
+- ~~**1.9** profiling — data-quality gate~~ ✅ (2026-09-02) — `processing/profiling/profile_clean.py`
+  เช็ค clean CSV ทั้ง 4 แหล่ง vs schema V1/V2: key null/dup, NOT NULL, numeric sanity, FK ครบ,
+  row-count เทียบ raw, null-rate, + cross-source ingredient-name coverage (rough) ก่อน Phase 2;
+  verdict READY/NOT READY, exit 1 ถ้ามี NOT READY; เข้า `main.py --profile [SOURCE...]` ด้วย
+  - **ผลรัน (2026-09-02): ทุกแหล่ง READY** (หลังแก้ V2) — warnings: aroifin 28 needs_review,
+    lotus 7 แถว original_price<price, bigc 13 หมวด=90 (truncation ที่รู้แล้ว)
+  - **⚠️ cross-source coverage ต่ำ**: ingredient names 2483 → substring match ใน product 16.8% /
+    food 2.6% / either 17.0% → Phase 2 ต้องใช้ fuzzy/token matching จริงจัง, coverage อาจจำกัด
 - ~~**1.10** orchestration~~ ✅ (2026-09-02) — `scraper/main.py` เขียนใหม่เป็น argparse CLI:
   `--scrape SOURCE... | all` (ไม่มี default; `all` ยกเว้น calforlife ที่ parked + ต้องยืนยัน;
   `bigc` print เตือน pagination ก่อนรัน) · `--clean [SOURCE...]` · `--export` · `--all` (= clean ทุกแหล่ง
