@@ -179,3 +179,18 @@
   ควรอยู่ใน scraper/); อัปเดต AGENTS.md §2 + §7 และ PLAN 1.1/8.2/Pending ให้ตรง
 - ยืนยัน Python บนเครื่อง: `python` = 3.13.3 (`C:\Python313\python.exe`), `py -3.13` = 3.13.3;
   py launcher ไม่มี 3.14 → Phase 1.1 ใช้ 3.13
+
+### Phase 1.1 — ตั้ง venv scraper
+
+- [scraper/.venv/] — `python -m venv .venv` (Python 3.13.3); pip 26.2.1; ไม่ track ใน git
+  (`.gitignore` มี `scraper/.venv/`)
+- [scraper/requirements.txt] — `pip install -r requirements.txt` สำเร็จ; เวอร์ชันที่ติดตั้ง (สำหรับ repro):
+  beautifulsoup4 4.15.0 · pandas 3.0.5 · numpy 2.5.2 · openpyxl 3.1.5 · playwright 1.62.0 ·
+  requests 2.34.2 (+ deps: greenlet, pyee, soupsieve, et-xmlfile, python-dateutil, tzdata, urllib3 ฯลฯ)
+  — requirements.txt ยังเป็น top-level ไม่ pin version (ถ้าต้องการ reproducible build ค่อย pin ทีหลัง)
+- [playwright] — `playwright install chromium` → `chromium-1234` + `chromium_headless_shell-1234`
+  ที่ `C:\Users\USER\AppData\Local\ms-playwright\`; ทดสอบ `chromium.launch()` ผ่าน (v151.0.7922.34)
+- import test ผ่าน: `scraper.config`, `scraper.scrapers.{recipe.aroifin, ingredient.lotus, ingredient.bigc}`,
+  `scraper.processing.clean.aroifin_clean` — รันจาก project root ด้วย venv python
+- **วิธีรัน scraper ต่อจากนี้**: `cd scraper && .venv\Scripts\activate` แล้ว
+  `python -m scraper.<module>` จาก project root (หรือ `.venv/Scripts/python.exe -m ...`)
