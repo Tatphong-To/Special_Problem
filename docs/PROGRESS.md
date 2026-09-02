@@ -484,3 +484,20 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   ไม่ dirty git tree
 - **Phase 2 เสร็จ** (2.1 ✅ / 2.2 ✅ / 2.4 ✅ / 2.5 ✅ / 2.3 ⏸ parked → 8.1a) — output ทั้งหมดใน
   `scraper/data/match/` พร้อมให้ Phase 3 DB loader ใช้ต่อ (ยังไม่แตะ DB)
+
+### Phase 4.0 — schema verify + apply V1/V2 (2026-09-02)
+
+- `docker compose up -d postgres` — postgres **16.15-alpine**, volume
+  `special_problem-add-agent-planning_mealrec_pgdata` **สร้างใหม่** (ไม่เคยมี) → DB `mealrec` ว่างเปล่า
+- **ไม่มี schema drift** — DB ไม่เคยถูกรันใส่ (ไม่มี `flyway_schema_history`, ไม่มีตาราง) →
+  ความกังวลเรื่อง `ddl-auto=update` เดิม N/A กับ DB instance นี้
+- **config conflict ยืนยัน** (ยังไม่แก้ — รอ Phase 4.1): `application.properties` (`ddl-auto=update`,
+  `spring.datasource.url=${DB_URL}` env) ชนะ precedence เหนือ `application.yml` (`ddl-auto: validate`,
+  datasource hardcode, flyway config)
+- **apply V1+V2 ผ่าน Flyway CLI** (`flyway/flyway:10` docker, mount `backend/.../db/migration`,
+  `-baselineOnMigrate=true -baselineVersion=0`) → สำเร็จทั้ง 2 migration
+  - **12 ตาราง** + `flyway_schema_history` (V1, V2 success=t; ไม่มี baseline row เพราะ schema ว่าง)
+  - `\d recipe_ingredient`: `position INT NOT NULL DEFAULT 1` เพิ่มแล้ว, constraint เดิม
+    `recipe_ingredient_menu_id_ingredient_id_key` ถูก DROP, ใหม่ = **`uq_recipe_ingredient_position`
+    UNIQUE (menu_id, ingredient_id, position)** ✓ (V2 caveat assumption ถูกต้อง)
+- schema = clean baseline ที่ v2, Docker ค้างไว้ (Phase 3 ใช้ต่อ) — **ยังไม่ authorize Phase 3.3 loader**
