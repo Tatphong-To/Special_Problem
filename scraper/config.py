@@ -144,6 +144,7 @@ LOTUS_CHECKPOINT_EVERY = 20
 
 BIGC_BASE_URL = "https://www.bigc.co.th"
 BIGC_RAW_FILE = INGREDIENT_RAW_DIR / "bigc_raw.xlsx"
+BIGC_CLEAN_DIR = DATA_DIR / "clean" / "ingredient" / "bigc"
 
 BIGC_CATEGORIES = {
     "อาหารแปรรูป": f"{BIGC_BASE_URL}/category/processed-food",

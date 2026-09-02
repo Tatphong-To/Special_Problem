@@ -219,5 +219,33 @@
   load-more เหมือน Lotus) → เก็บได้แค่ ≤90 ตัวแรก/หมวด; ข้อมูล BigC 1378 แถว = truncated หนัก
   (13 หมวดที่ตัน 90 ขาดสินค้าส่วนใหญ่ไป); 3 หมวดที่ < 90 คือหมวดที่เก็บครบจริง
 - secondary: `discount_percent` regex ไม่เคย match → คอลัมน์ว่าง 100% (clean จะ drop ทิ้งอยู่แล้ว)
-- **รอเจ้าของตัดสินใจ**: (ก) แก้ bigc.py ใช้ scroll แบบ Lotus แล้ว re-scrape ให้ครบ, หรือ
-  (ข) ยอมรับ 1378 แถวเท่าที่มี แล้ว clean ต่อตามแผน
+- **สืบสาเหตุเพิ่ม (headful Playwright ยิงเว็บจริง, script ใน scratchpad/bigc_diag*.py)**:
+  - หน้า 1 (`vegetables?limit=90&page=1`): หลัง Cloudflare challenge เคลียร์เอง → **87 การ์ด**
+    (`li.flex.justify-center`), 174 `/v2/product/` links; selector นับการ์ดได้ปกติ **รวมการ์ดที่ติดป้าย
+    `สินค้าจะมีเร็วๆนี้`** ด้วย → hypothesis "selector พลาดการ์ดหมดสต็อก" **ไม่ใช่สาเหตุ**;
+    DOM หน้า 1 **ไม่มี `?page=N` link / ปุ่มเลขหน้าเลย**
+  - หน้า 2 + 3: **Cloudflare challenge ไม่เคยผ่าน** (ค้าง `รอสักครู่...`, body 257 bytes) แม้ headful
+    → `wait_for_selector` timeout → scraper คืน `[]` → `break`
+  - **ต้นเหตุจริง = Cloudflare anti-bot บล็อก `?page=2+` ไม่ใช่ bug ของ selector/การรอ**;
+    เบราว์เซอร์คนจริง (residential IP + fingerprint จริง) ผ่านได้ แต่ automated browser ไม่ผ่าน
+  - headless โดนบล็อกทุกหน้า (แม้หน้า 1); scraper เดิมใช้ `headless=False` ถึงผ่านหน้า 1 ได้
+- **การตัดสินใจของเจ้าของ (2026-09-02)**: BigC pagination อาจไม่ครบทุกหน้าในบางหมวด (13/16 หมวด
+  ตันที่ 90 แถว = `ITEMS_PER_PAGE`; 3 หมวด < 90 คือเก็บครบ) — ประเมินแล้วว่าข้อมูลที่มี **ครอบคลุม
+  เพียงพอ ตัดสินใจไม่ re-scrape เพิ่ม ไม่แตะ `bigc.py`**; ถ้าพัฒนาต่อแล้วเจอว่าไม่พอ (เช่น Phase 8.1
+  nutrition/ingredient coverage check ต่ำ) ค่อยกลับมาพิจารณาแก้ scraper ทีหลัง
+
+### Phase 1.4 — Big C clean (+ refactor shared helper)
+
+- [scraper/processing/clean/product_common.py] — ใหม่: helper ที่ใช้ร่วมกันของ Lotus/BigC clean
+  (`canonical_url`, `as_price`, `completeness`, `blank_count`, `build_products(source, key_prefix,
+  id_extractor)`, `save`, `print_report`) — map เข้ารูปตาราง `product`; reuse `stable_id()`/`text()`
+  จาก `aroifin_clean.py`
+  > deviation จาก PLAN เดิม (ที่ให้แยก lotus_clean/bigc_clean อิสระ) — ยุบ logic ซ้ำมาไว้ที่เดียว
+  > lotus_clean/bigc_clean เหลือแค่ส่วนเฉพาะแหล่ง (regex ดึง id + prefix)
+- [scraper/processing/clean/lotus_clean.py] — refactor ให้เรียก `product_common`; ผลลัพธ์เท่าเดิม
+  (5903 → 5813 unique, 12 หมวด — behavior-preserving)
+- [scraper/config.py] — เพิ่ม `BIGC_CLEAN_DIR`
+- [scraper/processing/clean/bigc_clean.py] — ใหม่: อ่าน `bigc_raw.xlsx` → drop `discount_percent`
+  (ว่าง 100%) → dedupe canonical url → `data/clean/ingredient/bigc/products.csv`
+- [scraper/data/clean/ingredient/bigc/products.csv] — ผลรัน: raw 1378 → **unique 1378** (ไม่มี dup);
+  16 หมวด; blank price/image_url/source_product_id/name/url = 0; blank original_price 982 (= ไม่มีส่วนลด)

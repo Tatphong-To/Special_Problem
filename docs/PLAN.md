@@ -67,11 +67,13 @@
 
 - **1.1** ตั้ง `scraper/.venv` (Python 3.13) + `pip install -r scraper/requirements.txt` +
   `playwright install` (precondition ของทั้ง phase; AGENTS.md §4.4)
-- **1.2 Lotus clean** — `scraper/processing/clean/lotus_clean.py`: อ่าน `data/raw/ingredient/lotus_raw.xlsx`
-  → normalize (ชื่อ/ราคา/หน่วย) → map เข้ารูปตาราง `product` (schema V1) →
-  `data/clean/ingredient/lotus/products.csv`
+- ~~**1.2 Lotus clean**~~ ✅ (2026-09-02) — `lotus_clean.py` + `product_common.py` (shared helper) →
+  `data/clean/ingredient/lotus/products.csv` (5903 raw → 5813 unique, 12 หมวด)
 - **1.3 Lotus export** — `scraper/processing/export/lotus_export.py`
-- **1.4 BigC clean** — `scraper/processing/clean/bigc_clean.py` (คล้าย 1.2; BigC มี `discount_percent` เพิ่ม)
+- ~~**1.4 BigC clean**~~ ✅ (2026-09-02) — `bigc_clean.py` (ใช้ `product_common`, drop `discount_percent`
+  ที่ว่าง 100%) → `data/clean/ingredient/bigc/products.csv` (1378 raw → 1378 unique, 16 หมวด)
+  หมายเหตุ: ข้อมูล BigC เป็นหน้า 1 ของแต่ละหมวดเท่านั้น (Cloudflare บล็อก `?page=2+` ให้ scraper) —
+  เจ้าของยอมรับ coverage นี้ ไม่ re-scrape (ดู PROGRESS 2026-09-02 + Phase 8.1)
 - **1.5 BigC export** — `scraper/processing/export/bigc_export.py`
 - **1.6 CalforLife clean** — `scraper/processing/clean/calforlife_clean.py`: **inspect column จริงของ
   `data/raw/nutrition/calforlife_raw.xlsx` (~70 หน้า) ก่อนเขียน** → map เข้า `food_item` +
