@@ -93,8 +93,11 @@
   **สถานะ = parked** ไม่รัน scrape (รอ Phase 8.1) — รายละเอียดผลเทียบใน PROGRESS 2026-09-02
 - **1.9** (optional) profiling ต่อแหล่ง — reuse pattern จาก `wongnai_profiling.py` เดิม
   (verdict READY / NOT READY ก่อน DB load)
-- **1.10** ปรับ `scraper/main.py` + `scraper/config.py` ให้เรียก pipeline ครบทุกแหล่งได้
-  (มี flag เลือกแหล่ง; ตอนนี้ `main.py` รันแค่ BigC, Aroifin/Lotus ถูก comment ไว้)
+- ~~**1.10** orchestration~~ ✅ (2026-09-02) — `scraper/main.py` เขียนใหม่เป็น argparse CLI:
+  `--scrape SOURCE... | all` (ไม่มี default; `all` ยกเว้น calforlife ที่ parked + ต้องยืนยัน;
+  `bigc` print เตือน pagination ก่อนรัน) · `--clean [SOURCE...]` · `--export` · `--all` (= clean ทุกแหล่ง
+  + export; ห้ามใส่คู่กับ `--clean`/`--export`) · `--yes` ข้ามการยืนยัน
+  `config.py` เพิ่มแค่ `SCRAPER_SOURCES` tuple · ไม่มี flag รวม scrape→clean→export
 - **reuse**: `AroifinScraper.clean_text`, `aroifin_clean.ingredient_key()` / `stable_id()` / `text()`,
   `processing/clean/product_common.py` (Lotus/BigC), `processing/export/_workbook.py` (formatted xlsx)
 

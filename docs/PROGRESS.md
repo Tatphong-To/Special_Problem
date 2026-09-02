@@ -323,3 +323,18 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   เวลา สมเหตุผล; dup recipe_id/menu_name = 0, blank = 0, removed 0 (recipe เดิม 320 อยู่ครบ);
   data_status 683 complete + 28 needs_review → **ข้อมูลจริง ไม่ใช่ junk/dupe**
 - rebuild `database/excel/food_database.xlsx` ด้วย (recipe sheets เพิ่มตามจริง; products/nutrition เท่าเดิม)
+
+### Phase 1.10 — main.py orchestration
+
+- [scraper/config.py] — เพิ่ม `SCRAPER_SOURCES = ("aroifin", "lotus", "bigc", "calforlife")` (list เฉย ๆ)
+- [scraper/main.py] — เขียนใหม่เป็น argparse CLI:
+  - `--scrape SOURCE... | all` — **ไม่มี default** (ยิงเว็บจริง ช้า/เสี่ยง); `all` = ทุกแหล่งยกเว้น
+    `calforlife` (parked); `calforlife` ต้องระบุชื่อตรง + ยืนยัน `yes` (หรือ `--yes`); `bigc` print
+    เตือน pagination ก่อนรัน (ไม่ block)
+  - `--clean [SOURCE...]` — ไม่ระบุ = ทุกแหล่ง; ข้าม + รายงานถ้า raw หาย, ทำต่อ source อื่น
+  - `--export` — รัน `build_database.main()`
+  - `--all` — = `--clean` (ทุกแหล่ง) + `--export`; `parser.error` ถ้าใส่คู่กับ `--clean`/`--export`
+  - `--yes` — ข้ามการยืนยัน parked
+  - registry `SCRAPERS` / `CLEANERS` dict ใน main.py; ไม่มี flag รวม scrape→clean→export
+- ทดสอบ path ปลอดภัย/error ผ่านหมด (help, unknown source, parked skip, `--all`+`--export` conflict,
+  `--all` รัน clean×4 + export) — ไม่รัน `--scrape` จริง

@@ -23,6 +23,9 @@ RECIPE_RAW_DIR.mkdir(
 MIN_DELAY = 4.0
 MAX_DELAY = 8.0
 
+# ชื่อ source ที่ scraper/main.py orchestration รู้จัก (ลำดับ = ลำดับที่รันใน --scrape all)
+SCRAPER_SOURCES = ("aroifin", "lotus", "bigc", "calforlife")
+
 # =========================================================
 # AROIFIN
 # =========================================================

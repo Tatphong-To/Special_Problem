@@ -1,22 +1,195 @@
-from scraper.scrapers.recipe.aroifin import AroifinScraper
-from scraper.scrapers.ingredient.lotus import LotusScraper
+"""Orchestrator for the scraper pipeline.
+
+Run from the project root:
+
+    python -m scraper.main --scrape aroifin lotus bigc   # run specific scrapers
+    python -m scraper.main --scrape all                  # every source EXCEPT the parked ones
+    python -m scraper.main --scrape calforlife --yes     # a parked source, named explicitly
+    python -m scraper.main --clean                       # run every clean step
+    python -m scraper.main --clean lotus bigc            # clean specific sources
+    python -m scraper.main --export                      # rebuild database/excel/food_database.xlsx
+    python -m scraper.main --all                         # --clean (all) + --export
+
+--scrape has no default and is never part of --all: it hits live sites, is slow,
+and can trip anti-bot protection. --clean / --export are safe to re-run.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+
+from scraper.config import SCRAPER_SOURCES
+from scraper.processing.clean import (
+    aroifin_clean,
+    bigc_clean,
+    calforlife_clean,
+    lotus_clean,
+)
+from scraper.processing.export import build_database
 from scraper.scrapers.ingredient.bigc import BigCScraper
+from scraper.scrapers.ingredient.lotus import LotusScraper
+from scraper.scrapers.nutrition.calforlife import CalforlifeScraper
+from scraper.scrapers.recipe.aroifin import AroifinScraper
 
 
-def main():
+# parked: left out of `--scrape all`, must be named explicitly, and asks to confirm
+PARKED_SCRAPERS = {"calforlife"}
 
+SCRAPERS = {
+    "aroifin": AroifinScraper,
+    "lotus": LotusScraper,
+    "bigc": BigCScraper,
+    "calforlife": CalforlifeScraper,
+}
+
+CLEANERS = {
+    "aroifin": aroifin_clean.main,
+    "lotus": lotus_clean.main,
+    "bigc": bigc_clean.main,
+    "calforlife": calforlife_clean.main,
+}
+
+# printed before a scrape run, no prompt — just so a re-scrape is not confusing
+SCRAPE_WARNINGS = {
+    "bigc": (
+        "[!] BigC: pagination เคยเจอปัญหา — ได้แค่หน้าแรกใน 13/16 หมวด "
+        "(สาเหตุยังไม่ยืนยันแน่ชัด). re-scrape อาจได้ข้อมูลเท่าเดิม."
+    ),
+}
+
+
+def _banner(text: str) -> None:
+    print("\n" + "=" * 70)
+    print(text)
     print("=" * 70)
-    print("RECOMMEND MENU SCRAPER")
-    print("=" * 70)
 
-    #print("\n[1/3] Aroifin (recipes)")
-    #AroifinScraper().run()
 
-    #print("\n[2/3] Lotus's (ingredients)")
-    #LotusScraper().run()
+def _resolve_scrape_targets(requested: list[str]) -> list[str]:
+    if "all" in requested:
+        if len(requested) != 1:
+            sys.exit("--scrape all ใช้เดี่ยว ๆ เท่านั้น (อย่าปนกับชื่อ source อื่น)")
+        return [s for s in SCRAPER_SOURCES if s not in PARKED_SCRAPERS]
 
-    print("\n[3/3] Big C (ingredients)")
-    BigCScraper().run()
+    unknown = [s for s in requested if s not in SCRAPERS]
+    if unknown:
+        sys.exit(
+            f"ไม่รู้จัก source: {', '.join(unknown)} "
+            f"(มี: {', '.join(SCRAPER_SOURCES)}, all)"
+        )
+    # keep the canonical order, drop duplicates
+    return [s for s in SCRAPER_SOURCES if s in set(requested)]
+
+
+def _confirm_parked(source: str, assume_yes: bool) -> bool:
+    if assume_yes:
+        return True
+    try:
+        reply = input(
+            f"'{source}' เป็น scraper ที่ parked ไว้ (ยิงเว็บจริง). พิมพ์ 'yes' เพื่อรัน: "
+        )
+    except EOFError:
+        return False
+    return reply.strip().lower() == "yes"
+
+
+def run_scrape(requested: list[str], assume_yes: bool) -> None:
+    for source in _resolve_scrape_targets(requested):
+        if source in SCRAPE_WARNINGS:
+            print(SCRAPE_WARNINGS[source])
+        if source in PARKED_SCRAPERS and not _confirm_parked(source, assume_yes):
+            print(f"ข้าม {source} (ไม่ได้ยืนยัน)")
+            continue
+        _banner(f"SCRAPE: {source}")
+        SCRAPERS[source]().run()
+
+
+def run_clean(requested: list[str]) -> None:
+    targets = requested or list(CLEANERS)
+    unknown = [s for s in targets if s not in CLEANERS]
+    if unknown:
+        sys.exit(f"ไม่รู้จัก source: {', '.join(unknown)} (มี: {', '.join(CLEANERS)})")
+    for source in targets:
+        _banner(f"CLEAN: {source}")
+        try:
+            CLEANERS[source]()
+        except FileNotFoundError as error:
+            print(f"ข้าม {source}: ไม่พบไฟล์ raw ({error})")
+        except Exception as error:  # report and keep going to the next source
+            print(f"CLEAN {source} ล้มเหลว: {type(error).__name__}: {error}")
+
+
+def run_export() -> None:
+    _banner("EXPORT: build_database")
+    build_database.main()
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="python -m scraper.main",
+        description="Orchestrate the scraper pipeline (scrape / clean / export).",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "--scrape",
+        nargs="+",
+        metavar="SOURCE",
+        help=(
+            f"รัน scraper: {', '.join(SCRAPER_SOURCES)}, หรือ 'all' "
+            f"(ยกเว้น {', '.join(sorted(PARKED_SCRAPERS))})"
+        ),
+    )
+    parser.add_argument(
+        "--clean",
+        nargs="*",
+        metavar="SOURCE",
+        help="รัน clean step (ไม่ระบุ source = ทุกแหล่ง)",
+    )
+    parser.add_argument(
+        "--export",
+        action="store_true",
+        help="rebuild database/excel/food_database.xlsx จาก clean CSV",
+    )
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="= --clean (ทุกแหล่ง) + --export (ไม่รวม --scrape)",
+    )
+    parser.add_argument(
+        "--yes",
+        action="store_true",
+        help="ข้ามการยืนยัน scraper ที่ parked",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+
+    if args.all and (args.clean is not None or args.export):
+        parser.error("--all ใช้แทน --clean/--export อยู่แล้ว อย่าใส่ซ้ำ")
+
+    did_something = False
+
+    if args.scrape:
+        run_scrape(args.scrape, args.yes)
+        did_something = True
+
+    if args.all:
+        run_clean([])
+        run_export()
+        did_something = True
+    else:
+        if args.clean is not None:
+            run_clean(args.clean)
+            did_something = True
+        if args.export:
+            run_export()
+            did_something = True
+
+    if not did_something:
+        parser.print_help()
 
 
 if __name__ == "__main__":
