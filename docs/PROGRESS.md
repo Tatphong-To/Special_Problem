@@ -308,3 +308,18 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - [scraper/scrapers/nutrition/calforlife.py] — copy จาก bc15e83 + แก้ 3 บรรทัด import
 - ยืนยัน: `python -c "import scraper.scrapers.nutrition.calforlife"` → OK; sibling modules import ครบ
 - **สถานะ = parked** (ไม่รัน scrape จริง) — รอ Phase 8.1 ตัดสินใจว่าจะ resume จากหน้า 71 ไหม
+
+### fix(data) — resync clean CSV ของ Aroifin กับ raw (พบตอนทดสอบ Phase 1.10 `--all`)
+
+- **อาการ**: clean CSV ของ Aroifin ที่ commit ไว้ (`bc15e83 "first commit"`, ไม่เคย regenerate)
+  มี recipes 320 / ingredients 1212 / recipe_ingredients 2560 / recipe_steps 1908
+  แต่ `aroifin_raw.xlsx` จริงมี **711 recipes** (711 unique menu_id)
+- **สาเหตุ**: clean CSV ชุดเดิมมาจาก Aroifin scrape รอบเก่าที่เล็กกว่า — หลังจากนั้น Aroifin scrape
+  เพิ่มขึ้นเป็น 711 แต่ **ไม่มีใครรัน `aroifin_clean` ซ้ำ** clean CSV เลยค้างที่ 320
+  (raw ไม่ถูกแตะ; lotus/bigc/calforlife clean เพิ่ง regenerate ใน Phase 1.2/1.4/1.6 แต่ aroifin ไม่ได้แตะ)
+- **แก้**: รัน `python -m scraper.processing.clean.aroifin_clean` (deterministic — รัน 2 รอบผลเท่ากัน)
+  → recipes **711** / ingredients **2483** / recipe_ingredients **6338** / recipe_steps **4311**
+- **ตรวจ sanity 391 recipes ที่เพิ่ม**: ชื่อเมนูไทยจริง, `source_url` อังกฤษ-slug ไม่ซ้ำ, tags/servings/
+  เวลา สมเหตุผล; dup recipe_id/menu_name = 0, blank = 0, removed 0 (recipe เดิม 320 อยู่ครบ);
+  data_status 683 complete + 28 needs_review → **ข้อมูลจริง ไม่ใช่ junk/dupe**
+- rebuild `database/excel/food_database.xlsx` ด้วย (recipe sheets เพิ่มตามจริง; products/nutrition เท่าเดิม)
