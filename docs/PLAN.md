@@ -225,7 +225,10 @@
     internals). `pom.xml` เพิ่ม `maven-enforcer-plugin` `requireJavaVersion [17,24)` กันไว้ (fail-fast +
     ข้อความบอก); AGENTS.md §5 บันทึกว่าทุก `./mvnw` ต้อง `JAVA_HOME="C:/Program Files/Java/jdk-21"`
   - `./mvnw -DskipTests compile` (JDK 21) → **BUILD SUCCESS**
-- **4.2** สร้าง `backend/.env.example` (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`)
+- **4.2 ✅ (2026-09-02)** `backend/.env.example` (commit) + `backend/.env` (gitignore ผ่าน
+  `backend/.gitignore:36`) — `DB_URL`/`DB_USERNAME`/`DB_PASSWORD` = ค่า docker local, `JWT_SECRET` =
+  base64 48-byte random จริง (สร้างด้วย `secrets.token_bytes`); spring-dotenv โหลด `backend/.env` ตอน
+  รัน `./mvnw` จาก `backend/`
 - **4.3** แก้ `User.java` ให้ตรง schema: ลบ field `preferences` (ตาราง `users` ไม่มี column นี้),
   ใส่ `@Getter/@Setter` (Lombok), map `allergies` / `created_at` / `updated_at` ให้ครบ
 - **4.4** สร้าง domain + repository ที่เหลือตาม schema: `recipe`, `ingredient` (ingredient_master +

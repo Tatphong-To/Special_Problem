@@ -551,3 +551,13 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   - ตัด `hibernate.dialect` (Hibernate auto-detect PostgreSQL) · flyway config เดิม · `server.port: 8080`
 - `./mvnw -B -ntp -DskipTests compile` (JDK 21) → **BUILD SUCCESS** (3 source files, release 17)
 - **ยังไม่รัน `spring-boot:run`** — รอ 4.2 (.env) + 4.3 (User.java) เสร็จก่อน
+
+### Phase 4.2 — .env + .env.example (2026-09-02)
+
+- [backend/.env.example] — ใหม่ (commit): template `DB_URL`/`DB_USERNAME`/`DB_PASSWORD` (ค่า docker local)
+  + `JWT_SECRET` (placeholder + วิธีสร้าง)
+- [backend/.env] — ใหม่ (**gitignore** ผ่าน `backend/.gitignore:36` `.env`): ค่าจริงสำหรับ dev,
+  `JWT_SECRET` = base64 48-byte random (`secrets.token_bytes(48)`)
+- spring-dotenv (มีใน pom แล้ว) โหลด `backend/.env` เข้า Spring Environment ตอนรัน `./mvnw` จาก `backend/`
+  → `application.yml` `${JWT_SECRET}` (ไม่มี default) resolve ได้
+- **ยังไม่รัน `spring-boot:run`** — รอ 4.3 (User.java) เพราะ `ddl-auto=validate` จะ fail กับ entity เดิม
