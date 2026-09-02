@@ -159,3 +159,16 @@
 - [backend/src/main/java/com/food/backend/api/controller] — `git rm` ไฟล์ 0 byte ที่ไม่มีนามสกุล/เนื้อหา
   (เป็นไฟล์ ไม่ใช่ package); โฟลเดอร์ `api/` หายไปจาก tree ด้วย (git ไม่ track โฟลเดอร์ว่าง) —
   จะสร้าง `api/` เป็น package controllers จริงตอน PLAN Phase 4
+
+### Phase 0.5 — ลบ dead code (Wongnai / Makro)
+
+- [scraper/] — `git rm` 5 ไฟล์ (grep ยืนยันไม่มีไฟล์อื่น import ถึง):
+  - `scrapers/recipe/wongnai.py` (30 KB, import `WONGNAI_*` ที่ถูกลบจาก config → พัง)
+  - `scrapers/ingredient/makro.py` (0 byte)
+  - `processing/clean/wongnai_clean.py` (0 byte)
+  - `processing/export/wongnai_export.py` (0 byte)
+  - `processing/profiling/wongnai_profiling.py` (6.7 KB, import `WONGNAI_RAW_FILE` → พัง)
+  - โฟลเดอร์ `processing/profiling/` ว่าง → git ไม่ track (จะสร้างใหม่ตอน PLAN 1.9)
+- backup ทั้ง 5 ไฟล์ไว้ที่ `scratchpad/phase0.5-deadcode-backup/` (session-local)
+- **`wongnai_profiling.py`** เป็น reference pattern ของ PLAN Phase 1.9 (profiling verdict READY/NOT READY) —
+  กู้ได้จาก git history: `git show 11b3548:scraper/processing/profiling/wongnai_profiling.py`
