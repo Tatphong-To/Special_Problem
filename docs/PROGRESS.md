@@ -153,3 +153,9 @@
     เป็น "มีจริงแค่ domain/user + repository; api/ ว่าง; ที่เหลือยังไม่สร้าง; ไม่มี lib JWT ใน pom"
   - §7 bullet แรก: `docker-compose.yml` + `requirements.txt` ยืนยันอยู่ที่ root เท่านั้น ไม่ซ้ำใน scraper/
     แล้ว; requirements.txt จะย้ายหรือไม่ = PLAN Pending P2
+
+### Phase 0.4 — ลบไฟล์ผิดปกติ
+
+- [backend/src/main/java/com/food/backend/api/controller] — `git rm` ไฟล์ 0 byte ที่ไม่มีนามสกุล/เนื้อหา
+  (เป็นไฟล์ ไม่ใช่ package); โฟลเดอร์ `api/` หายไปจาก tree ด้วย (git ไม่ track โฟลเดอร์ว่าง) —
+  จะสร้าง `api/` เป็น package controllers จริงตอน PLAN Phase 4
