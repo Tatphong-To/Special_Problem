@@ -207,32 +207,33 @@
   เช่น `/product/lotuss-pathum-...` — เป็นสินค้าจริง แค่คนละ URL scheme, `source_product_id` เป็น
   reference-only อยู่แล้ว, key จริงคือ `product_key` = hash ของ canonical url, dup = 0)
 
-### ⚠️ พบ bug — BigC pagination (Phase 1.4 blocker)
+### BigC — pagination ไม่ครบทุกหน้าในบางหมวด (Phase 1.4)
 
+**สิ่งที่สังเกตได้ (ข้อเท็จจริง):**
 - `scraper/scrapers/ingredient/bigc.py` **มี** pagination loop (`scrape_category`: วน `page_number` 1→10,
   URL `{category_url}?limit=90&page={N}`, `break` เมื่อหน้าไหนได้ 0 สินค้า)
-- แต่ **ไม่ทำงานจริง**: หลักฐาน — 13/16 หมวดได้ **90 แถวเป๊ะ** (= `ITEMS_PER_PAGE`), อีก 3 หมวด < 90
-  (ผัก 87, ปลาและอาหารทะเล 83, ไข่ 38); `product_id`/`source_url` **ซ้ำ 0** ทั้งไฟล์ → หน้า 2 ไม่ได้
-  ดึงของหน้า 1 ซ้ำ แต่ได้ `[]` → `break` หลังหน้า 1 ทุกหมวด
-- เทียบ Lotus (สินค้าประเภทเดียวกัน ใช้ scroll): เนื้อสัตว์ Lotus 1139 vs BigC 90; เครื่องปรุง Lotus ~1011
-- สรุป: **URL param `?limit=90&page=N` ไม่ได้ขับ pagination ของ BigC** (เว็บน่าจะใช้ infinite scroll /
-  load-more เหมือน Lotus) → เก็บได้แค่ ≤90 ตัวแรก/หมวด; ข้อมูล BigC 1378 แถว = truncated หนัก
-  (13 หมวดที่ตัน 90 ขาดสินค้าส่วนใหญ่ไป); 3 หมวดที่ < 90 คือหมวดที่เก็บครบจริง
-- secondary: `discount_percent` regex ไม่เคย match → คอลัมน์ว่าง 100% (clean จะ drop ทิ้งอยู่แล้ว)
-- **สืบสาเหตุเพิ่ม (headful Playwright ยิงเว็บจริง, script ใน scratchpad/bigc_diag*.py)**:
-  - หน้า 1 (`vegetables?limit=90&page=1`): หลัง Cloudflare challenge เคลียร์เอง → **87 การ์ด**
-    (`li.flex.justify-center`), 174 `/v2/product/` links; selector นับการ์ดได้ปกติ **รวมการ์ดที่ติดป้าย
-    `สินค้าจะมีเร็วๆนี้`** ด้วย → hypothesis "selector พลาดการ์ดหมดสต็อก" **ไม่ใช่สาเหตุ**;
-    DOM หน้า 1 **ไม่มี `?page=N` link / ปุ่มเลขหน้าเลย**
-  - หน้า 2 + 3: **Cloudflare challenge ไม่เคยผ่าน** (ค้าง `รอสักครู่...`, body 257 bytes) แม้ headful
-    → `wait_for_selector` timeout → scraper คืน `[]` → `break`
-  - **ต้นเหตุจริง = Cloudflare anti-bot บล็อก `?page=2+` ไม่ใช่ bug ของ selector/การรอ**;
-    เบราว์เซอร์คนจริง (residential IP + fingerprint จริง) ผ่านได้ แต่ automated browser ไม่ผ่าน
-  - headless โดนบล็อกทุกหน้า (แม้หน้า 1); scraper เดิมใช้ `headless=False` ถึงผ่านหน้า 1 ได้
-- **การตัดสินใจของเจ้าของ (2026-09-02)**: BigC pagination อาจไม่ครบทุกหน้าในบางหมวด (13/16 หมวด
-  ตันที่ 90 แถว = `ITEMS_PER_PAGE`; 3 หมวด < 90 คือเก็บครบ) — ประเมินแล้วว่าข้อมูลที่มี **ครอบคลุม
-  เพียงพอ ตัดสินใจไม่ re-scrape เพิ่ม ไม่แตะ `bigc.py`**; ถ้าพัฒนาต่อแล้วเจอว่าไม่พอ (เช่น Phase 8.1
-  nutrition/ingredient coverage check ต่ำ) ค่อยกลับมาพิจารณาแก้ scraper ทีหลัง
+- ในข้อมูลดิบ: 13/16 หมวดได้ **90 แถวเป๊ะ** (= `ITEMS_PER_PAGE`), อีก 3 หมวด < 90
+  (ผัก 87, ปลาและอาหารทะเล 83, ไข่ 38); `product_id`/`source_url` **ซ้ำ 0** ทั้งไฟล์
+  → หน้า 2+ ของแต่ละหมวดคืน `[]` → `break` หลังหน้า 1
+- เทียบ Lotus (สินค้าประเภทเดียวกัน, scraper ใช้ scroll): เนื้อสัตว์ Lotus 1139 vs BigC 90
+- diag ด้วย headful Playwright ยิงเว็บจริง (`scratchpad/bigc_diag*.py`):
+  - หน้า 1 (`vegetables?...&page=1`): หลังหน้า challenge ของ Cloudflare เคลียร์เอง → เห็น **87 การ์ด**
+    (`li.flex.justify-center`); selector นับการ์ดได้ปกติ **รวมการ์ดที่ติดป้าย `สินค้าจะมีเร็วๆนี้`**;
+    DOM หน้า 1 ไม่มี `?page=N` link / ปุ่มเลขหน้า
+  - หน้า 2 + 3: ค้างที่หน้า challenge ของ Cloudflare (`รอสักครู่...`, body 257 bytes) ภายใน 50 วิ
+    → `wait_for_selector` timeout → scraper คืน `[]`
+  - headless: โดนหน้า challenge ทุกหน้า (แม้หน้า 1); scraper เดิมใช้ `headless=False`
+- `discount_percent` regex ไม่เคย match → คอลัมน์ว่าง 100% (bigc_clean drop ทิ้ง)
+
+**⚠️ ยังไม่สรุปสาเหตุ:** สาเหตุที่ scraper ได้ 0 items หลังหน้า 1 ของ 13/16 หมวด **ยังไม่ได้สืบให้แน่ชัด**
+(ไม่เคย log response body/สถานะ, ไม่เคยเช็ค response code/header ของ Cloudflare) — สมมติฐานที่เป็นไปได้:
+Cloudflare/anti-bot บล็อก · selector หลุดที่การ์ดสินค้าหมดสต็อก · pagination mechanism ไม่ตรงกับที่คาด
+(เจ้าของทดสอบในเบราว์เซอร์คนจริงแล้ว `?page=2` ใช้งานได้ + มีปุ่มเลขหน้า → ขัดกับสมมติฐาน
+"scroll ไม่ใช่ pagination")
+
+**การตัดสินใจของเจ้าของ (2026-09-02):** ประเมินว่าข้อมูล **1378 แถวที่มีครอบคลุมเพียงพอ**
+ตัดสินใจ **ไม่ re-scrape เพิ่มตอนนี้ ไม่แตะ `bigc.py`** — ถ้า Phase 8.1 (coverage check) พบว่าไม่พอ
+ต้อง**กลับมาสืบสาเหตุจริงก่อนแก้ ไม่ใช่แก้ตามสมมติฐาน Cloudflare ที่ยังไม่ยืนยัน**
 
 ### Phase 1.4 — Big C clean (+ refactor shared helper)
 

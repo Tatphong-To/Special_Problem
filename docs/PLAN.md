@@ -72,8 +72,8 @@
 - **1.3 Lotus export** — `scraper/processing/export/lotus_export.py`
 - ~~**1.4 BigC clean**~~ ✅ (2026-09-02) — `bigc_clean.py` (ใช้ `product_common`, drop `discount_percent`
   ที่ว่าง 100%) → `data/clean/ingredient/bigc/products.csv` (1378 raw → 1378 unique, 16 หมวด)
-  หมายเหตุ: ข้อมูล BigC เป็นหน้า 1 ของแต่ละหมวดเท่านั้น (Cloudflare บล็อก `?page=2+` ให้ scraper) —
-  เจ้าของยอมรับ coverage นี้ ไม่ re-scrape (ดู PROGRESS 2026-09-02 + Phase 8.1)
+  หมายเหตุ: 13/16 หมวดตันที่ ~90 แถว (scraper ได้ 0 items หลังหน้า 1 — **สาเหตุยังไม่ยืนยัน**) —
+  เจ้าของยอมรับ coverage นี้ ไม่ re-scrape ตอนนี้ (ดู PROGRESS 2026-09-02 + Phase 8.1)
 - **1.5 BigC export** — `scraper/processing/export/bigc_export.py`
 - **1.6 CalforLife clean** — `scraper/processing/clean/calforlife_clean.py`: **inspect column จริงของ
   `data/raw/nutrition/calforlife_raw.xlsx` (~70 หน้า) ก่อนเขียน** → map เข้า `food_item` +
