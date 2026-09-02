@@ -368,3 +368,33 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - [scraper/main.py] — เพิ่ม `--profile [SOURCE...]` → เรียก `profile_clean.main()`
 - **ผลรัน**: NOT READY ครั้งแรกที่ aroifin (recipe_ingredients key ซ้ำ 49 คู่) → หลัง V2 + แก้ profiler
   ให้ key = `(recipe_id, ingredient_id, position)` → **ทุกแหล่ง READY, exit 0**
+
+### Phase 2 — design decisions (ถาม-ตอบเจ้าของ, 2026-09-02)
+
+- **D1** fuzzy lib = `rapidfuzz` · **D2** tokenizer = `pythainlp` (`newmm`) · **D3** normalize สองฝั่ง,
+  product/food เข้ม, **ไม่** strip แบรนด์รอบแรก (พึ่ง `token_set_ratio`) · **D4** threshold
+  0.88 auto / 0.70–0.88 review / <0.70 ทิ้ง — **ต้องรัน sample 50–100 โชว์ผลก่อนล็อก** ·
+  **D5** food match top-3 ต่อ ingredient, product 1:1
+- rapidfuzz + pythainlp **ยังไม่ติดตั้ง** ใน venv — จะติดตั้ง + เพิ่ม `requirements.txt` ตอนเริ่ม 2.2
+
+### Phase 2.1 — canonical ingredient_master
+
+- [scraper/config.py] — เพิ่ม `MATCH_DIR = DATA_DIR / "match"` (artefact Phase 2)
+- [scraper/processing/match/build_ingredient_master.py] — ใหม่: อ่าน `data/clean/recipe/aroifin/`
+  {ingredients, recipe_ingredients}.csv → `normalize_ingredient()` (strip `(...)`, list-tail `เช่น/หรือ/ได้แก่`,
+  `สำหรับ...` clause, fraction glyph + digit run, trailing measure-token peel เช่น `กุ้งสด ขีด`→`กุ้งสด`,
+  zero-width/nbsp strip) → group ด้วย norm_key ที่ลบ space ภายใน (`หัว กะทิ`→`หัวกะทิ`) →
+  **2 483 raw → 1 769 canonical** (collapse 714)
+  - trailing-only unit strip (ไม่ strip กลางคำ) กัน bug `หัว` (หน่วย) vs `หัวกะทิ`/`หัวหอม`
+  - output `scraper/data/match/`:
+    - `ingredient_master.csv` — `ingredient_master_id`(hash norm_key), `name`(≤150), `norm_key`,
+      `category`(เว้นว่าง — เติมทีหลัง), `occurrence_count`, `recipe_count`, `variant_count`,
+      `quality`(ok/review), `raw_variants`(ตัวอย่าง ≤8)
+    - `ingredient_alias.csv` — raw `ing_*` → `ingredient_master_id` ครบ 2 483 แถว (ให้ Phase 3 loader
+      rewrite `recipe_ingredient.ingredient_id`; Phase 2.2 match ที่ระดับ canonical)
+  - `quality=review` 63 ตัว = compound/list ("พริกแดง กระเทียม พริกไทย"), อุปกรณ์ ("พิมพ์", "เตาปิ้งย่าง",
+    "ไม้นวดแป้ง") — กระทบแค่ 65 / 6 338 ingredient occurrences (~1%)
+  - deterministic: รัน 2 ครั้ง byte-identical
+  - **known limit** (แก้ที่ 2.2 ด้วย pythainlp): คำเขียนติดกัน ("เกลือป่นเล็กน้อย") + สะกดต่าง
+    ("ปิ๊บ/ปี๊บ", "ซีอิ้ว/ซีอิ๊ว") ยังไม่ยุบ — เป็นงาน fuzzy ไม่ใช่ normalize
+- **ยังไม่ทำ**: `--match` ใน main.py (รอ chain 2.1–2.4 ครบ), category enrichment, pythainlp

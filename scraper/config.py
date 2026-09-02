@@ -14,6 +14,9 @@ DATABASE_EXCEL_DIR = PROJECT_DIR / "database" / "excel"
 RAW_DIR = DATA_DIR / "raw"
 RECIPE_RAW_DIR = RAW_DIR / "recipe"
 
+# Phase 2 — ingredient/food matching artefacts (offline, ยังไม่แตะ DB)
+MATCH_DIR = DATA_DIR / "match"
+
 RECIPE_RAW_DIR.mkdir(
     parents=True,
     exist_ok=True

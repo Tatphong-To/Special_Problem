@@ -40,16 +40,21 @@ Special_Problem-add-agent-planning/   # working dir (branch: Tatphong-Update)
       ingredient/{bigc.py, lotus.py}   # makro.py = stub ว่าง (รอลบ Phase 0.5)
       nutrition/{calforlife.py}        # ไฟล์ว่างใน branch นี้ — โค้ดจริง 1249 บรรทัดอยู่ origin/main (PLAN 1.8)
       recipe/{aroifin.py}              # wongnai.py = dead code, import พัง (รอลบ Phase 0.5)
-    processing/         # แยกตามขั้นตอน (clean → profile → export)
+    processing/         # แยกตามขั้นตอน (clean → profile → export → match)
       clean/{aroifin_clean.py, lotus_clean.py, bigc_clean.py, calforlife_clean.py, product_common.py}
       profiling/{profile_clean.py}   # data-quality gate: clean CSV vs schema (READY/NOT READY)
       export/{build_database.py, _workbook.py}   # รวมทุก clean CSV → food_database.xlsx (โมดูลเดียว)
+      match/{build_ingredient_master.py}   # Phase 2: canonical ingredient_master + alias map (offline)
     data/
       raw/
         ingredient/{bigc_raw.xlsx, lotus_raw.xlsx}
         nutrition/{calforlife_raw.xlsx, calforlife_checkpoint.json}
         recipe/{aroifin_raw.xlsx}
-      clean/recipe/aroifin/{recipes.csv, recipe_ingredients.csv, recipe_steps.csv, ingredients.csv}
+      clean/
+        recipe/aroifin/{recipes.csv, recipe_ingredients.csv, recipe_steps.csv, ingredients.csv}
+        ingredient/{lotus, bigc}/products.csv
+        nutrition/calforlife/{food_items.csv, food_nutrition_servings.csv}
+      match/{ingredient_master.csv, ingredient_alias.csv}   # ผลลัพธ์ Phase 2.1
     config.py
     main.py
     requirements.txt   # deps ของ scraper (ย้ายมาจาก root — P2, 2026-09-02)

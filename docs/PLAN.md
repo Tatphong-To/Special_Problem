@@ -113,15 +113,30 @@
 
 เป้าหมาย: เชื่อม recipe ingredients ↔ product (Lotus/BigC) ↔ nutrition (CalforLife) ผ่าน `ingredient_master`
 
-- **2.1** สร้าง canonical `ingredient_master` จาก `data/clean/recipe/aroifin/ingredients.csv`
-  (มี `ingredient_key` อยู่แล้ว — reuse); เดา `category` จาก tag/บริบทเท่าที่ทำได้
-- **2.2** Matching `ingredient_master` ↔ `product` (Lotus + BigC): fuzzy ไทย (token/synonym,
-  normalize แบรนด์/หน่วย/ขนาดบรรจุ) → CSV mapping + `match_confidence` (0–1) → ตรง `product.ingredient_id`
-- **2.3** Matching `ingredient_master` ↔ `food_item` (CalforLife): fuzzy ไทย/อังกฤษ → CSV ตรง
+**การตัดสินใจที่ล็อกแล้ว (2026-09-02):**
+- **D1** fuzzy library = `rapidfuzz` (เพิ่มใน `scraper/requirements.txt`)
+- **D2** Thai tokenization = `pythainlp` (engine `newmm`) — quality สำคัญกว่า dep หนัก เพราะ baseline coverage ต่ำ (~17%)
+- **D3** normalize ทั้งสองฝั่ง: ingredient เบา (Phase 2.1 ทำแล้ว), product/food เข้ม (strip หน่วย/ขนาดบรรจุ/`(...)`/stopwords);
+  **ไม่ strip แบรนด์** รอบแรก — พึ่ง `token_set_ratio` ทนคำเกิน; เพิ่ม brand-strip ทีหลังถ้า quality ไม่พอ
+- **D4** threshold เริ่มที่ auto-accept ≥ 0.88 / review 0.70–0.88 / ทิ้ง < 0.70 — **แต่ก่อนรันเต็ม** ให้รันกับ
+  sample 50–100 ingredients โชว์ผล (auto list + review list) ให้เจ้าของดูก่อน แล้วค่อยล็อก threshold
+- **D5** food matching เก็บ top-N = 3 ต่อ ingredient (คนเลือก `verified` ทีหลัง); product = 1 product → 1 ingredient
+
+- **2.1 ✅ (2026-09-02)** `processing/match/build_ingredient_master.py` — normalize ชื่อวัตถุดิบ 2 483 ตัว
+  (strip quantity/unit/`(...)`/`สำหรับ...`/list-tail, trailing-token peel, zero-width strip) → group เป็น
+  canonical **1 769 ตัว** (collapse 714). Output `data/match/`: `ingredient_master.csv`
+  (`ingredient_master_id, name, norm_key, category(blank), occurrence_count, recipe_count, variant_count,
+  quality, raw_variants`) + `ingredient_alias.csv` (raw ing_* → master map ครบ 2 483 แถว, ให้ DB loader
+  rewrite `recipe_ingredient.ingredient_id`). `quality=review` 63 ตัว (compound/อุปกรณ์, กระทบแค่ 65/6338 occ).
+  deterministic (byte-identical). `category` เว้นว่าง — เติมทีหลัง. ยังไม่ทำ pythainlp (D2 ใช้ที่ 2.2)
+- **2.2** Matching `ingredient_master` ↔ `product` (Lotus + BigC): rapidfuzz + pythainlp token_set →
+  CSV mapping + `match_confidence` (0–1) → ตรง `product.ingredient_id`. **รัน sample ก่อน โชว์ผล แล้วรอ confirm
+  ก่อนรันเต็ม 1 769 ตัว** (ต่อ D4)
+- **2.3** Matching `ingredient_master` ↔ `food_item` (CalforLife): fuzzy ไทย/อังกฤษ, top-3 → CSV ตรง
   `ingredient_food_mapping` + `match_confidence` + `verified = false`
-- **2.4** รายงานรายการ low-confidence แยกไฟล์ CSV สำหรับ manual review
-- **2.5** ทุก matching เป็น script ใน `scraper/processing/` (เสนอโฟลเดอร์ `processing/match/`)
-  output เป็น CSV ที่ DB loader (Phase 3) ใช้ต่อ — ยังไม่แตะ DB
+- **2.4** รายงานรายการ low-confidence (0.70–0.88) แยกไฟล์ CSV สำหรับ manual review
+- **2.5** ทุก matching เป็น script ใน `scraper/processing/match/`, output เป็น CSV ใน `scraper/data/match/`
+  ที่ DB loader (Phase 3) ใช้ต่อ — ยังไม่แตะ DB. เพิ่ม `--match` เข้า `main.py` เมื่อ chain 2.1–2.4 ครบ
 
 ---
 
