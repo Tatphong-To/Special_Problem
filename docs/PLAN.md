@@ -143,8 +143,8 @@
     `ingredient_product_gated.csv` (320 → 2.4)
   - **known limit**: ชื่อ ingredient ที่เป็นคำในชื่อแบรนด์ (`ปลาสลิด` ใน "ติ๋มปลาสลิด") ยังหลุด;
     canned/dried variant ปนบ้าง; recall จำกัดโดยตั้งใจ (precision-first ต่อ D4/D5)
-- **2.3** Matching `ingredient_master` ↔ `food_item` (CalforLife): fuzzy ไทย/อังกฤษ, top-3 → CSV ตรง
-  `ingredient_food_mapping` + `match_confidence` + `verified = false`
+- **2.3 ⏸ PARKED → ทำที่ Phase 8.1a** — CalforLife มีชื่อไทยแค่ 8% (184/2449) → เลื่อนไปทำหลัง
+  ตัดสินใจ resume scrape ที่ 8.1 (รายละเอียด + ทางเลือกที่พิจารณาไว้ ดู Phase 8.1a + PROGRESS 2026-09-02)
 - **2.4 ✅ (2026-09-02)** `processing/match/build_resolution.py` — อ่าน master + map + gated + candidates
   → `ingredient_resolution.csv` (1 แถว/canonical ครบ 1 769) + `ingredient_product_review.csv`
   (516 แถว: low_confidence 191 + gated_out 325):
@@ -163,7 +163,7 @@
     ด้านล่าง); ว่างถ้า `match_type != category_fallback`
   - URL จริงของหน้า "เรียกดูตามหมวด" ยังไม่สร้าง — ไปทำ Phase 7 (frontend มีหน้า category browse แล้ว)
   - เหตุผลแยก `match_type` ชัด: Phase 6 (LLM) ต้องไม่พูดว่า "เจอสินค้าตรง ๆ" ทั้งที่เป็นแค่เดาหมวด
-  - **bucket → category_slug mapping** (จาก 7 buckets ของ 2.2 — รอ confirm ก่อนลงมือ):
+  - **bucket → category_slug mapping** (confirm 2026-09-02 — เอา 6 slug ระดับ bucket, 1:1 derivable):
 
     | bucket | `category_slug` | display (ไทย) |
     |---|---|---|
@@ -175,10 +175,11 @@
     | OIL | `cooking-oil` | น้ำมันปรุงอาหาร |
     | (blank) | — | → `match_type = none` |
 
-    หมายเหตุ: 7 slug นี้หยาบ — `DRY_STAPLE` และ `PRODUCE` กว้างมาก ถ้าต้องการละเอียดขึ้นค่อยแตกเป็น
-    ~10 slug (`rice-grains` / `flour-baking` / `noodles`, `vegetables` / `fruits` / `fresh-herbs`) ทีหลัง
-- **2.5** ทุก matching เป็น script ใน `scraper/processing/match/`, output เป็น CSV ใน `scraper/data/match/`
-  ที่ DB loader (Phase 3) ใช้ต่อ — ยังไม่แตะ DB. เพิ่ม `--match` เข้า `main.py` เมื่อ chain 2.1–2.4 ครบ
+    แตกละเอียดทีหลังตอน Phase 7 (มี frontend ทดสอบจริงแล้ว จะตัดสินใจแม่นกว่า)
+- **2.5 ✅ (2026-09-02)** `python -m scraper.main --match` → chain `build_ingredient_master` →
+  `match_products --full` → `build_resolution` (deterministic, ไม่ dirty git tree). ไม่รวม nutrition
+  (2.3 parked). Output ทั้งหมดใน `scraper/data/match/` ให้ DB loader (Phase 3) ใช้ต่อ — **Phase 2 เสร็จ**
+  (เหลือ 2.3 parked → Phase 8.1a)
 
 ---
 
@@ -298,6 +299,16 @@
 - **8.1** **nutrition coverage check**: หลัง DB loading ดู % ของ recipe ที่ ingredient-match มีข้อมูล
   โภชนาการครบ — ถ้าต่ำเกินไป (เมนูส่วนใหญ่ไม่มี nutrition match) พิจารณากลับไป scrape CalforLife เพิ่ม
   (rebuild scraper จาก 1.8 + resume จาก checkpoint)
+- **8.1a** = **Phase 2.3 ที่ parked** — ingredient_master ↔ CalforLife `food_item` → `ingredient_food_mapping`:
+  - **เหตุที่เลื่อนมาที่นี่** (ตัดสินใจ 2026-09-02): CalforLife มี `food_name_th` แค่ **184 / 2 449 (8%)**
+    ที่เหลือเป็นชื่อ USDA อังกฤษล้วน → Thai↔English fuzzy ทำไม่ได้ (0 lexical overlap). 92% ของ nutrition
+    data เข้าไม่ถึง — เป็นปัญหา **ข้อมูล ไม่ใช่ algorithm** และขึ้นกับ 8.1 ว่าจะ resume scrape ไหม
+    (ถ้า scrape เพิ่ม สัดส่วน th/en เปลี่ยน → matching ต้องรื้อ)
+  - **ทางเลือกที่พิจารณาไว้แล้ว** (ไม่ต้องสืบใหม่): (A) Thai-name only reuse 2.2 gates → ~80–120 matches
+    (~6% coverage); (B) A + hand-curated Thai→USDA dict สำหรับ top ~60 ingredients by occurrence →
+    +~50 matches; (C) เลื่อน ← **เลือกอันนี้**
+  - เมื่อกลับมาทำ: output `ingredient_food_map.csv` (top-3 ต่อ D5) + `match_confidence` + `verified=false`
+    + `match_via` (th_name | en_dict); reuse `match_products` gate/scorer machinery
 - ~~**8.2** `requirements.txt` location~~ → **เสร็จแล้ว** (2026-09-02): `git mv` ไป `scraper/requirements.txt`
 - **8.3** เขียน `README.md` (ตอนนี้ว่าง) + วิธีรันครบ 3 ส่วน; seed / demo data
 - **8.4** (ถ้ายังไม่ทำใน 0.2) `git init` + เนื้อหา `.gitignore` จริง

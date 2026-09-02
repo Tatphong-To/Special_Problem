@@ -9,6 +9,7 @@ Run from the project root:
     python -m scraper.main --clean lotus bigc            # clean specific sources
     python -m scraper.main --export                      # rebuild database/excel/food_database.xlsx
     python -m scraper.main --all                         # --clean (all) + --export
+    python -m scraper.main --match                       # Phase 2: ingredient_master -> product -> resolution
 
 --scrape has no default and is never part of --all: it hits live sites, is slow,
 and can trip anti-bot protection. --clean / --export are safe to re-run.
@@ -131,6 +132,23 @@ def run_profile(sources: list[str]) -> int:
     return profile_clean.main(["--source", *sources] if sources else None)
 
 
+def run_match() -> None:
+    """Phase 2 offline matching: canonical ingredient_master -> products -> resolution.
+    Nutrition matching (2.3) is parked until Phase 8.1 — not part of this chain."""
+    from scraper.processing.match import (
+        build_ingredient_master,
+        build_resolution,
+        match_products,
+    )
+
+    _banner("MATCH: build ingredient_master")
+    build_ingredient_master.main()
+    _banner("MATCH: ingredient -> product (full)")
+    match_products.main(["--full"])
+    _banner("MATCH: resolution + review file")
+    build_resolution.main()
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m scraper.main",
@@ -169,6 +187,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="รัน data-quality profiler บน clean CSV (ไม่ระบุ source = ทุกแหล่ง)",
     )
     parser.add_argument(
+        "--match",
+        action="store_true",
+        help="Phase 2 offline matching: ingredient_master → product → resolution (ไม่รวม nutrition/2.3)",
+    )
+    parser.add_argument(
         "--yes",
         action="store_true",
         help="ข้ามการยืนยัน scraper ที่ parked",
@@ -203,6 +226,10 @@ def main(argv: list[str] | None = None) -> None:
 
     if args.profile is not None:
         run_profile(args.profile)
+        did_something = True
+
+    if args.match:
+        run_match()
         did_something = True
 
     if not did_something:

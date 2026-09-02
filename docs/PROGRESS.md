@@ -462,4 +462,25 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   re-run 2.2 --full deterministic (map เดิม 1066 → 1061 products หลังปรับ bucket)
 - **หลักการ category-fallback** (ตามที่เจ้าของกำหนด): ไม่ generate URL จริง — เก็บแค่ slug; URL ไป Phase 7;
   ของที่ไม่มีขายจริง (น้ำเย็น/เหล้า/homemade) = `none` ไม่ต้องฝืนหา fallback
-- **ยังไม่ทำ**: Phase 2.3 (nutrition), `--match` ใน main.py, Phase 5.5 / 7.11 (category API + browse page)
+- **ยังไม่ทำ**: Phase 5.5 / 7.11 (category API + browse page)
+
+### Phase 2.3 — PARKED (ตัดสินใจ 2026-09-02)
+
+- **สืบข้อมูลแล้ว**: CalforLife `food_items.csv` (2449) มี `food_name_th` แค่ **184 (8%)** — ที่เหลือเป็น
+  ชื่อ USDA อังกฤษล้วน (`Beef, round, bottom round, steak, separable lean and fat...`)
+- crude substring: ingredient quality=ok (1706) ตรงกับ 184 ชื่อไทย ~103 ตัว; 184 เอียงไปเนื้อสัตว์
+  (หมู 16, เนื้อวัว 14)
+- Thai↔English fuzzy **ทำไม่ได้** (`กระเทียม` vs `garlic` = 0 overlap) → 92% ของ nutrition data เข้าไม่ถึง
+  = ปัญหา **ข้อมูล** ไม่ใช่ algorithm
+- **ทางเลือกที่พิจารณา** (เก็บไว้ไม่ต้องสืบใหม่): (A) Thai-name only reuse 2.2 gates → ~80–120 matches
+  (~6%); (B) A + hand-curated Thai→USDA dict top ~60 → +~50; **(C) เลื่อน ← เลือก**
+- **เหตุผลเลื่อน**: coverage ต่ำเพราะข้อมูล + ขึ้นกับ Phase 8.1 ว่าจะ resume scrape CalforLife ไหม
+  (ถ้า scrape เพิ่ม สัดส่วน th/en เปลี่ยน → matching ต้องรื้อ) → ย้ายเป็น **Phase 8.1a** ใน PLAN.md
+
+### Phase 2.5 — --match orchestration + Phase 2 done
+
+- [scraper/main.py] — เพิ่ม `--match` → chain `build_ingredient_master` → `match_products --full` →
+  `build_resolution` (ผ่าน `run_match()`); ไม่รวม nutrition (2.3 parked). ทดสอบแล้ว deterministic,
+  ไม่ dirty git tree
+- **Phase 2 เสร็จ** (2.1 ✅ / 2.2 ✅ / 2.4 ✅ / 2.5 ✅ / 2.3 ⏸ parked → 8.1a) — output ทั้งหมดใน
+  `scraper/data/match/` พร้อมให้ Phase 3 DB loader ใช้ต่อ (ยังไม่แตะ DB)
