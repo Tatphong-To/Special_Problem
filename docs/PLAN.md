@@ -217,8 +217,14 @@
     constraint เดิมของ `recipe_ingredient` — `SELECT conname FROM pg_constraint WHERE
     conrelid='recipe_ingredient'::regclass AND contype='u';` — ถ้าไม่ใช่
     `recipe_ingredient_menu_id_ingredient_id_key` ให้แก้บรรทัด `DROP CONSTRAINT` ใน V2 ให้ตรงก่อน
-- **4.1** ยุบ config ชนกัน → ใช้ `application.yml` เป็นหลัก + `.env` เก็บ secret; ลบ
-  `application.properties` (หรือเหลือเฉพาะ key ที่ไม่ชน); ตั้ง `spring.jpa.hibernate.ddl-auto=validate`
+- **4.1 ✅ (2026-09-02)** **ลบ `application.properties`** ทิ้ง → รวมทุกอย่างใน `application.yml`:
+  `ddl-auto: validate` (ไม่มี `update` หลงเหลือ) · datasource = `${DB_*:local-docker-default}` (ทำงานทันที
+  แต่ override ได้ผ่าน `.env`) · `jwt.secret: ${JWT_SECRET}` (**ไม่มี default** — ต้องมาจาก `.env`, ใช้ 4.5) ·
+  ตัด `hibernate.dialect` (auto-detect) · flyway config เดิม
+  - ⚠️ **Backend build ต้องใช้ JDK 21** — เครื่อง default เป็น JDK 26 ที่ Lombok พัง (com.sun.tools.javac
+    internals). `pom.xml` เพิ่ม `maven-enforcer-plugin` `requireJavaVersion [17,24)` กันไว้ (fail-fast +
+    ข้อความบอก); AGENTS.md §5 บันทึกว่าทุก `./mvnw` ต้อง `JAVA_HOME="C:/Program Files/Java/jdk-21"`
+  - `./mvnw -DskipTests compile` (JDK 21) → **BUILD SUCCESS**
 - **4.2** สร้าง `backend/.env.example` (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`)
 - **4.3** แก้ `User.java` ให้ตรง schema: ลบ field `preferences` (ตาราง `users` ไม่มี column นี้),
   ใส่ `@Getter/@Setter` (Lombok), map `allergies` / `created_at` / `updated_at` ให้ครบ

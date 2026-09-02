@@ -139,15 +139,33 @@ Special_Problem-add-agent-planning/   # working dir (branch: Tatphong-Update)
 
 ## 5. คำสั่งที่ใช้บ่อย (เติมรายละเอียดจริงเมื่อ agent สำรวจโปรเจกต์แล้ว)
 
+> ⚠️ **Backend / Maven ต้องรันด้วย JDK 21 เท่านั้น** — เครื่องนี้ตั้ง `JAVA_HOME` เป็น JDK 26 เป็น default
+> ซึ่ง **Lombok (annotation processor) ยังไม่รองรับ** (พึ่ง `com.sun.tools.javac` internals ที่เปลี่ยนใน JDK 24+)
+> ทุกคำสั่ง `./mvnw ...` ให้ prefix: `JAVA_HOME="C:/Program Files/Java/jdk-21" ./mvnw ...`
+> (มี jdk-21 ติดตั้งที่ `C:\Program Files\Java\jdk-21`). `pom.xml` มี `maven-enforcer-plugin`
+> `requireJavaVersion [17,24)` กันไว้ — ถ้า build ด้วย JDK ผิดจะ fail ทันทีพร้อมข้อความบอก
+
 ```bash
-# activate venv
-source scraper/.venv/bin/activate   # Windows: scraper\.venv\Scripts\activate
+# activate venv (scraper)
+source scraper/.venv/Scripts/activate    # Windows Git Bash
 
-# รัน scraper
-python scraper/main.py
+# รัน scraper / matching / DB load
+python -m scraper.main --clean --export
+python -m scraper.main --match
+python -m scraper.processing.load.db_loader          # dry-run
+python -m scraper.processing.load.db_loader --commit
 
-# backend (Maven)
-cd backend && ./mvnw spring-boot:run
+# backend (Maven) — ต้องใส่ JAVA_HOME=JDK 21
+cd backend && JAVA_HOME="C:/Program Files/Java/jdk-21" ./mvnw -B -ntp compile
+cd backend && JAVA_HOME="C:/Program Files/Java/jdk-21" ./mvnw -B -ntp spring-boot:run
+
+# postgres (docker) — DB mealrec / user mealrec_user / pass mealrec_pass @ localhost:5432
+docker compose up -d postgres
+docker exec -it mealrec-postgres psql -U mealrec_user -d mealrec
+# Flyway CLI (apply migration โดยไม่ผ่าน backend):
+#   docker run --rm --network special_problem-add-agent-planning_default \
+#     -v "<abs>/backend/src/main/resources/db/migration:/flyway/sql:ro" flyway/flyway:10 \
+#     -url=jdbc:postgresql://mealrec-postgres:5432/mealrec -user=mealrec_user -password=mealrec_pass migrate
 ```
 
 ## 6. สิ่งที่ยังไม่ตัดสินใจ / ต้องคุยกับเจ้าของโปรเจกต์ก่อน

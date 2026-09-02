@@ -100,6 +100,28 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+			<!-- กันการ build ด้วย JDK ผิดเวอร์ชัน: JDK 24+ ทำให้ Lombok annotation processor พัง
+			     (พึ่ง com.sun.tools.javac internals). ต้องใช้ JDK 17-21 (แนะนำ 21) -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-enforcer-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>enforce-build-jdk</id>
+						<goals>
+							<goal>enforce</goal>
+						</goals>
+						<configuration>
+							<rules>
+								<requireJavaVersion>
+									<version>[17,24)</version>
+									<message>Backend build requires JDK 17-21 (21 recommended). JDK 24+ breaks the Lombok annotation processor. Set JAVA_HOME to jdk-21 before running ./mvnw. (ต้องใช้ JDK 21)</message>
+								</requireJavaVersion>
+							</rules>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>

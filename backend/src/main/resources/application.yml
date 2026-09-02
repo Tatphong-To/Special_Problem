@@ -1,14 +1,17 @@
 spring:
+  application:
+    name: backend
+
   datasource:
-    url: jdbc:postgresql://localhost:5432/mealrec
-    username: mealrec_user
-    password: mealrec_pass
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/mealrec}
+    username: ${DB_USERNAME:mealrec_user}
+    password: ${DB_PASSWORD:mealrec_pass}
     driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
-      # ddl-auto ต้องเป็น validate หรือ none เท่านั้น เพราะ Flyway เป็นคนสร้างตารางจริง
-      # ถ้าเผลอตั้งเป็น update Hibernate จะพยายามสร้างตารางเองชนกับ Flyway
+      # Flyway เป็นเจ้าของ schema — Hibernate แค่ validate ว่า entity ตรงกับตารางจริง
+      # ห้ามตั้งเป็น update/create เด็ดขาด (จะชนกับ Flyway)
       ddl-auto: validate
     show-sql: true
     properties:
@@ -17,9 +20,13 @@ spring:
 
   flyway:
     enabled: true
-    locations: classpath:db/migration   # อ่านไฟล์ V1__..., V2__... จาก path นี้
+    locations: classpath:db/migration
     baseline-on-migrate: true
     baseline-version: 0
 
 server:
   port: 8080
+
+# ใช้ตอน Phase 4.5 (JWT) — ไม่มี default โดยตั้งใจ ต้องมาจาก .env (ดู .env.example)
+jwt:
+  secret: ${JWT_SECRET}

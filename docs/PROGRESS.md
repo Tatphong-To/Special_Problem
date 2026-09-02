@@ -531,3 +531,23 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
     ในเมนูเดียว (3) `หมูบด` → 3 Lotus products ผ่าน `product.ingredient_id` (4) `แอปเปิ้ล,ฟูจิ` → 5 serving
     rows (calories/protein/sodium ครบ)
   - **Phase 3 เสร็จ** — DB `mealrec` มีข้อมูล recipe/ingredient/product/nutrition พร้อมให้ Phase 4/5 ใช้
+
+### Phase 4.1 — ยุบ config + JDK guard (2026-09-02)
+
+- **JDK**: เครื่องมี jdk-21/24/26; `JAVA_HOME` default = **jdk-26** ซึ่ง **Lombok annotation processor พัง**
+  (พึ่ง `com.sun.tools.javac` internals ที่เปลี่ยนใน JDK 24+). ทุก `./mvnw` ต้อง prefix
+  `JAVA_HOME="C:/Program Files/Java/jdk-21"` — บันทึกใน **AGENTS.md §5** (ไม่ใช่แค่ log นี้)
+- [backend/pom.xml] — เพิ่ม `maven-enforcer-plugin` execution `enforce-build-jdk`:
+  `requireJavaVersion [17,24)` → build ด้วย JDK 24+ = **BUILD FAILURE** ทันทีพร้อมข้อความบอกให้ตั้ง JAVA_HOME
+  (ทดสอบแล้ว: JDK 21 pass, JDK 26 fail); bytecode target ยังเป็น release 17 ตามเดิม (`java.version=17`)
+- [backend/src/main/resources/application.properties] — **ลบทิ้ง** (`git rm`) — เดิมชนะ precedence เหนือ
+  yml ทำให้ `ddl-auto=update` + `${DB_URL}` (ไม่มี default → start ไม่ขึ้น) มีผลจริง
+- [backend/src/main/resources/application.yml] — เขียนใหม่ รวมทุก key:
+  - `datasource.url/username/password` = `${DB_URL:jdbc:postgresql://localhost:5432/mealrec}` /
+    `${DB_USERNAME:mealrec_user}` / `${DB_PASSWORD:mealrec_pass}` — ทำงานทันทีกับ docker local, override
+    ผ่าน `.env` ได้ (ชื่อ var ตรง `.env.example`)
+  - `jpa.hibernate.ddl-auto: validate` (ยืนยัน — ไม่มี `update` หลงเหลือที่ไหนแล้ว)
+  - `jwt.secret: ${JWT_SECRET}` — **ไม่มี default** บังคับมาจาก `.env` (ใช้ Phase 4.5)
+  - ตัด `hibernate.dialect` (Hibernate auto-detect PostgreSQL) · flyway config เดิม · `server.port: 8080`
+- `./mvnw -B -ntp -DskipTests compile` (JDK 21) → **BUILD SUCCESS** (3 source files, release 17)
+- **ยังไม่รัน `spring-boot:run`** — รอ 4.2 (.env) + 4.3 (User.java) เสร็จก่อน
