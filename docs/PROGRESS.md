@@ -172,3 +172,10 @@
 - backup ทั้ง 5 ไฟล์ไว้ที่ `scratchpad/phase0.5-deadcode-backup/` (session-local)
 - **`wongnai_profiling.py`** เป็น reference pattern ของ PLAN Phase 1.9 (profiling verdict READY/NOT READY) —
   กู้ได้จาก git history: `git show 11b3548:scraper/processing/profiling/wongnai_profiling.py`
+
+### P2 — ย้าย requirements.txt
+
+- [requirements.txt → scraper/requirements.txt] — `git mv` (Pending P2 ตัดสินใจแล้ว: deps ของ scraper
+  ควรอยู่ใน scraper/); อัปเดต AGENTS.md §2 + §7 และ PLAN 1.1/8.2/Pending ให้ตรง
+- ยืนยัน Python บนเครื่อง: `python` = 3.13.3 (`C:\Python313\python.exe`), `py -3.13` = 3.13.3;
+  py launcher ไม่มี 3.14 → Phase 1.1 ใช้ 3.13

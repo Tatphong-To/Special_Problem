@@ -65,8 +65,8 @@
 
 เป้าหมาย: Aroifin / Lotus / BigC / CalforLife มี raw → clean → export ครบทุกแหล่ง รูปแบบเดียวกัน
 
-- **1.1** ตั้ง `scraper/.venv` + `pip install -r requirements.txt` + `playwright install`
-  (precondition ของทั้ง phase; AGENTS.md §4.4)
+- **1.1** ตั้ง `scraper/.venv` (Python 3.13) + `pip install -r scraper/requirements.txt` +
+  `playwright install` (precondition ของทั้ง phase; AGENTS.md §4.4)
 - **1.2 Lotus clean** — `scraper/processing/clean/lotus_clean.py`: อ่าน `data/raw/ingredient/lotus_raw.xlsx`
   → normalize (ชื่อ/ราคา/หน่วย) → map เข้ารูปตาราง `product` (schema V1) →
   `data/clean/ingredient/lotus/products.csv`
@@ -216,7 +216,7 @@
 - **8.1** **nutrition coverage check**: หลัง DB loading ดู % ของ recipe ที่ ingredient-match มีข้อมูล
   โภชนาการครบ — ถ้าต่ำเกินไป (เมนูส่วนใหญ่ไม่มี nutrition match) พิจารณากลับไป scrape CalforLife เพิ่ม
   (rebuild scraper จาก 1.8 + resume จาก checkpoint)
-- **8.2** `requirements.txt`: ตัดสินใจย้ายไป `scraper/` หรือคงที่ root — **Pending P2**
+- ~~**8.2** `requirements.txt` location~~ → **เสร็จแล้ว** (2026-09-02): `git mv` ไป `scraper/requirements.txt`
 - **8.3** เขียน `README.md` (ตอนนี้ว่าง) + วิธีรันครบ 3 ส่วน; seed / demo data
 - **8.4** (ถ้ายังไม่ทำใน 0.2) `git init` + เนื้อหา `.gitignore` จริง
 - **8.5** E2E smoke test ทั้ง flow — skill `webapp-testing` (Playwright)
@@ -227,7 +227,7 @@
 
 - ~~**P1** ยุบ config `.properties` + `.yml`~~ → **ตัดสินใจแล้ว**: `application.yml` หลัก + `.env`
   เก็บ secret, `ddl-auto=validate` (ดู 4.0–4.1)
-- **P2** ที่อยู่ `requirements.txt` (root vs `scraper/`) → กระทบ 8.2
+- ~~**P2** ที่อยู่ `requirements.txt`~~ → **ตัดสินใจแล้ว** (2026-09-02): ย้ายไป `scraper/requirements.txt` (ดู 8.2)
 - ~~**P3** auth identity (`username` vs `email`)~~ → **ตัดสินใจแล้ว**: ใช้ `email`, ไม่แก้ schema
   (ดู 4.6, 7.1b)
 - **P4** ที่ตั้ง DB loader: Python (`scraper/processing/load/`) หรือ Spring `batch/` → กระทบ 3.2

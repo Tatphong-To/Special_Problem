@@ -29,7 +29,6 @@
 ```
 Special_Problem-add-agent-planning/   # working dir (branch: Tatphong-Update)
   docker-compose.yml   # postgres + pgadmin — อยู่ที่ root (orchestrate ทุก service)
-  requirements.txt     # deps ของ scraper — อยู่ที่ root ตอนนี้ (ดูข้อ 7 / PLAN Pending P2)
   README.md            # ยังว่าง (PLAN 8.3)
   .gitignore
   CLAUDE.md            # ไฟล์สั้นๆ ชี้มาอ่าน docs/AGENTS.md (@docs/AGENTS.md) — อยู่ที่ root
@@ -53,8 +52,9 @@ Special_Problem-add-agent-planning/   # working dir (branch: Tatphong-Update)
       clean/recipe/aroifin/{recipes.csv, recipe_ingredients.csv, recipe_steps.csv, ingredients.csv}
     config.py
     main.py
+    requirements.txt   # deps ของ scraper (ย้ายมาจาก root — P2, 2026-09-02)
     __init__.py
-    # ไม่มี scraper/docker-compose.yml, scraper/requirements.txt, scraper/.venv (ยังไม่ได้สร้าง — PLAN 1.1)
+    # ไม่มี scraper/docker-compose.yml, scraper/.venv (ยังไม่ได้สร้าง — PLAN 1.1)
   backend/             # Java Spring Boot 3.5.5 (Maven, Java 17) + PostgreSQL (Flyway migrations)
     pom.xml, mvnw, mvnw.cmd
     src/main/java/com/food/backend/
@@ -147,7 +147,7 @@ cd backend && ./mvnw spring-boot:run
 
 ## 7. สิ่งที่ต้องตรวจสอบก่อนดำเนินการต่อ
 
-- **`docker-compose.yml` และ `requirements.txt`**: ตรวจแล้ว (2026-09-02) — อยู่ที่ **root เท่านั้น**
-  ไม่ซ้ำใน `scraper/` แล้ว `docker-compose.yml` ที่ root ถูกต้อง (orchestrate ทุก service)
-  ส่วน `requirements.txt` ยังไม่ตัดสินใจว่าจะย้ายไป `scraper/` หรือคงที่ root — ดู PLAN Pending P2
+- **`docker-compose.yml` และ `requirements.txt`**: ตรวจแล้ว (2026-09-02) — ไม่ซ้ำกัน
+  `docker-compose.yml` อยู่ที่ root (orchestrate ทุก service); `requirements.txt` ย้ายจาก root
+  มาไว้ `scraper/requirements.txt` แล้ว (P2, 2026-09-02) — จบประเด็นนี้
 - ชื่อโฟลเดอร์ frontend `reccommend` สะกดขาด c (ควรเป็น `recommend`) — ปล่อยไว้ก็ได้ถ้ายังไม่อยากรื้อ routing/import ที่อ้างชื่อนี้อยู่ แต่ควรรู้ไว้ก่อนขยายฟีเจอร์ต่อ
