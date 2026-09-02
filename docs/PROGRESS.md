@@ -586,3 +586,26 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 5. ✅ `Tomcat started on port 8080` → `Started BackendApplication in 4.126 seconds`
 - stop: TaskStop + `taskkill` forked java (pid 4556) — port 8080 ว่าง
 - **Phase 4.0–4.3 เสร็จ** — backend boot สะอาด, config conflict หมด, schema ↔ entity ตรง
+
+### Phase 4.4 — domain + repository ครบ 12 ตาราง (2026-09-02)
+
+- [backend/.../domain/] — 11 entity ใหม่ (+ User เดิม):
+  - `user/RefreshToken` (@ManyToOne LAZY → User), `user/UserPreference` (@ManyToOne LAZY → User
+    + user_id unique; 4 jsonb = JsonNode; @PrePersist/@PreUpdate)
+  - `recipe/Recipe` (tags jsonb, instructions text — ขั้นตอนจริงอยู่ RecipeStep), `recipe/RecipeStep`
+    + `recipe/RecipeIngredient` (@ManyToOne LAZY → Recipe / IngredientMaster; position, quantity_text)
+  - `ingredient/IngredientMaster` (name unique 150)
+  - `nutrition/FoodItem` (**PK = `@Id String foodSlug`** ไม่ generate), `nutrition/FoodNutritionServing`
+    (@ManyToOne → FoodItem; 21 คอลัมน์โภชนาการ BigDecimal precision 8,2 / 6,2 dv / 10,3 serving_value),
+    `nutrition/IngredientFoodMapping` (@ManyToOne → IngredientMaster + FoodItem)
+  - `product/Product` — `ingredient_id` = **raw UUID nullable** (ตาม design เจ้าของ ไม่ใช่ @ManyToOne)
+  - `activity/UserActivityLog` + `activity/UserMealLog` — `user_id`/`menu_id` = **raw UUID** (write-heavy)
+  - pattern: `@GeneratedValue` UUID PK · Lombok `@Getter @Setter @NoArgsConstructor` · timestamps
+    DB-default = `@Column(insertable=false, updatable=false)` · jsonb = `@Type(JsonType.class)` + JsonNode
+- [backend/.../repository/] — 12 `JpaRepository` (+ UserRepository เดิม); finder: `findByName`,
+  `findByIngredientId`, `findByUserId`, `findByTokenHash`, `findByRecipeMenuIdOrderByPosition/StepNumber`,
+  `findByFoodItemFoodSlugOrderByServingIndex`, `findByUserIdOrderByCreatedAtDesc/ConsumedDateDesc`
+- **verify** `./mvnw spring-boot:run` (JDK 21): compile 27 files OK → **`ddl-auto=validate` ผ่านทั้ง 12 entity**
+  (ไม่มี Schema-validation error), Spring Data derive query method ครบ (ไม่มี PropertyReferenceException),
+  Flyway 3 migrations validated ไม่มีค้าง, `Started BackendApplication in 3.8s` → stop
+  → **ไม่เจอ mismatch เพิ่มนอกจาก User.preferences ที่แก้ไปแล้ว 4.3**

@@ -232,10 +232,23 @@
 - **4.3 ✅ (2026-09-02)** `User.java` — ลบ field `preferences` (ตาราง `users` ไม่มี column นี้ — ความชอบ
   อยู่ตาราง `user_preference`), เพิ่ม `@Getter @Setter` (Lombok). field อื่นตรง schema อยู่แล้ว
   (`allergies` jsonb, `created_at`/`updated_at` มี `@PrePersist`/`@PreUpdate`). compile ผ่าน (JDK 21)
-- **4.4** สร้าง domain + repository ที่เหลือตาม schema: `recipe`, `ingredient` (ingredient_master +
-  recipe_ingredient), `nutrition` (food_item + food_nutrition_serving + ingredient_food_mapping),
-  `product`, `user_preference`, `activity` (user_activity_log), `meal` (user_meal_log)
-  — skills: `spring-data-jpa`, `domain-driven-design`, `layered-architecture`
+- **4.4 ✅ (2026-09-02)** domain + repository ครบ 12 ตาราง:
+  - `domain/user/` — User(4.3), **RefreshToken**, **UserPreference** (@ManyToOne LAZY → User; jsonb =
+    JsonNode; @PrePersist/@PreUpdate)
+  - `domain/recipe/` — **Recipe** (tags jsonb, instructions text ว่าง — ขั้นตอนอยู่ RecipeStep),
+    **RecipeStep** / **RecipeIngredient** (@ManyToOne LAZY → Recipe/IngredientMaster)
+  - `domain/ingredient/` — **IngredientMaster** (name unique 150)
+  - `domain/nutrition/` — **FoodItem** (PK = `@Id String foodSlug`), **FoodNutritionServing**
+    (@ManyToOne → FoodItem; 21 nutrient BigDecimal), **IngredientFoodMapping** (@ManyToOne → both)
+  - `domain/product/` — **Product** (`ingredient_id` = **raw UUID** nullable, ไม่ใช่ @ManyToOne)
+  - `domain/activity/` — **UserActivityLog** / **UserMealLog** (`user_id`/`menu_id` = **raw UUID**)
+  - `repository/` — 12 `JpaRepository` + finder เท่าที่ต้องใช้ (`findByName`, `findByIngredientId`,
+    `findByUserId`, `findByTokenHash`, `findByRecipeMenuIdOrderBy...`)
+  - timestamps DB-default = `@Column(insertable=false, updatable=false)` อ่านอย่างเดียว;
+    `@GeneratedValue` UUID PK (Hibernate gen); Lombok `@Getter @Setter @NoArgsConstructor`
+  - **verify**: `./mvnw spring-boot:run` (JDK 21) → **`ddl-auto=validate` ผ่านทั้ง 12 entity**, Spring Data
+    derive query method ครบ (ไม่มี PropertyReferenceException), `Started BackendApplication in 3.8s` →
+    **ไม่เจอ schema/entity mismatch เพิ่ม**
 - **4.5** JWT: เพิ่ม dependency (jjwt หรือ spring-security-oauth2-jose) + `config/SecurityConfig`
   + authentication filter + token service + `refresh_tokens` flow — skill `spring-security-jwt`
 - **4.6** Auth API: `POST /api/auth/register | login | refresh | logout`
