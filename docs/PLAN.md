@@ -139,6 +139,10 @@
   `V1__init_meal_recommendation_schema.sql` เผื่อ `ddl-auto=update` (ใน `application.properties` เดิม)
   เคยทำให้ schema เพี้ยนตอนรัน backend ก่อนหน้านี้ — ถ้าเพี้ยน: drop schema + ให้ Flyway สร้างใหม่
   จาก V1 ก่อนทำต่อ
+  - **ก่อน Flyway apply `V2__recipe_ingredient_allow_repeat_per_position.sql`**: ยืนยันชื่อ unique
+    constraint เดิมของ `recipe_ingredient` — `SELECT conname FROM pg_constraint WHERE
+    conrelid='recipe_ingredient'::regclass AND contype='u';` — ถ้าไม่ใช่
+    `recipe_ingredient_menu_id_ingredient_id_key` ให้แก้บรรทัด `DROP CONSTRAINT` ใน V2 ให้ตรงก่อน
 - **4.1** ยุบ config ชนกัน → ใช้ `application.yml` เป็นหลัก + `.env` เก็บ secret; ลบ
   `application.properties` (หรือเหลือเฉพาะ key ที่ไม่ชน); ตั้ง `spring.jpa.hibernate.ddl-auto=validate`
 - **4.2** สร้าง `backend/.env.example` (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`)

@@ -338,3 +338,19 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   - registry `SCRAPERS` / `CLEANERS` dict ใน main.py; ไม่มี flag รวม scrape→clean→export
 - ทดสอบ path ปลอดภัย/error ผ่านหมด (help, unknown source, parked skip, `--all`+`--export` conflict,
   `--all` รัน clean×4 + export) — ไม่รัน `--scrape` จริง
+
+### schema V2 — recipe_ingredient unique constraint (จาก Phase 1.9 finding)
+
+- **ที่มา**: Phase 1.9 profiler พบ `recipe_ingredients` มี key `(recipe_id, ingredient_id)` ซ้ำ
+  **49 คู่ / 39 recipes** — วัตถุดิบเดียวกันใช้หลายขั้นตอนในสูตรเดียว (เช่น "เกลือ" ตอนหมัก 200 ก. +
+  ตอนปรุง 10 ก.); `ingredient_key` ยุบ "เกลือ (สำหรับหมัก)" กับ "เกลือ" เป็นตัวเดียวถูกต้อง
+  → ทั้ง 49 คู่ position ต่างกันหมด (ตรวจแล้ว)
+- **มติเจ้าของ**: เปลี่ยน `UNIQUE (menu_id, ingredient_id)` → `UNIQUE (menu_id, ingredient_id, position)`
+  (ไม่ใช่ตัด unique ทิ้ง — position ที่มีอยู่แล้วแยกแต่ละครั้งที่ใช้ได้ + ยังกัน junk dup จริง)
+- [backend/.../db/migration/V2__recipe_ingredient_allow_repeat_per_position.sql] — ใหม่:
+  (1) `ADD COLUMN position INT NOT NULL DEFAULT 1` (V1 ไม่มีคอลัมน์นี้ — clean CSV มีอยู่แล้ว)
+  (2) `DROP CONSTRAINT recipe_ingredient_menu_id_ingredient_id_key` (ชื่อ PG auto)
+  (3) `ADD CONSTRAINT uq_recipe_ingredient_position UNIQUE (menu_id, ingredient_id, position)`
+- **⚠️ caveat ตอน apply**: ต้องยืนยันชื่อ constraint เดิมด้วย `SELECT conname FROM pg_constraint ...`
+  ก่อน DROP จริง (มี comment เตือนในไฟล์ + note ใน PLAN Phase 4.0); ยังไม่มี DB รันในตอนนี้ →
+  Flyway จะ apply V1+V2 ตอน Phase 3/4
