@@ -3,14 +3,22 @@ package com.food.backend.domain.user;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 import org.hibernate.annotations.Type;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+/**
+ * ตรงกับตาราง `users` (Flyway V1). โปรไฟล์/ความชอบด้านการแนะนำเมนูอยู่ตาราง
+ * `user_preference` ต่างหาก — entity นี้จึงไม่มี field `preferences`.
+ */
 @Entity
 @Table(name = "users")
+@Getter
+@Setter
 public class User {
 
     @Id
@@ -51,10 +59,6 @@ public class User {
     @Column(name = "allergies", columnDefinition = "jsonb")
     private JsonNode allergies; // ["shrimp", "peanut"]
 
-    @Type(JsonType.class)
-    @Column(name = "preferences", columnDefinition = "jsonb")
-    private JsonNode preferences; // {"favorite_cuisine": [...], "spice_level": "high"}
-
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
@@ -71,6 +75,4 @@ public class User {
     protected void onUpdate() {
         updatedAt = OffsetDateTime.now();
     }
-
-    // getters / setters
 }

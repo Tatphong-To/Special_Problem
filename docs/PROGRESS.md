@@ -561,3 +561,15 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - spring-dotenv (มีใน pom แล้ว) โหลด `backend/.env` เข้า Spring Environment ตอนรัน `./mvnw` จาก `backend/`
   → `application.yml` `${JWT_SECRET}` (ไม่มี default) resolve ได้
 - **ยังไม่รัน `spring-boot:run`** — รอ 4.3 (User.java) เพราะ `ddl-auto=validate` จะ fail กับ entity เดิม
+
+### Phase 4.3 — User.java ตรง schema (2026-09-02)
+
+- [backend/.../domain/user/User.java] — ลบ field `preferences` (jsonb) — ตาราง `users` (V1) **ไม่มี**
+  column นี้ (ความชอบด้าน recommendation อยู่ตาราง `user_preference` แยก) → เดิมทำให้ `ddl-auto=validate` fail
+  - เพิ่ม `@Getter @Setter` (Lombok) — เดิมมีแต่ comment `// getters / setters` ไม่มีจริง
+  - field อื่นตรง `\d users` อยู่แล้ว (id uuid, email unique, password_hash, display_name, age, gender,
+    height_cm/weight_kg numeric(5,2), activity_level, diet_goal, diet_type, allergies jsonb,
+    created_at/updated_at timestamptz + `@PrePersist`/`@PreUpdate`)
+- `./mvnw -DskipTests compile` (JDK 21) → BUILD SUCCESS
+- **4.1 + 4.3 เสร็จทั้งคู่** → พร้อมทดสอบ `./mvnw spring-boot:run` ครั้งแรก (verify Flyway v3 no-op +
+  `ddl-auto=validate` ผ่าน) — รอ confirm

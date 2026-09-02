@@ -229,8 +229,9 @@
   `backend/.gitignore:36`) — `DB_URL`/`DB_USERNAME`/`DB_PASSWORD` = ค่า docker local, `JWT_SECRET` =
   base64 48-byte random จริง (สร้างด้วย `secrets.token_bytes`); spring-dotenv โหลด `backend/.env` ตอน
   รัน `./mvnw` จาก `backend/`
-- **4.3** แก้ `User.java` ให้ตรง schema: ลบ field `preferences` (ตาราง `users` ไม่มี column นี้),
-  ใส่ `@Getter/@Setter` (Lombok), map `allergies` / `created_at` / `updated_at` ให้ครบ
+- **4.3 ✅ (2026-09-02)** `User.java` — ลบ field `preferences` (ตาราง `users` ไม่มี column นี้ — ความชอบ
+  อยู่ตาราง `user_preference`), เพิ่ม `@Getter @Setter` (Lombok). field อื่นตรง schema อยู่แล้ว
+  (`allergies` jsonb, `created_at`/`updated_at` มี `@PrePersist`/`@PreUpdate`). compile ผ่าน (JDK 21)
 - **4.4** สร้าง domain + repository ที่เหลือตาม schema: `recipe`, `ingredient` (ingredient_master +
   recipe_ingredient), `nutrition` (food_item + food_nutrition_serving + ingredient_food_mapping),
   `product`, `user_preference`, `activity` (user_activity_log), `meal` (user_meal_log)
