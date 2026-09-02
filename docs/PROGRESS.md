@@ -573,3 +573,16 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - `./mvnw -DskipTests compile` (JDK 21) → BUILD SUCCESS
 - **4.1 + 4.3 เสร็จทั้งคู่** → พร้อมทดสอบ `./mvnw spring-boot:run` ครั้งแรก (verify Flyway v3 no-op +
   `ddl-auto=validate` ผ่าน) — รอ confirm
+
+### Phase 4.1+4.3 verify — `./mvnw spring-boot:run` ครั้งแรก (2026-09-02)
+
+รัน `JAVA_HOME=jdk-21 ./mvnw -B -ntp spring-boot:run` (background) → เห็นครบทุกข้อแล้ว stop ทันที:
+1. ✅ start สำเร็จ = spring-dotenv โหลด `backend/.env` → `${JWT_SECRET}` (no default) resolve ได้
+2. ✅ `HikariPool-1 - Added connection ... PgConnection` → ต่อ `jdbc:postgresql://localhost:5432/mealrec` (PG 16.15)
+3. ✅ Flyway: `Successfully validated 3 migrations` — **ไม่มี "Migrating schema"** = V1/V2/V3 apply แล้ว
+   checksum ตรง ไม่มี migration ค้าง
+4. ✅ Hibernate ORM 6.6.26 + `ddl-auto=validate` — **ไม่มี Schema-validation error / exception** →
+   `User` entity ตรงตาราง `users` (fix `preferences` ได้ผล; มี entity เดียวตอนนี้)
+5. ✅ `Tomcat started on port 8080` → `Started BackendApplication in 4.126 seconds`
+- stop: TaskStop + `taskkill` forked java (pid 4556) — port 8080 ว่าง
+- **Phase 4.0–4.3 เสร็จ** — backend boot สะอาด, config conflict หมด, schema ↔ entity ตรง
