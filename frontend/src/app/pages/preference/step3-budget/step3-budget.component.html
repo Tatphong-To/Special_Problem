@@ -1,0 +1,43 @@
+<div class="topbar">
+  <span class="step-label">ขั้นตอนที่ 3</span>
+  <button class="skip-btn" (click)="skip()">ข้าม</button>
+</div>
+
+<div class="wizard-container">
+
+  <div class="stepper">
+    <div class="stepper-line"></div>
+    <div class="stepper-dot done">
+      <span class="dot"></span>
+      <span class="dot-number">1</span>
+    </div>
+    <div class="stepper-dot done">
+      <span class="dot"></span>
+      <span class="dot-number">2</span>
+    </div>
+    <div class="stepper-dot active">
+      <span class="dot"></span>
+      <span class="dot-number">3</span>
+    </div>
+  </div>
+
+  <h1 class="title">บอกความชอบของคุณ</h1>
+  <p class="subtitle">เพื่อให้เราสามารถแนะนำคุณได้ตรงใจตั้งแต่ครั้งแรก เราอยากทราบอะไรก่อน</p>
+
+  <h2 class="section-label">งบประมาณอาหารที่คุณต้องการ</h2>
+
+  <div class="chip-group">
+    <button
+      *ngFor="let option of budgetOptions"
+      class="chip"
+      [class.selected]="isSelected(option.key)"
+      (click)="select(option.key)">
+      {{ option.label }}
+    </button>
+  </div>
+
+</div>
+
+<div class="footer">
+  <button class="continue-btn" (click)="finish()">เรียบร้อย</button>
+</div>

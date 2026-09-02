@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+scraper/.venv/
+
+# Java / Maven
+backend/target/
+*.class
+
+# Node / Angular
+frontend/node_modules/
+frontend/.angular/
+frontend/dist/
+
+# Secrets
+.env
+backend/.env
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Claude Code (local tooling / skill bundles — ไม่ใช่โค้ดโปรเจกต์)
+.claude/
+
+# NOTE: scraper/data/ และ database/excel/food_database.xlsx ตั้งใจ commit เข้า repo
+# (ข้อมูลดิบ/ข้อมูล clean มีค่า ใช้เวลา scrape นาน — AGENTS.md §4.6)

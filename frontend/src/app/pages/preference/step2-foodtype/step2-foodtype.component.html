@@ -1,0 +1,44 @@
+<div class="topbar">
+  <span class="step-label">ขั้นตอนที่ 2</span>
+  <button class="skip-btn" (click)="skip()">ข้าม</button>
+</div>
+
+<div class="wizard-container">
+
+  <div class="stepper">
+    <div class="stepper-line"></div>
+    <div class="stepper-dot done">
+      <span class="dot"></span>
+      <span class="dot-number">1</span>
+    </div>
+    <div class="stepper-dot active">
+      <span class="dot"></span>
+      <span class="dot-number">2</span>
+    </div>
+    <div class="stepper-dot">
+      <span class="dot"></span>
+      <span class="dot-number">3</span>
+    </div>
+  </div>
+
+  <h1 class="title">บอกความชอบของคุณ</h1>
+  <p class="subtitle">เพื่อให้เราสามารถแนะนำคุณได้ตรงใจตั้งแต่ครั้งแรก เราอยากทราบอะไรก่อน</p>
+
+  <h2 class="section-label">ประเภทอาหารที่คุณชอบ</h2>
+
+  <div class="card-group">
+    <button
+      *ngFor="let type of foodTypeOptions"
+      class="food-card"
+      [class.selected]="isSelected(type.key)"
+      (click)="toggle(type.key)">
+      <img [src]="type.imageUrl" [alt]="type.label" class="food-card-img" loading="lazy">
+      <span class="food-card-label">{{ type.label }}</span>
+    </button>
+  </div>
+
+</div>
+
+<div class="footer">
+  <button class="continue-btn" (click)="next()">เรียบร้อย</button>
+</div>

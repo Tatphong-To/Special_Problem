@@ -1,0 +1,235 @@
+# PLAN.md — แผนงานที่เหลือของโปรเจกต์ระบบแนะนำเมนูอาหาร
+
+> **source of truth ของแผนงาน** — ใช้คู่กับ `docs/PROGRESS.md` (log) และ `docs/AGENTS.md` (กติกา)
+> อ้างอิงสถานะจริงที่สำรวจ ณ 2026-09-02 (ดู `docs/PROGRESS.md` entry แรก)
+> อัปเดตไฟล์นี้เมื่อแผนเปลี่ยน อย่าปล่อยให้แผนกับของจริงไม่ตรงกัน
+
+---
+
+## หลักการ
+
+- 3 tracks: **scraper/data · backend · frontend** + งานเชื่อม (ingredient/food matching, DB loading,
+  LLM integration, frontend–backend integration)
+- ลำดับความสำคัญ: **เก็บข้อมูลให้ครบก่อน** → DB loading → backend domain/auth → rule-based engine
+  → LLM layer → frontend–backend integration → polish
+- ทุก task ใหญ่ / refactor ใหญ่ ต้องสรุปแผนสั้น ๆ ขอ confirm เจ้าของก่อนลงมือ (AGENTS.md §4.7)
+- **DB loading จริง ต้องได้คำสั่งชัดเจน** ว่าถึงเวลาแล้ว (AGENTS.md §4.5) — ก่อนหน้านั้น scraper
+  output เป็น .xlsx/.csv เท่านั้น
+- ทำเสร็จทุก task ต้อง append `docs/PROGRESS.md` ทันที ห้ามสะสม (AGENTS.md §4.2)
+- Python ทั้งหมดรันผ่าน `scraper/.venv` (AGENTS.md §4.4); ห้ามแตะ/เขียนทับ `scraper/data/raw/`
+  โดยไม่ backup (§4.6); ห้ามแก้ migration ที่ apply แล้ว — สร้าง `V2__...` แทน (§4.3)
+
+## การตัดสินใจที่ล็อกแล้ว (นำไปใช้ตอนทำ phase ที่เกี่ยวข้อง)
+
+| หัวข้อ | สรุป |
+|---|---|
+| **LLM** | Qwen3.5 9B รันผ่าน **Ollama** (local, self-hosted, OpenAI-compatible endpoint `/v1/chat/completions`) — ไม่ใช้ cloud API; ออกแบบ `LlmClient` เป็น interface **provider-agnostic** เผื่อสลับภายหลัง; hardware RTX 5060 8GB VRAM / 24GB RAM → ใช้ quantized (Q4_K_M) + จำกัด context + timeout handling |
+| **สถาปัตยกรรม recommendation** | แยก 2 ชั้นชัดเจน — (1) **rule-based engine** (deterministic, SQL/scoring/matching, ไม่ใช้ LLM, unit-test ได้) → output เป็น structured DTO; (2) **LLM phrasing layer** รับ output ชั้นแรกมาเรียบเรียงเป็นข้อความไทยธรรมชาติเท่านั้น **ห้ามเลือกเมนูเอง ห้ามเติมข้อมูลนอก context** |
+| **LLM grounding** | ตอบโดยใช้เฉพาะข้อมูลใน context (จาก DB/rule-based engine) เท่านั้น ห้ามใช้ความรู้ทั่วไปเรื่องอาหาร/โภชนาการ; system prompt บังคับชัด; ถ้าข้อมูลไม่พอให้บอกว่าไม่มีข้อมูล ไม่เดา |
+| **LLM validation** | ต้องมี validation layer ตรวจ output ของ LLM ก่อนส่งผู้ใช้ (ชื่อเมนู/ตัวเลขที่ LLM พูดถึงต้องมีใน input) — ไม่ผ่าน → fallback เป็น template จาก structured data |
+| **Backend config** (เดิม P1) | ใช้ `application.yml` เป็นหลัก + `.env` เก็บ secret; `ddl-auto: validate` (Flyway เป็นเจ้าของ schema) |
+| **Auth identity** (เดิม P3) | ใช้ **`email`** เป็น login key (ตรง schema `users.email` + `UserRepository.findByEmail` เดิม ไม่ต้องแก้ schema); frontend เปลี่ยน login/register ให้ส่ง `{email, password}`; กลไก JWT ไม่เปลี่ยน |
+| **ลำดับเก็บข้อมูล** | เก็บข้อมูลให้ครบก่อนเป็นหลัก; **CalforLife** หยุดที่ข้อมูลปัจจุบัน (~70/337 หน้า) ไม่ scrape ต่อ แต่ยัง clean/export ให้ได้มาตรฐานเดียวกับ Aroifin; **Lotus/BigC** ทำ clean/export ให้ครบ; เช็ค % nutrition coverage หลัง DB loading (Phase 8.1) แล้วค่อยพิจารณากลับไป scrape เพิ่ม |
+
+---
+
+## Phase 0 — Doc setup + Structural cleanup
+
+- **0.1** สร้าง `docs/PLAN.md`, `docs/PROGRESS.md` — ✅ (งานนี้)
+- **0.2** `git init` + commit baseline — โปรเจกต์ยังไม่มี `.git` เลย; ทำ **ก่อน 0.4–0.5** เพื่อกู้คืนได้
+  ถ้าลบผิด: `git init`, ใส่เนื้อหา `.gitignore` จริง (`target/`, `.venv/`, `node_modules/`,
+  `__pycache__/`, `*.pyc`, `.env`, `*.class`), `git add -A`, commit baseline
+  — ⚠️ ขอ confirm ตอนจะ `git add` / `git commit`
+- **0.3** อัปเดต reference structure ใน `docs/AGENTS.md` §2 + สถานะ §3 ให้ตรงจริง:
+  - เพิ่ม `database/excel/food_database.xlsx`, `scraper/data/raw/nutrition/calforlife_checkpoint.json`,
+    `docs/PLAN.md`, `docs/PROGRESS.md`
+  - แก้หมายเหตุ `CLAUDE.md` → อยู่ที่ root (ไม่ใช่ `docs/CLAUDE.md`)
+  - §3 เพิ่มตาราง `user_preference` เข้า table list (Flyway V1 มี 12 ตาราง)
+  - ใส่หมายเหตุว่า backend packages `batch/ config/ context/ dto/ exception/ llm/ service/`
+    ที่ §3 อ้าง — **ยังไม่มีจริง** (มีแค่ `domain/user/`, `repository/`)
+  - เขียน "สิ่งที่ต้องตรวจสอบ §7" ใหม่: `docker-compose.yml` + `requirements.txt` อยู่ที่ root เท่านั้น
+    ไม่ซ้ำใน `scraper/` แล้ว
+- **0.4** แก้ anomaly: ลบไฟล์ 0 byte `backend/src/main/java/com/food/backend/api/controller`
+  (เป็นไฟล์ ไม่ใช่ directory) — จะสร้าง `api/` เป็น package จริงตอนทำ Phase 4
+- **0.5** ลบ dead code (backup ไป scratchpad + บันทึกใน PROGRESS ก่อนลบ):
+  - `scraper/scrapers/recipe/wongnai.py` (import `WONGNAI_*` ที่ถูกลบจาก `config.py` → พัง)
+  - `scraper/scrapers/ingredient/makro.py` (ไฟล์ว่าง)
+  - `scraper/processing/clean/wongnai_clean.py` (ว่าง)
+  - `scraper/processing/export/wongnai_export.py` (ว่าง)
+  - `scraper/processing/profiling/wongnai_profiling.py` (import `WONGNAI_RAW_FILE` ที่ไม่มีแล้ว → พัง)
+- ⚠️ 0.2–0.5 ขอ confirm ก่อนลงมือแต่ละข้อย่อย
+
+---
+
+## Phase 1 — Scraper / Data track (ให้ครบ + มาตรฐานเดียวกับ Aroifin)
+
+เป้าหมาย: Aroifin / Lotus / BigC / CalforLife มี raw → clean → export ครบทุกแหล่ง รูปแบบเดียวกัน
+
+- **1.1** ตั้ง `scraper/.venv` + `pip install -r requirements.txt` + `playwright install`
+  (precondition ของทั้ง phase; AGENTS.md §4.4)
+- **1.2 Lotus clean** — `scraper/processing/clean/lotus_clean.py`: อ่าน `data/raw/ingredient/lotus_raw.xlsx`
+  → normalize (ชื่อ/ราคา/หน่วย) → map เข้ารูปตาราง `product` (schema V1) →
+  `data/clean/ingredient/lotus/products.csv`
+- **1.3 Lotus export** — `scraper/processing/export/lotus_export.py`
+- **1.4 BigC clean** — `scraper/processing/clean/bigc_clean.py` (คล้าย 1.2; BigC มี `discount_percent` เพิ่ม)
+- **1.5 BigC export** — `scraper/processing/export/bigc_export.py`
+- **1.6 CalforLife clean** — `scraper/processing/clean/calforlife_clean.py`: **inspect column จริงของ
+  `data/raw/nutrition/calforlife_raw.xlsx` (~70 หน้า) ก่อนเขียน** → map เข้า `food_item` +
+  `food_nutrition_serving` → `data/clean/nutrition/calforlife/{food_items.csv, food_nutrition_servings.csv}`
+- **1.7 CalforLife export** — `scraper/processing/export/calforlife_export.py`
+- **1.8 CalforLife scraper (parked)** — `scraper/scrapers/nutrition/calforlife.py` ปัจจุบันว่าง;
+  เจ้าของสั่งหยุดที่ข้อมูลปัจจุบัน → เขียนเป็น stub + docstring ระบุว่า parked และวิธี resume จาก
+  `calforlife_checkpoint.json` (ไม่รัน scrape ต่อ) — เก็บไว้เผื่อ Phase 8.1 ต้องกลับมา scrape เพิ่ม
+- **1.9** (optional) profiling ต่อแหล่ง — reuse pattern จาก `wongnai_profiling.py` เดิม
+  (verdict READY / NOT READY ก่อน DB load)
+- **1.10** ปรับ `scraper/main.py` + `scraper/config.py` ให้เรียก pipeline ครบทุกแหล่งได้
+  (มี flag เลือกแหล่ง; ตอนนี้ `main.py` รันแค่ BigC, Aroifin/Lotus ถูก comment ไว้)
+- **reuse**: `AroifinScraper.clean_text`, `aroifin_clean.ingredient_key()` / `stable_id()` / `text()`,
+  โครง `save_csv_tables()` และ `write_database()` (multi-sheet xlsx) จาก `aroifin_export.py`
+
+---
+
+## Phase 2 — Ingredient / Food matching (offline, ยังไม่แตะ DB)
+
+เป้าหมาย: เชื่อม recipe ingredients ↔ product (Lotus/BigC) ↔ nutrition (CalforLife) ผ่าน `ingredient_master`
+
+- **2.1** สร้าง canonical `ingredient_master` จาก `data/clean/recipe/aroifin/ingredients.csv`
+  (มี `ingredient_key` อยู่แล้ว — reuse); เดา `category` จาก tag/บริบทเท่าที่ทำได้
+- **2.2** Matching `ingredient_master` ↔ `product` (Lotus + BigC): fuzzy ไทย (token/synonym,
+  normalize แบรนด์/หน่วย/ขนาดบรรจุ) → CSV mapping + `match_confidence` (0–1) → ตรง `product.ingredient_id`
+- **2.3** Matching `ingredient_master` ↔ `food_item` (CalforLife): fuzzy ไทย/อังกฤษ → CSV ตรง
+  `ingredient_food_mapping` + `match_confidence` + `verified = false`
+- **2.4** รายงานรายการ low-confidence แยกไฟล์ CSV สำหรับ manual review
+- **2.5** ทุก matching เป็น script ใน `scraper/processing/` (เสนอโฟลเดอร์ `processing/match/`)
+  output เป็น CSV ที่ DB loader (Phase 3) ใช้ต่อ — ยังไม่แตะ DB
+
+---
+
+## Phase 3 — DB loading pipeline (ต้องได้คำสั่งชัดเจนก่อนเริ่ม — AGENTS.md §4.5)
+
+- **3.1** ยืนยัน `docker compose up` (postgres + pgadmin) ใช้งานได้ (ขอ confirm)
+- **3.2** ตัดสินใจที่ตั้ง loader: Python (`scraper/processing/load/`) หรือ Spring `batch/` package
+  → เสนอ Spring `batch/` (ใช้ entity/validation ร่วมกับ backend) — **Pending P4**
+- **3.3** loader ตามลำดับ FK: `ingredient_master → recipe → recipe_ingredient → food_item →
+  food_nutrition_serving → ingredient_food_mapping → product`
+- **3.4** idempotent upsert by natural key (`recipe.source_url`, `food_item.food_slug`,
+  `ingredient_master.name`, `product.source_url`)
+- **3.5** dry-run mode + row-count report เทียบ CSV ต่อ CSV
+- **3.6** ไม่ยุ่งตาราง `user_*` / `refresh_tokens` (ข้อมูล runtime)
+
+---
+
+## Phase 4 — Backend: schema-aligned domain + Auth
+
+- **4.0** **ก่อนเริ่ม Phase 4 จริง**: `docker compose up` → `psql` เข้า DB → `\d` ทุกตาราง เทียบกับ
+  `V1__init_meal_recommendation_schema.sql` เผื่อ `ddl-auto=update` (ใน `application.properties` เดิม)
+  เคยทำให้ schema เพี้ยนตอนรัน backend ก่อนหน้านี้ — ถ้าเพี้ยน: drop schema + ให้ Flyway สร้างใหม่
+  จาก V1 ก่อนทำต่อ
+- **4.1** ยุบ config ชนกัน → ใช้ `application.yml` เป็นหลัก + `.env` เก็บ secret; ลบ
+  `application.properties` (หรือเหลือเฉพาะ key ที่ไม่ชน); ตั้ง `spring.jpa.hibernate.ddl-auto=validate`
+- **4.2** สร้าง `backend/.env.example` (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`)
+- **4.3** แก้ `User.java` ให้ตรง schema: ลบ field `preferences` (ตาราง `users` ไม่มี column นี้),
+  ใส่ `@Getter/@Setter` (Lombok), map `allergies` / `created_at` / `updated_at` ให้ครบ
+- **4.4** สร้าง domain + repository ที่เหลือตาม schema: `recipe`, `ingredient` (ingredient_master +
+  recipe_ingredient), `nutrition` (food_item + food_nutrition_serving + ingredient_food_mapping),
+  `product`, `user_preference`, `activity` (user_activity_log), `meal` (user_meal_log)
+  — skills: `spring-data-jpa`, `domain-driven-design`, `layered-architecture`
+- **4.5** JWT: เพิ่ม dependency (jjwt หรือ spring-security-oauth2-jose) + `config/SecurityConfig`
+  + authentication filter + token service + `refresh_tokens` flow — skill `spring-security-jwt`
+- **4.6** Auth API: `POST /api/auth/register | login | refresh | logout`
+  - **ใช้ `email` เป็น login key**: request `{email, password}`, response `{token}` (+ refresh token)
+  - ตรงกับ schema `users.email` + `UserRepository.findByEmail` เดิม — ไม่ต้องแก้ schema
+- **4.7** Preference API: `POST /api/preferences` (+ `GET /api/preferences`) map เข้า `user_preference`
+  — `frontend/src/app/preference.service.ts` เรียก endpoint นี้อยู่แล้ว
+- **4.8** Global exception handling ใน `exception/` package — skill `rest-api-conventions`
+  (RFC 9457 problem details)
+- **4.9** unit + slice tests; `./mvnw test` ผ่าน
+
+---
+
+## Phase 5 — Backend: Rule-based recommendation engine (deterministic, ไม่ใช้ LLM)
+
+- **5.1** `service/recommendation`: input = user preference (taste / foodtype / budget จาก
+  preference flow) + activity log → query `recipe` / `recipe_ingredient` / nutrition → scoring + filter
+  → **structured DTO** (เมนูที่เลือก + เหตุผลที่เลือก + สารอาหารรวม)
+- **5.2** endpoints: `GET /api/recommendations`, `GET /api/menus/random`, `GET /api/menus/{id}`,
+  `GET /api/history`, `GET /api/analysis` (สรุปโภชนาการจาก `user_meal_log`)
+- **5.3** activity logging service → เขียน `user_activity_log` ทุก SEARCH / VIEW / LIKE / SAVE / DISLIKE
+- **5.4** unit test เต็ม (deterministic ไม่มี LLM) — พัฒนา/ทดสอบได้ก่อน Phase 6 เสร็จ
+
+---
+
+## Phase 6 — Backend: LLM phrasing layer (Qwen3.5 9B ผ่าน Ollama)
+
+- **6.1** `llm/LlmClient` interface (provider-agnostic) + `OllamaLlmClient` impl →
+  `POST http://localhost:11434/v1/chat/completions` (OpenAI-compatible), model Qwen3.5 9B (Q4_K_M)
+- **6.2** config ใน `application.yml` + `.env`: base URL, model name, **timeout** (inference อาจช้า),
+  **max context tokens**
+- **6.3** `PromptBuilder`: รับ structured output จาก Phase 5 → context ที่**จำกัดขนาด** (เฉพาะเมนู
+  ที่เลือก + field จำเป็น) + system prompt บังคับ:
+  > "ตอบโดยใช้เฉพาะข้อมูลที่ให้มาใน context เท่านั้น ห้ามเติมข้อมูลจากความรู้อื่นใด ๆ
+  > ถ้าข้อมูลที่ให้มาไม่พอจะตอบ ให้บอกว่าไม่มีข้อมูลตรงกับที่ถาม แทนที่จะเดาหรือแต่งคำตอบขึ้นมาเอง"
+- **6.4** หน้าที่ LLM: แปลง structured → ข้อความไทยธรรมชาติ **เท่านั้น** — ห้ามเลือกเมนู / เติมข้อมูล
+- **6.5** **Validation layer**: ตรวจ output ก่อนส่งผู้ใช้ — ชื่อเมนู/ตัวเลขที่ LLM พูดถึงต้องมีใน input
+  ที่ส่งไป; ไม่ผ่าน → fallback เป็น template ข้อความจาก structured data ตรง ๆ
+- **6.6** timeout / error → fallback ไป rule-based text เสมอ
+- **6.7** task เฉพาะสำหรับ context / prompt size management (นับ/จำกัด token, ตัดข้อมูลส่วนเกิน)
+- **6.8** integration test ด้วย mock `LlmClient` (CI ไม่ยิง Ollama จริง)
+- **6.9** wire เข้า `GET /api/recommendations` (flag เปิด/ปิด LLM ได้)
+
+---
+
+## Phase 7 — Frontend: build out + backend integration
+
+- **7.1** `environment.ts` + base API URL + HTTP interceptor แนบ JWT header
+  (`auth.service.ts` มี `getToken()` แล้ว)
+- **7.1b** แก้ auth contract → email: `auth.service.ts` `login(email, password)` ส่ง `{email, password}`
+  (เดิม `{username, password}`); `login.component.ts` + `login.component.html` เปลี่ยน field
+  `username` → `email` (input `type="email"`); logic JWT / `saveToken` / `syncToBackend` คงเดิม
+- **7.2** `register.component`: ทำฟอร์มจริง (email + password) + เรียก `AuthService.register()`
+- **7.3** route guard (`canActivate`) สำหรับหน้า protected (`history`, `analysis`)
+- **7.4** `reccommend` (route `ask-ai`) ↔ `GET /api/recommendations` — แสดงข้อความจาก LLM + การ์ดเมนู
+- **7.5** `random` ↔ `GET /api/menus/random`
+- **7.6** `history` ↔ `GET /api/history`
+- **7.7** `analysis` ↔ `GET /api/analysis` (กราф/สรุปโภชนาการ) — skill `dataviz`
+- **7.8** ยืนยัน preference flow ทำงานกับ backend จริง (endpoint จาก 4.7)
+- **7.9** ยืนยัน auth flow ต้นทาง–ปลายทางกับ backend จริง (email login ตาม 4.6 / 7.1b):
+  login → รับ token → interceptor แนบ header → เรียก endpoint ที่ต้อง auth ได้
+- **7.10** (optional) rename โฟลเดอร์ `reccommend` → `recommend` + แก้ route/import ที่อ้างชื่อนี้
+
+---
+
+## Phase 8 — งานท้าย ๆ / polish
+
+- **8.1** **nutrition coverage check**: หลัง DB loading ดู % ของ recipe ที่ ingredient-match มีข้อมูล
+  โภชนาการครบ — ถ้าต่ำเกินไป (เมนูส่วนใหญ่ไม่มี nutrition match) พิจารณากลับไป scrape CalforLife เพิ่ม
+  (rebuild scraper จาก 1.8 + resume จาก checkpoint)
+- **8.2** `requirements.txt`: ตัดสินใจย้ายไป `scraper/` หรือคงที่ root — **Pending P2**
+- **8.3** เขียน `README.md` (ตอนนี้ว่าง) + วิธีรันครบ 3 ส่วน; seed / demo data
+- **8.4** (ถ้ายังไม่ทำใน 0.2) `git init` + เนื้อหา `.gitignore` จริง
+- **8.5** E2E smoke test ทั้ง flow — skill `webapp-testing` (Playwright)
+
+---
+
+## Pending decisions (ถามเจ้าของก่อนทำ — AGENTS.md §6)
+
+- ~~**P1** ยุบ config `.properties` + `.yml`~~ → **ตัดสินใจแล้ว**: `application.yml` หลัก + `.env`
+  เก็บ secret, `ddl-auto=validate` (ดู 4.0–4.1)
+- **P2** ที่อยู่ `requirements.txt` (root vs `scraper/`) → กระทบ 8.2
+- ~~**P3** auth identity (`username` vs `email`)~~ → **ตัดสินใจแล้ว**: ใช้ `email`, ไม่แก้ schema
+  (ดู 4.6, 7.1b)
+- **P4** ที่ตั้ง DB loader: Python (`scraper/processing/load/`) หรือ Spring `batch/` → กระทบ 3.2
+- **P5** `food_database.xlsx`: workbook รวมทุกแหล่ง หรือแยกไฟล์ต่อแหล่ง → กระทบ 1.3 / 1.5 / 1.7
+- **P6** เวลาเริ่ม DB loading จริง (AGENTS.md §4.5) → กระทบ Phase 3
+
+---
+
+## Verification (ต่อ phase)
+
+| Track | วิธีตรวจ |
+|---|---|
+| Scraper | `python -m scraper.processing.clean.<x>_clean` แล้วเทียบ row count กับ raw; profiling verdict READY |
+| Backend | `./mvnw test`; `./mvnw spring-boot:run` ต่อ postgres ใน docker; ยิง endpoint ด้วย curl / Postman |
+| DB loading | dry-run report + `SELECT count(*)` เทียบ CSV ต่อ CSV; ตรวจ FK integrity |
+| LLM | mock-client unit test + manual test ยิง Ollama local; ตรวจ validation layer จับ hallucination ได้ |
+| Frontend | `ng serve` + `ng test`; manual click-through ทั้ง flow; Playwright (skill `webapp-testing`) |

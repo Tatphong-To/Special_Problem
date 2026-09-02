@@ -19,52 +19,9 @@ RECIPE_RAW_DIR.mkdir(
     exist_ok=True
 )
 
-
-# =========================================================
-# WONGNAI
-# =========================================================
-
-WONGNAI_BASE_URL = "https://www.wongnai.com"
-
-WONGNAI_RECIPE_API = (
-    "https://www.wongnai.com/_api/v1.6/cooking/recipes"
-)
-
-WONGNAI_RECIPE_URL = (
-    "https://www.wongnai.com/recipes?sort.type=1&type=1"
-)
-
-
-# =========================================================
-# SCRAPING SETTINGS
-# =========================================================
-
-WONGNAI_PAGE_SIZE = 20
-
-# ตอนทดสอบให้ใช้ 1 ก่อน
-WONGNAI_MAX_PAGES = 100_000
-
-WONGNAI_MAX_SHOW_MORE_CLICKS = 24_000
-WONGNAI_SHOW_MORE_WAIT_MS = 3_000
-
-WONGNAI_EMPTY_PAGE_LIMIT = 3
-WONGNAI_CHECKPOINT_EVERY = 20
-
 # หน่วงเวลา
 MIN_DELAY = 4.0
 MAX_DELAY = 8.0
-
-
-
-
-# =========================================================
-# OUTPUT
-# =========================================================
-
-WONGNAI_RAW_FILE = (
-    RECIPE_RAW_DIR / "wongnai_raw.xlsx"
-)
-
 
 # =========================================================
 # AROIFIN
@@ -179,6 +136,36 @@ LOTUS_CATEGORIES = {
 }
 
 LOTUS_CHECKPOINT_EVERY = 20
+
+# =========================================================
+# BIG C INGREDIENT
+# =========================================================
+
+BIGC_BASE_URL = "https://www.bigc.co.th"
+BIGC_RAW_FILE = INGREDIENT_RAW_DIR / "bigc_raw.xlsx"
+
+BIGC_CATEGORIES = {
+    "อาหารแปรรูป": f"{BIGC_BASE_URL}/category/processed-food",
+    "ผลไม้": f"{BIGC_BASE_URL}/category/fruit",
+    "ผัก": f"{BIGC_BASE_URL}/category/vegetables",
+    "ปลาและอาหารทะเล": f"{BIGC_BASE_URL}/category/fish-seafood",
+    "เนื้อสัตว์": f"{BIGC_BASE_URL}/category/meat",
+    "ไส้กรอก ลูกชิ้น แฮม": f"{BIGC_BASE_URL}/category/sausage-meatball-ham",
+    "ไข่": f"{BIGC_BASE_URL}/category/eggs",
+    "นมสด": f"{BIGC_BASE_URL}/category/fresh-milk",
+    "ผลิตภัณฑ์จากนม": f"{BIGC_BASE_URL}/category/dairy-products",
+    "ข้าว ธัญพืช สมุนไพรแห้ง": f"{BIGC_BASE_URL}/category/rice-grains-dried-herbs",
+    "เครื่องปรุงรส": f"{BIGC_BASE_URL}/category/seasoning-and-condiment",
+    "น้ำมันพืช": f"{BIGC_BASE_URL}/category/vegetable-oil",
+    "อาหารกระป๋อง": f"{BIGC_BASE_URL}/category/canned-food",
+    "ก๋วยเตี๋ยว พาสต้า สปาเก็ตตี้": f"{BIGC_BASE_URL}/category/noodles-pasta-spaghetti",
+    "ซีเรียล สเปรด น้ำสลัด": f"{BIGC_BASE_URL}/category/cereal-spread-salad-dressing",
+    "ส่วนผสมเบเกอรี่ สารให้ความหวาน": f"{BIGC_BASE_URL}/category/baking-ingredient-sweetener",
+
+    # "category_name": "category_url",
+}
+
+BIGC_CHECKPOINT_EVERY = 20
 
 # =========================================================
 # CALFORLIFE NUTRITION
