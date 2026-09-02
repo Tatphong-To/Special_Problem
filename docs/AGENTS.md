@@ -45,6 +45,7 @@ Special_Problem-add-agent-planning/   # working dir (branch: Tatphong-Update)
       profiling/{profile_clean.py}   # data-quality gate: clean CSV vs schema (READY/NOT READY)
       export/{build_database.py, _workbook.py}   # รวมทุก clean CSV → food_database.xlsx (โมดูลเดียว)
       match/{build_ingredient_master.py, match_products.py, build_resolution.py}   # Phase 2: master + product match + resolution (offline)
+      load/{db_loader.py, quantity.py}   # Phase 3: โหลด clean+match CSV → Postgres (dry-run default)
     data/
       raw/
         ingredient/{bigc_raw.xlsx, lotus_raw.xlsx}
@@ -69,10 +70,12 @@ Special_Problem-add-agent-planning/   # working dir (branch: Tatphong-Update)
       BackendApplication.java
       domain/user/User.java            # มีแค่ domain นี้ (ยังไม่ตรง schema, ไม่มี getter/setter)
       repository/UserRepository.java
-      api/                             # ว่าง — มีไฟล์ชื่อ 'controller' ขนาด 0 byte ผิดปกติ (รอลบ Phase 0.4)
+      api/                             # ว่าง (ไฟล์ 0-byte 'controller' ลบแล้ว Phase 0.4)
       # planned ยังไม่มีจริง: batch/ config/ context/ dto/ exception/ llm/ service/
     src/main/resources/
-      db/migration/V1__init_meal_recommendation_schema.sql
+      db/migration/{V1__init_meal_recommendation_schema.sql,
+                    V2__recipe_ingredient_allow_repeat_per_position.sql,
+                    V3__recipe_step_and_quantity_text.sql}   # apply แล้วถึง v3 (Flyway CLI ผ่าน docker)
       application.properties, application.yml   # ค่าชนกัน — PLAN 4.1 จะยุบเหลือ yml + .env
   frontend/            # Angular 19 (standalone components)
     src/app/pages/

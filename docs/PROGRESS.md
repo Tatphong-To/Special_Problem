@@ -501,3 +501,26 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
     `recipe_ingredient_menu_id_ingredient_id_key` ถูก DROP, ใหม่ = **`uq_recipe_ingredient_position`
     UNIQUE (menu_id, ingredient_id, position)** ✓ (V2 caveat assumption ถูกต้อง)
 - schema = clean baseline ที่ v2, Docker ค้างไว้ (Phase 3 ใช้ต่อ) — **ยังไม่ authorize Phase 3.3 loader**
+
+### Phase 3 — DB loading pipeline (2026-09-02)
+
+- **P4 resolved**: Python loader (`scraper/processing/load/`) — ไม่รอ backend; schema เป็น contract
+- [backend/.../db/migration/V3__recipe_step_and_quantity_text.sql] — ใหม่, apply ผ่าน Flyway CLI (schema v3):
+  ตาราง `recipe_step` (id, **`menu_id`** FK→recipe(menu_id) ON DELETE CASCADE, step_number, instruction,
+  UNIQUE(menu_id, step_number)) + `ALTER recipe_ingredient ADD quantity_text VARCHAR(200)`
+  - ใช้ `menu_id` ไม่ใช่ `recipe_id` — ให้ตรงกับ recipe_ingredient/user_activity_log/user_meal_log
+- [scraper/processing/load/quantity.py] — `parse_quantity("1,000 กรัม")` → `(Decimal, unit)`; รองรับ
+  fraction (`1/2`, `⅓`), mixed (`1 1/2`, `2+½`), Thai digit, comma; reject range (`4-5`) / "ตามชอบ" → `(None, None)`
+- [scraper/processing/load/db_loader.py] — loader, dry-run = default (INSERT ใน 1 txn แล้ว ROLLBACK):
+  - โหลดตามลำดับ FK; `ingredient_master` RETURNING → `name→uuid` → `im_hash→uuid`; `recipe` RETURNING →
+    `recipe_hash→uuid`; `recipe_ingredient` rewrite ผ่าน `ingredient_alias.csv` (raw `ing_*` → canonical `im_*`)
+  - `recipe.state='published'` / `quality=data_status` / `recipe_type=NULL` / `instructions=NULL` (→ recipe_step)
+  - `product` link ingredient ผ่าน `ingredient_product_map.csv` (product_key → im_hash → uuid), ไม่ link = NULL
+  - first-load guard: abort ถ้าตารางเป้าหมายไม่ว่าง (เว้น `--allow-nonempty`)
+  - report: row count เทียบ CSV, FK orphan check, quantity parse sample
+- [scraper/requirements.txt] — +`psycopg2-binary`
+- **dry-run ผ่านสะอาด**: ทุกตาราง insert = CSV เป๊ะ (im 1769 / recipe 711 / recipe_step 4311 /
+  recipe_ingredient 6338 [skip 0, dup 0] / food_item 2449 / food_nutrition_serving 6562 [orphan 0] /
+  product 7191 [linked 1061]); **FK orphan 0 ทุกจุด**; quantity: 4641 parsed / 1697 ว่าง / **0 parse-fail**
+  (aroifin quantity_text สะอาด — range/"ตามชอบ" อยู่ในชื่อ ถูกจัดการที่ Phase 1/2.1 แล้ว)
+- **ยังไม่ `--commit`** — รอ confirm หลังเจ้าของดู dry-run report

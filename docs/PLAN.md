@@ -185,15 +185,25 @@
 
 ## Phase 3 — DB loading pipeline (ต้องได้คำสั่งชัดเจนก่อนเริ่ม — AGENTS.md §4.5)
 
-- **3.1** ยืนยัน `docker compose up` (postgres + pgadmin) ใช้งานได้ (ขอ confirm)
-- **3.2** ตัดสินใจที่ตั้ง loader: Python (`scraper/processing/load/`) หรือ Spring `batch/` package
-  → เสนอ Spring `batch/` (ใช้ entity/validation ร่วมกับ backend) — **Pending P4**
-- **3.3** loader ตามลำดับ FK: `ingredient_master → recipe → recipe_ingredient → food_item →
-  food_nutrition_serving → ingredient_food_mapping → product`
-- **3.4** idempotent upsert by natural key (`recipe.source_url`, `food_item.food_slug`,
-  `ingredient_master.name`, `product.source_url`)
-- **3.5** dry-run mode + row-count report เทียบ CSV ต่อ CSV
+- **3.1 ✅** `docker compose up -d postgres` (16.15) — ทำตอน Phase 4.0 แล้ว
+- **3.2 ✅ (P4 resolved)** = **Python loader** `scraper/processing/load/` — CSV + matching อยู่ Python หมด,
+  schema เป็น contract (ไม่รอ backend รันได้); Spring `batch/` ต้องรอ 4.1 config fix + 11 entities ก่อน
+- **3.2a ✅ V3 migration** `V3__recipe_step_and_quantity_text.sql` (apply ผ่าน Flyway CLI, schema v3):
+  ตาราง `recipe_step` (menu_id FK, step_number, instruction) + คอลัมน์ `recipe_ingredient.quantity_text`
+- **3.3 ✅** `db_loader.py` — โหลดตามลำดับ FK: `ingredient_master → recipe → recipe_step →
+  recipe_ingredient → food_item → food_nutrition_serving → product`; `ingredient_food_mapping` ข้าม (2.3 parked)
+  - UUID map: `im_hash→uuid` (จาก RETURNING) + `recipe_hash→uuid`; recipe_ingredient rewrite FK ผ่าน
+    `ingredient_alias.csv` (raw ing_* → canonical im_*); `quantity.py` parse quantity_text → quantity/unit
+    (parse ไม่ได้ → NULL, quantity_text เก็บดิบเสมอ)
+- **3.4** idempotent: `ingredient_master`/`food_item`/`food_nutrition_serving` มี `ON CONFLICT DO NOTHING`;
+  `recipe`/`recipe_ingredient`/`recipe_step`/`product` = **first-load only** (abort ถ้าตารางไม่ว่าง เว้น
+  `--allow-nonempty`) — re-load แบบ idempotent ต้องเพิ่ม `UNIQUE(source_url)` ทีหลังถ้าจำเป็น
+- **3.5 ✅** `--commit` เก็บ / default = dry-run รันใน txn เดียวแล้ว ROLLBACK + report row count + FK check +
+  quantity parse sample
 - **3.6** ไม่ยุ่งตาราง `user_*` / `refresh_tokens` (ข้อมูล runtime)
+- **dry-run ผ่าน (2026-09-02)**: 7 ตาราง insert = CSV เป๊ะ (im 1769 / recipe 711 / recipe_step 4311 /
+  recipe_ingredient 6338 / food_item 2449 / food_nutrition_serving 6562 / product 7191, linked 1061);
+  FK orphan 0 ทุกจุด; quantity_text parse 4641 / ว่าง 1697 / parse-fail 0
 
 ---
 
