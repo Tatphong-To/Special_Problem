@@ -87,21 +87,10 @@
   - P5(c): Lotus + BigC รวมเป็น sheet `products` เดียว (7191 แถว, คอลัมน์ `source` แยกแหล่ง)
   - ผลรัน: 7 sheets — recipes 320 / ingredients 1212 / recipe_ingredients 2560 / recipe_steps 1908 /
     products 7191 / food_items 2449 / food_nutrition_servings 6562
-- **1.8 CalforLife scraper — กู้โค้ดจริงจาก `origin/main` มาเทียบ (ยังไม่ integrate ทันที)**
-  - `scraper/scrapers/nutrition/calforlife.py` ใน branch นี้ว่างเปล่า แต่ `origin/main` (commit `bc15e83`)
-    มีเวอร์ชันจริง **1249 บรรทัด** → ดึงมาดูด้วย
-    `git show bc15e83:scraper/scrapers/nutrition/calforlife.py`
-  - เทียบ import ทั้งหมดใน calforlife.py กับ `scraper/config.py` เวอร์ชันปัจจุบัน (branch นี้):
-    - `config.py` ปัจจุบัน**ตัด block `WONGNAI_*` ออกแล้ว** (เป็นตัวที่เคยทำ `wongnai.py` /
-      `wongnai_profiling.py` พัง — ไม่เกี่ยวกับ calforlife.py โดยตรง)
-    - ต้องเช็คว่า `CALFORLIFE_*` constants ที่ calforlife.py เวอร์ชัน main อ้างถึง ตรงกับที่มีใน
-      `config.py` ปัจจุบันครบไหม (ชื่อ, ค่า, path) — `config.py` ปัจจุบันมี block
-      `CALFORLIFE NUTRITION` อยู่แล้ว (start/end page 1–337, headless, viewport, timeout, delay ฯลฯ)
-  - **เขียนสรุปเทียบ (diff อ่านง่าย) ให้เจ้าของดูก่อนตัดสินใจ** ว่า:
-    (ก) เอามาต่อได้เลย, (ข) ต้องปรับ import/constant ก่อน แล้วค่อยใช้, หรือ (ค) เขียนใหม่บางส่วน
-  - ไม่ต้องรีบ integrate — ทำ 1.6/1.7 (clean/export จากข้อมูลที่มีอยู่ ~70 หน้า) ได้ก่อนโดยไม่ต้องรอ
-  - เจ้าของสั่งหยุด scrape เพิ่มที่ข้อมูลปัจจุบัน — โค้ดนี้เก็บไว้เผื่อ Phase 8.1 (nutrition coverage
-    ต่ำ → กลับมา scrape ต่อจาก `calforlife_checkpoint.json`)
+- ~~**1.8 CalforLife scraper — กู้จาก `origin/main` มาเทียบ**~~ ✅ (2026-09-02) — verdict = **(ข)**:
+  copy `calforlife.py` (1248 บรรทัด) จาก `bc15e83` + แก้ **แค่ 3 บรรทัด import** (flat → package `scraper.`);
+  constants ครบใน config, output 31 คอลัมน์ตรง schema, checkpoint format ตรงไฟล์ที่มี → resume หน้า 71 ได้
+  **สถานะ = parked** ไม่รัน scrape (รอ Phase 8.1) — รายละเอียดผลเทียบใน PROGRESS 2026-09-02
 - **1.9** (optional) profiling ต่อแหล่ง — reuse pattern จาก `wongnai_profiling.py` เดิม
   (verdict READY / NOT READY ก่อน DB load)
 - **1.10** ปรับ `scraper/main.py` + `scraper/config.py` ให้เรียก pipeline ครบทุกแหล่งได้

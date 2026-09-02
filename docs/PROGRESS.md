@@ -283,3 +283,28 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   food_items 2449 / food_nutrition_servings 6562; ไฟล์ 399 KB → 1.97 MB
 - [docs/AGENTS.md] — อัปเดต §2 tree: `processing/clean/` + `processing/export/` ให้ตรง (build_database.py,
   _workbook.py, product_common.py, *_clean.py); comment ของ food_database.xlsx
+
+### Phase 1.8 — integrate CalforLife scraper จาก origin/main
+
+- ที่มา: `git show bc15e83:scraper/scrapers/nutrition/calforlife.py` (1248 บรรทัด) — branch นี้ไฟล์ว่าง
+- **ผลเทียบ verdict = (ข) ต้องปรับก่อน แต่แค่ 3 บรรทัด import**:
+  - **ตรงอยู่แล้ว ไม่แตะ**:
+    - constants ที่ import 12 ตัว (`CALFORLIFE_BASE_URL, _FOOD_PAGE_URL, _START_PAGE, _END_PAGE,
+      _RAW_FILE, _HEADLESS, _VIEWPORT, _PAGE_TIMEOUT, _DETAIL_TIMEOUT, _SERVING_WAIT_MS, _MIN_DELAY,
+      _MAX_DELAY`) → มีครบใน `config.py` ปัจจุบัน (block `CALFORLIFE NUTRITION`)
+    - `CALFORLIFE_CHECKPOINT_FILE` / `CALFORLIFE_CHECKPOINT_EVERY` → ใช้ `getattr(_config, ..., default)`
+      = optional, fallback `calforlife_checkpoint.json` ข้าง raw / ทุก 5 หน้า
+    - `save()` เขียน **31 คอลัมน์ตรงเป๊ะ** กับ `calforlife_raw.xlsx` และกับที่ `calforlife_clean.py` กิน
+    - checkpoint dedup key `food_slug|serving_index` + `completed_pages` set → ตรงกับ
+      `calforlife_checkpoint.json` (`completed_pages, seen_keys, last_page, updated_at`) → resume จาก
+      หน้า 71/337 ได้ทันที
+    - `super().__init__(min_delay=, max_delay=)` เข้ากับ `base_scraper.py` ปัจจุบัน
+    - lib ครบใน venv; AST parse ผ่าน (Python 3.13 valid)
+  - **แก้ (3 บรรทัด, flat layout → package `scraper.`)** — ให้ตรงกับ `aroifin.py`/`bigc.py` ปัจจุบัน:
+    - `from scrapers.base_scraper import BaseScraper` → `from scraper.scrapers.base_scraper import BaseScraper`
+    - `import config as _config` → `import scraper.config as _config`
+    - `from config import (` → `from scraper.config import (`
+  - ทั้งไฟล์ไม่มี bare `config.` / `scrapers.` อื่น (นอก comment)
+- [scraper/scrapers/nutrition/calforlife.py] — copy จาก bc15e83 + แก้ 3 บรรทัด import
+- ยืนยัน: `python -c "import scraper.scrapers.nutrition.calforlife"` → OK; sibling modules import ครบ
+- **สถานะ = parked** (ไม่รัน scrape จริง) — รอ Phase 8.1 ตัดสินใจว่าจะ resume จากหน้า 71 ไหม
