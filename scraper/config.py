@@ -198,6 +198,8 @@ CALFORLIFE_RAW_FILE = (
     / "calforlife_raw.xlsx"
 )
 
+CALFORLIFE_CLEAN_DIR = DATA_DIR / "clean" / "nutrition" / "calforlife"
+
 # Browser
 CALFORLIFE_HEADLESS = False
 

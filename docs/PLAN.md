@@ -75,9 +75,9 @@
   หมายเหตุ: 13/16 หมวดตันที่ ~90 แถว (scraper ได้ 0 items หลังหน้า 1 — **สาเหตุยังไม่ยืนยัน**) —
   เจ้าของยอมรับ coverage นี้ ไม่ re-scrape ตอนนี้ (ดู PROGRESS 2026-09-02 + Phase 8.1)
 - **1.5 BigC export** — `scraper/processing/export/bigc_export.py`
-- **1.6 CalforLife clean** — `scraper/processing/clean/calforlife_clean.py`: **inspect column จริงของ
-  `data/raw/nutrition/calforlife_raw.xlsx` (~70 หน้า) ก่อนเขียน** → map เข้า `food_item` +
-  `food_nutrition_serving` → `data/clean/nutrition/calforlife/{food_items.csv, food_nutrition_servings.csv}`
+- ~~**1.6 CalforLife clean**~~ ✅ (2026-09-02) — `calforlife_clean.py`: raw 6631 แถว (31 คอลัมน์ ตรง
+  schema อยู่แล้ว) → `food_items.csv` (2449) + `food_nutrition_servings.csv` (6562, drop 69 คู่ซ้ำ);
+  4 คอลัมน์ว่าง 100% (poly/mono/trans fat, sugar)
 - **1.7 CalforLife export** — `scraper/processing/export/calforlife_export.py`
 - **1.8 CalforLife scraper — กู้โค้ดจริงจาก `origin/main` มาเทียบ (ยังไม่ integrate ทันที)**
   - `scraper/scrapers/nutrition/calforlife.py` ใน branch นี้ว่างเปล่า แต่ `origin/main` (commit `bc15e83`)

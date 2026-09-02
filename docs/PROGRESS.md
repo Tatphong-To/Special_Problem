@@ -250,3 +250,19 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   (ว่าง 100%) → dedupe canonical url → `data/clean/ingredient/bigc/products.csv`
 - [scraper/data/clean/ingredient/bigc/products.csv] — ผลรัน: raw 1378 → **unique 1378** (ไม่มี dup);
   16 หมวด; blank price/image_url/source_product_id/name/url = 0; blank original_price 982 (= ไม่มีส่วนลด)
+
+### Phase 1.6 — CalforLife clean
+
+- inspect `calforlife_raw.xlsx`: 6631 แถว × 31 คอลัมน์ — **โครงสร้างตรงกับ schema V1 อยู่แล้ว**
+  (คอลัมน์ = `food_item` + `food_nutrition_serving` รวมกันแบบ flat, 1 แถว = 1 serving)
+  - 2449 food_slug unique, avg 2.7 serving/food (1–13); page_number 1–70 (= checkpoint 70/337)
+  - **69 คู่ `(food_slug, serving_index)` ซ้ำ** — เกิดจากหน้า 1 ถูก scrape 2 รอบ, ค่าเหมือนกันหมด
+    ต่างแค่ `scrape_datetime` → drop keep=first
+  - name/url สม่ำเสมอต่อ slug (0 conflict); `food_name_th` มีแค่ 184/2449 foods
+- [scraper/config.py] — เพิ่ม `CALFORLIFE_CLEAN_DIR = DATA_DIR / "clean" / "nutrition" / "calforlife"`
+- [scraper/processing/clean/calforlife_clean.py] — ใหม่: split flat raw → 2 ตาราง
+  - `food_items.csv` (2449 แถว): food_slug, food_name_en/th, food_url, source
+  - `food_nutrition_servings.csv` (6562 แถว): serving + สารอาหารครบ + page_number + scrape_datetime;
+    FK ครบ (ทุก slug ใน servings อยู่ใน food_items), ไม่มี dup key
+  - คอลัมน์ที่ว่าง 100% (source ไม่ให้ข้อมูล): `polyunsaturated_fat_g, monounsaturated_fat_g,
+    trans_fat_g, sugar_g` — เก็บคอลัมน์ไว้ (schema มี) แต่เป็น NULL หมด
