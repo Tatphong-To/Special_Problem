@@ -27,48 +27,61 @@
 อัปเดตล่าสุดให้ตรงกับของจริงในโปรเจกต์ (ณ ตอนที่เขียน) — ถ้า agent สำรวจแล้วพบว่าเบี่ยงเบนไปอีก ให้ทำตามข้อ 4 ด้านบน
 
 ```
-Food Project/
-  scraper/            # Python — เก็บ/ประมวลผลข้อมูลดิบ
+Special_Problem-add-agent-planning/   # working dir (branch: Tatphong-Update)
+  docker-compose.yml   # postgres + pgadmin — อยู่ที่ root (orchestrate ทุก service)
+  requirements.txt     # deps ของ scraper — อยู่ที่ root ตอนนี้ (ดูข้อ 7 / PLAN Pending P2)
+  README.md            # ยังว่าง (PLAN 8.3)
+  .gitignore
+  CLAUDE.md            # ไฟล์สั้นๆ ชี้มาอ่าน docs/AGENTS.md (@docs/AGENTS.md) — อยู่ที่ root
+  database/
+    excel/food_database.xlsx   # ปลายทาง export ของ aroifin_export.py (multi-sheet)
+  scraper/             # Python — เก็บ/ประมวลผลข้อมูลดิบ
     scrapers/
       base_scraper.py
-      ingredient/{bigc.py, lotus.py}
-      nutrition/{calforlife.py}
-      recipe/{aroifin.py}
-    processing/        # แยกตามขั้นตอน × ตามแหล่งข้อมูล
-      clean/{aroifin_clean.py, ...}
-      export/{aroifin_export.py, ...}
-      profiling/
+      ingredient/{bigc.py, lotus.py}   # makro.py = stub ว่าง (รอลบ Phase 0.5)
+      nutrition/{calforlife.py}        # ไฟล์ว่างใน branch นี้ — โค้ดจริง 1249 บรรทัดอยู่ origin/main (PLAN 1.8)
+      recipe/{aroifin.py}              # wongnai.py = dead code, import พัง (รอลบ Phase 0.5)
+    processing/         # แยกตามขั้นตอน × ตามแหล่งข้อมูล
+      clean/{aroifin_clean.py}         # wongnai_clean.py = stub ว่าง (รอลบ Phase 0.5)
+      export/{aroifin_export.py}       # wongnai_export.py = stub ว่าง (รอลบ Phase 0.5)
+      profiling/{wongnai_profiling.py} # import พัง (รอลบ Phase 0.5)
     data/
-      raw/{ingredient/{bigc_raw.xlsx, lotus_raw.xlsx}, nutrition/, recipe/{aroifin_raw.xlsx}}
-      clean/{recipe/aroifin/{recipes.csv, recipe_ingredients.csv, recipe_steps.csv, ingredients.csv}, ...}
+      raw/
+        ingredient/{bigc_raw.xlsx, lotus_raw.xlsx}
+        nutrition/{calforlife_raw.xlsx, calforlife_checkpoint.json}
+        recipe/{aroifin_raw.xlsx}
+      clean/recipe/aroifin/{recipes.csv, recipe_ingredients.csv, recipe_steps.csv, ingredients.csv}
     config.py
     main.py
-    docker-compose.yml  # ตรวจสอบว่าซ้ำกับตัวที่ root หรือไม่ (ดูข้อ 7)
-    requirements.txt    # ตรวจสอบว่าซ้ำกับตัวที่ root หรือไม่ (ดูข้อ 7)
-  backend/            # Java Spring Boot (Maven) + PostgreSQL (Flyway migrations)
+    __init__.py
+    # ไม่มี scraper/docker-compose.yml, scraper/requirements.txt, scraper/.venv (ยังไม่ได้สร้าง — PLAN 1.1)
+  backend/             # Java Spring Boot 3.5.5 (Maven, Java 17) + PostgreSQL (Flyway migrations)
+    pom.xml, mvnw, mvnw.cmd
     src/main/java/com/food/backend/
-      api/ batch/ config/ context/ dto/ exception/ llm/ repository/ service/
-      domain/user/User.java
-      repository/UserRepository.java
       BackendApplication.java
+      domain/user/User.java            # มีแค่ domain นี้ (ยังไม่ตรง schema, ไม่มี getter/setter)
+      repository/UserRepository.java
+      api/                             # ว่าง — มีไฟล์ชื่อ 'controller' ขนาด 0 byte ผิดปกติ (รอลบ Phase 0.4)
+      # planned ยังไม่มีจริง: batch/ config/ context/ dto/ exception/ llm/ service/
     src/main/resources/
       db/migration/V1__init_meal_recommendation_schema.sql
-      application.properties, application.yml
-  frontend/           # Angular
+      application.properties, application.yml   # ค่าชนกัน — PLAN 4.1 จะยุบเหลือ yml + .env
+  frontend/            # Angular 19 (standalone components)
     src/app/pages/
       homes/{analysis, history, home, login, random, reccommend, register}/
       kinrai/
       preference/{step1-taste, step2-foodtype, step3-budget}/
     src/app/{auth.service.ts, preference.service.ts, app.component.ts, app.routes.ts, app.config.ts}
+    public/images/{banner, food-types, main}/
   docs/
     AGENTS.md         # ไฟล์นี้ (source of truth)
-    CLAUDE.md         # ไฟล์สั้นๆ ที่ import AGENTS.md เข้ามา (ใช้ @docs/AGENTS.md syntax)
-    PLAN.md           # แผนงานละเอียด
+    PLAN.md           # แผนงานละเอียด (Phase 0–8)
     PROGRESS.md       # log ความคืบหน้า — ต้องอัปเดตทุกครั้งที่ทำงานเสร็จ
 ```
 
 > หมายเหตุ: `database/schema.sql` แยกต่างหากที่เคยระบุไว้ก่อนหน้านี้ไม่มีอยู่จริงแล้ว —
 > schema ปัจจุบันจัดการผ่าน Flyway migration ใน `backend/src/main/resources/db/migration/` เท่านั้น
+> โฟลเดอร์ `database/` ตอนนี้ใช้เก็บ `excel/food_database.xlsx` (ผลลัพธ์ export จาก scraper) เท่านั้น
 
 > หากพบว่าโครงสร้างจริงเบี่ยงเบนไปจากนี้อย่างมีเหตุผล (เช่น มีการปรับปรุงระหว่างทาง) ให้เสนอ **แก้ไข reference structure ในไฟล์นี้ด้วย** พร้อมแจ้งเหตุผล ไม่ใช่ปล่อยให้เอกสารกับของจริงไม่ตรงกันเรื่อยๆ
 
@@ -82,11 +95,14 @@ Food Project/
     `wongnai.com/_api/v1.6/cooking/recipes` — ปัจจุบันแหล่งหลักคือ Aroifin แทน)
 - **Output**: ตอนนี้ scraper export เป็น **.xlsx** ก่อน ยังไม่โหลดเข้า database
   (การโหลดเข้า DB เลื่อนไปทำท้ายสุดของโปรเจกต์)
-- **Backend**: มี schema PostgreSQL ผ่าน Flyway migration แล้ว มีตาราง
-  `users, refresh_tokens, recipe, ingredient_master, recipe_ingredient, food_item,
-  food_nutrition_serving, ingredient_food_mapping, product, user_activity_log, user_meal_log`
-  โครงสร้าง package เริ่มวางแล้ว: `api, batch, config, context, dto, exception, llm, repository, service`
-  domain layer เริ่มที่ `domain/user` (มี `User.java`, `UserRepository.java`) — domain อื่น (recipe, ingredient ฯลฯ) ยังไม่สร้าง
+- **Backend**: มี schema PostgreSQL ผ่าน Flyway migration (`V1`) แล้ว — **12 ตาราง**:
+  `users, refresh_tokens, user_preference, recipe, ingredient_master, recipe_ingredient,
+  food_item, food_nutrition_serving, ingredient_food_mapping, product, user_activity_log,
+  user_meal_log`
+  domain layer มีจริงแค่ `domain/user` (`User.java` — ยังไม่ตรง schema, ไม่มี getter/setter) +
+  `repository/UserRepository.java`; package `api/` ว่าง (มีไฟล์ `controller` ขนาด 0 byte ผิดปกติ);
+  package `batch, config, context, dto, exception, llm, service` **ยังไม่ได้สร้าง** (planned ใน PLAN Phase 4–6)
+  ยังไม่มี controller/service/DTO/security config/LLM code; ไม่มี library JWT ใน `pom.xml`
 - **Frontend**: เริ่มแล้ว (Angular) — มีหน้า/feature: `home, login, register, history, analysis, random,
   reccommend` (หมายเหตุ: สะกดขาด c — "reccommend" ควรเป็น "recommend", แก้ตอนไหนก็ได้ที่สะดวก),
   `kinrai` (feature ถามว่ากินอะไรดี), และ flow ตั้งค่าความชอบ `preference/{step1-taste, step2-foodtype, step3-budget}`
@@ -131,8 +147,7 @@ cd backend && ./mvnw spring-boot:run
 
 ## 7. สิ่งที่ต้องตรวจสอบก่อนดำเนินการต่อ
 
-- **`docker-compose.yml` และ `requirements.txt` ดูเหมือนมีอยู่ทั้งที่ root ของโปรเจกต์และใน `scraper/`**
-  — ก่อนแก้ไขไฟล์ใดไฟล์หนึ่ง ให้ตรวจสอบก่อนว่าเป็นไฟล์ซ้ำจริงหรือมีเนื้อหาต่างกันโดยตั้งใจ
-  ถ้าซ้ำจริง แนวทางคือ: `docker-compose.yml` ควรอยู่ที่ root (orchestrate ทุก service),
-  `requirements.txt` ควรอยู่ใน `scraper/` เท่านั้น — แต่ห้ามลบ/รวมไฟล์เองโดยไม่แจ้งเจ้าของโปรเจกต์ก่อน
+- **`docker-compose.yml` และ `requirements.txt`**: ตรวจแล้ว (2026-09-02) — อยู่ที่ **root เท่านั้น**
+  ไม่ซ้ำใน `scraper/` แล้ว `docker-compose.yml` ที่ root ถูกต้อง (orchestrate ทุก service)
+  ส่วน `requirements.txt` ยังไม่ตัดสินใจว่าจะย้ายไป `scraper/` หรือคงที่ root — ดู PLAN Pending P2
 - ชื่อโฟลเดอร์ frontend `reccommend` สะกดขาด c (ควรเป็น `recommend`) — ปล่อยไว้ก็ได้ถ้ายังไม่อยากรื้อ routing/import ที่อ้างชื่อนี้อยู่ แต่ควรรู้ไว้ก่อนขยายฟีเจอร์ต่อ

@@ -138,3 +138,18 @@
   (branch นี้เป็นไฟล์ว่าง) — กู้ได้ด้วย `git show bc15e83:scraper/scrapers/nutrition/calforlife.py`;
   PLAN Phase 1.8 ปรับใหม่: ดึงโค้ดนี้มาเทียบกับ `config.py` ปัจจุบัน เขียนสรุปให้เจ้าของดูก่อนตัดสินใจ
   จะเอามาต่อยอด — ยังไม่ integrate ทันที
+
+### Phase 0.3 — sync AGENTS.md กับของจริง
+
+- [docs/AGENTS.md] — อัปเดต reference structure §2 + สถานะ §3 + §7 ให้ตรงกับที่สำรวจจริง:
+  - §2: เอา `scraper/docker-compose.yml` + `scraper/requirements.txt` ออก (ไม่มีจริง), ย้ายแสดงที่ root;
+    เพิ่ม `database/excel/food_database.xlsx`, `README.md`, `.gitignore`, `CLAUDE.md` (ที่ root);
+    ใส่ `calforlife_raw.xlsx` + `calforlife_checkpoint.json` ใน `data/raw/nutrition/`;
+    มาร์ค dead code (makro/wongnai*) ว่า "รอลบ Phase 0.5"; หมายเหตุ `calforlife.py` ว่าง +
+    โค้ดจริงอยู่ origin/main; แก้ backend packages เหลือที่มีจริง (`domain/user`, `repository`, `api/` ว่าง)
+    + มาร์ค `batch/config/context/dto/exception/llm/service` = planned; เอา `CLAUDE.md` ออกจาก `docs/`
+  - §2 หมายเหตุใต้บล็อค: เพิ่มว่า `database/` ใช้เก็บ `excel/food_database.xlsx` เท่านั้น
+  - §3 Backend: table list เพิ่ม `user_preference` (เป็น 12 ตาราง); แก้ข้อความ "package เริ่มวางแล้ว"
+    เป็น "มีจริงแค่ domain/user + repository; api/ ว่าง; ที่เหลือยังไม่สร้าง; ไม่มี lib JWT ใน pom"
+  - §7 bullet แรก: `docker-compose.yml` + `requirements.txt` ยืนยันอยู่ที่ root เท่านั้น ไม่ซ้ำใน scraper/
+    แล้ว; requirements.txt จะย้ายหรือไม่ = PLAN Pending P2
