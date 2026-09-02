@@ -145,8 +145,18 @@
     canned/dried variant ปนบ้าง; recall จำกัดโดยตั้งใจ (precision-first ต่อ D4/D5)
 - **2.3** Matching `ingredient_master` ↔ `food_item` (CalforLife): fuzzy ไทย/อังกฤษ, top-3 → CSV ตรง
   `ingredient_food_mapping` + `match_confidence` + `verified = false`
-- **2.4** `ingredient_resolution.csv` — 1 แถวต่อ canonical ingredient, รวม low-confidence review +
-  **category fallback** (ฟีเจอร์ใหม่ 2026-09-02 — ดูด้านล่าง):
+- **2.4 ✅ (2026-09-02)** `processing/match/build_resolution.py` — อ่าน master + map + gated + candidates
+  → `ingredient_resolution.csv` (1 แถว/canonical ครบ 1 769) + `ingredient_product_review.csv`
+  (516 แถว: low_confidence 191 + gated_out 325):
+  - **exact 506 (29%)** (ชนะ product 1:1 อย่างน้อย 1 ตัว) / **category_fallback 928 (52%)** /
+    **none 335 (19%)** (63 = quality=review, 272 = quality=ok เช่น น้ำเปล่า/น้ำแข็ง/เหล้าจีน/น้ำสต็อก)
+  - fallback แยกตาม slug: vegetables-fruits 406, meat-seafood 171, seasonings-sauces 132,
+    rice-flour-noodles 130, dairy-eggs 85, cooking-oil 4 (268 มี gate-rejected candidate จริง)
+  - columns: `match_type` · `fallback_category_slug` · `exact_product_count` · `best_exact_confidence/tier` ·
+    `best_candidate_confidence` (lexical hit ที่แรงสุดแม้แพ้ 1:1) · `had_gated_candidate` + product/conf
+  - เพิ่ม bucketer keyword (เนย/ขึ้นฉ่าย/โซดา/ผลไม้/... + bare `น้ำมัน`→OIL) → none ลดจาก ~412 เหลือ 335;
+    re-run 2.2 --full (deterministic, map 1061 products)
+  - โครงเดิม (ยังใช้อยู่):
   - `match_type` = **`exact`** (มีใน `ingredient_product_map.csv`) | **`category_fallback`** (ไม่มี exact
     แต่มี bucket → ชี้หมวด) | **`none`** (ไม่มีสินค้าจริงขาย เช่น น้ำเย็น/น้ำร้อน/เหล้าจีน/น้ำสต็อก)
   - `fallback_category_slug` — **slug เท่านั้น ไม่ใช่ URL เต็ม** (มาจาก bucket → slug mapping, ดูตาราง

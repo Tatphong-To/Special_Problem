@@ -44,7 +44,7 @@ Special_Problem-add-agent-planning/   # working dir (branch: Tatphong-Update)
       clean/{aroifin_clean.py, lotus_clean.py, bigc_clean.py, calforlife_clean.py, product_common.py}
       profiling/{profile_clean.py}   # data-quality gate: clean CSV vs schema (READY/NOT READY)
       export/{build_database.py, _workbook.py}   # รวมทุก clean CSV → food_database.xlsx (โมดูลเดียว)
-      match/{build_ingredient_master.py, match_products.py}   # Phase 2: canonical master + fuzzy product match (offline)
+      match/{build_ingredient_master.py, match_products.py, build_resolution.py}   # Phase 2: master + product match + resolution (offline)
     data/
       raw/
         ingredient/{bigc_raw.xlsx, lotus_raw.xlsx}
@@ -56,7 +56,8 @@ Special_Problem-add-agent-planning/   # working dir (branch: Tatphong-Update)
         nutrition/calforlife/{food_items.csv, food_nutrition_servings.csv}
       match/{ingredient_master.csv, ingredient_alias.csv,        # Phase 2.1
              ingredient_product_map.csv, ingredient_product_candidates.csv,
-             ingredient_product_gated.csv}                       # Phase 2.2
+             ingredient_product_gated.csv,                        # Phase 2.2
+             ingredient_resolution.csv, ingredient_product_review.csv}   # Phase 2.4
     config.py
     main.py
     requirements.txt   # deps ของ scraper (ย้ายมาจาก root — P2, 2026-09-02)

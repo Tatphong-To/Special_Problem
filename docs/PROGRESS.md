@@ -438,4 +438,28 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   - `fallback_category_slug` (slug เท่านั้น) จาก bucket → slug mapping (7 buckets → 6 slug + blank=none)
 - **task ใหม่ใน PLAN.md**: 5.5 (backend `GET /api/categories` + `/api/categories/{slug}`),
   7.11 (frontend route `/category/:slug` + ลิงก์ใน reccommend)
-- **รอ confirm**: bucket → category_slug mapping (7 buckets พอไหม / ต้องแตกละเอียด) ก่อนเริ่มเขียน 2.4
+- **confirm แล้ว (2026-09-02)**: 6 slugs ระดับ bucket (`meat-seafood`, `vegetables-fruits`, `dairy-eggs`,
+  `rice-flour-noodles`, `seasonings-sauces`, `cooking-oil`; blank → `none`) — 1:1 derivable จาก
+  product.category สำคัญกว่าความละเอียด; แตกทีหลังตอน Phase 7 มี frontend ทดสอบจริง
+
+### Phase 2.4 — ingredient resolution + review file
+
+- [scraper/processing/match/build_resolution.py] — ใหม่: อ่าน `ingredient_master.csv` +
+  `ingredient_product_{map,gated,candidates}.csv` → 2 ไฟล์:
+  - `ingredient_resolution.csv` — 1 แถว/canonical ingredient (1769): `match_type` =
+    **`exact`** (มี row ใน map.csv, ชนะ product 1:1) / **`category_fallback`** (ไม่มี exact + bucket ไม่ว่าง
+    → `fallback_category_slug`) / **`none`** (bucket ว่าง หรือ quality=review) ·
+    `best_candidate_confidence` (lexical hit แรงสุดแม้แพ้ 1:1 — ให้ Phase 6 เห็น signal) ·
+    `had_gated_candidate` + product/conf
+  - `ingredient_product_review.csv` — 516 แถว (`review_reason` = low_confidence 191 [tier=review จาก map] +
+    gated_out 325 [gate ตัด — คนตัดสินว่าใช่จริงไหม])
+  - **ผล**: exact **506 (29%)** / category_fallback **928 (52%)** / none **335 (19%)**
+    (none = 63 quality=review + 272 quality=ok: `น้ำเปล่า น้ำแข็ง น้ำร้อน เหล้าจีน น้ำสต็อก` ฯลฯ)
+  - fallback by slug: vegetables-fruits 406 · meat-seafood 171 · seasonings-sauces 132 ·
+    rice-flour-noodles 130 · dairy-eggs 85 · cooking-oil 4
+- [scraper/processing/match/match_products.py] — เพิ่ม bucketer keyword (`เนย ขึ้นฉ่าย โซดา` + ผลไม้
+  + `แปะก๊วย เผือก` + bare `น้ำมัน`→OIL + `โบโลน่า เลือด` MEAT) → none ลดจาก ~412 เหลือ 272 (quality=ok);
+  re-run 2.2 --full deterministic (map เดิม 1066 → 1061 products หลังปรับ bucket)
+- **หลักการ category-fallback** (ตามที่เจ้าของกำหนด): ไม่ generate URL จริง — เก็บแค่ slug; URL ไป Phase 7;
+  ของที่ไม่มีขายจริง (น้ำเย็น/เหล้า/homemade) = `none` ไม่ต้องฝืนหา fallback
+- **ยังไม่ทำ**: Phase 2.3 (nutrition), `--match` ใน main.py, Phase 5.5 / 7.11 (category API + browse page)
