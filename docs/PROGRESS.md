@@ -609,3 +609,36 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   (ไม่มี Schema-validation error), Spring Data derive query method ครบ (ไม่มี PropertyReferenceException),
   Flyway 3 migrations validated ไม่มีค้าง, `Started BackendApplication in 3.8s` → stop
   → **ไม่เจอ mismatch เพิ่มนอกจาก User.preferences ที่แก้ไปแล้ว 4.3**
+
+### Phase 4.5 + 4.6 — JWT infra + Auth API (2026-09-02)
+
+- [backend/pom.xml] — +jjwt 0.12.6 (jjwt-api compile, jjwt-impl/jjwt-jackson runtime)
+- [backend/.../application.yml] — `jwt.access-token-ttl: 900` / `jwt.refresh-token-ttl: 1209600` (วินาที);
+  exclude `UserDetailsServiceAutoConfiguration` (ไม่งั้น log "generated security password" ทุก start)
+- **4.5 JWT infra**:
+  - `config/JwtProperties` (@ConfigurationProperties record `jwt.*`)
+  - `security/JwtService` — access token = JWT HS-signed (`Keys.hmacShaKeyFor(base64-decode(secret))`,
+    jjwt เลือก HS384 จาก key 48 bytes), claim `sub`/`email`/`typ=access`; `parseAccessToken` verify + เช็ค typ
+  - `security/AuthPrincipal` (record userId+email) — principal ใน SecurityContext, สร้างจาก claim ล้วน
+  - `security/JwtAuthenticationFilter` (OncePerRequestFilter, **ไม่มี @Component**) — Bearer → parse →
+    `SecurityContextHolder.createEmptyContext()`+`setContext()`; parse fail = anonymous
+  - `service/auth/RefreshTokenService` — issue (random 32B → SHA-256 hash ลง `refresh_tokens`),
+    rotate (revoke เก่า + คืน userId), revoke (logout, idempotent)
+  - `config/SecurityConfig` — stateless, csrf off, permitAll `/api/auth/**` + `/actuator/health` + `/error`,
+    JSON 401/403 handler, BCrypt(12), `@EnableMethodSecurity`, สร้าง JwtAuthenticationFilter เอง
+  - **gotcha ที่ debug เจอ**: filter authenticate สำเร็จ (เห็นใน log) แต่ request ยัง 401 → สาเหตุ:
+    (a) `@Component` filter โดน auto-register เป็น servlet filter รันก่อน `SecurityContextHolderFilter`
+    (b) SS6 ต้องใช้ `createEmptyContext()+setContext()` ไม่ใช่ `getContext().setAuthentication()`
+    (c) 404 บน path ที่ต้อง auth → forward `/error` ซึ่งไม่ permit → กลายเป็น 401 บัง 404 จริง
+- **4.6 Auth API** (`api/auth/AuthController` + dto records + `service/auth/AuthService` + `exception/`):
+  - `POST /api/auth/register` — email (lowercase+trim), bcrypt, **auto-login** → 201 + TokenResponse
+  - `POST /api/auth/login` — findByEmail + `passwordEncoder.matches` (ไม่ผ่าน AuthenticationManager)
+  - `POST /api/auth/refresh` — `refreshTokenService.rotate` → access+refresh ใหม่
+  - `POST /api/auth/logout` — revoke → 204
+  - `exception/GlobalExceptionHandler` (@RestControllerAdvice) — `{error, message, timestamp}`:
+    validation 400 / EmailAlreadyExists 409 / InvalidCredentials 401 / InvalidRefreshToken 401
+  - **verify loop จริง (curl, ไม่ใช่แค่ compile)**: register 201 → whoami+token 404 (auth ผ่าน) /
+    whoami no-token 401 → login 200 → refresh 200 (rotate) → old-refresh 401 → new-access 404 →
+    logout 204 → refresh-after-logout 401 → dup-register 409 → wrong-pw 401 → validation 400 — **ผ่านหมด**
+  - DB: `refresh_tokens` — register/login/rotate สร้าง row ใหม่, rotate+logout ตั้ง `revoked=t` ถูกต้อง
+- **หมายเหตุ**: DB dev มี test user ~8 คน (จาก debug run) — เป็น dev instance, เคลียร์ทีหลังได้

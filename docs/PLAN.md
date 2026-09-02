@@ -249,15 +249,35 @@
   - **verify**: `./mvnw spring-boot:run` (JDK 21) → **`ddl-auto=validate` ผ่านทั้ง 12 entity**, Spring Data
     derive query method ครบ (ไม่มี PropertyReferenceException), `Started BackendApplication in 3.8s` →
     **ไม่เจอ schema/entity mismatch เพิ่ม**
-- **4.5** JWT: เพิ่ม dependency (jjwt หรือ spring-security-oauth2-jose) + `config/SecurityConfig`
-  + authentication filter + token service + `refresh_tokens` flow — skill `spring-security-jwt`
-- **4.6** Auth API: `POST /api/auth/register | login | refresh | logout`
-  - **ใช้ `email` เป็น login key**: request `{email, password}`, response `{token}` (+ refresh token)
-  - ตรงกับ schema `users.email` + `UserRepository.findByEmail` เดิม — ไม่ต้องแก้ schema
+- **4.5 ✅ (2026-09-02)** JWT infra — jjwt 0.12.6 (api/impl/jackson) + `config/{SecurityConfig,JwtProperties}`
+  + `security/{JwtService,JwtAuthenticationFilter,AuthPrincipal}` + `service/auth/RefreshTokenService`:
+  - **access token** = JWT HS-signed (jjwt เลือก HS384 จาก key 48 bytes), claim `sub`=userId / `email` /
+    `typ=access`, อายุ **15 นาที** (`jwt.access-token-ttl` วินาที) — **stateless** ไม่แตะ DB ตอน validate
+  - **refresh token** = opaque random 32-byte base64url, เก็บ **SHA-256 hash** ในตาราง `refresh_tokens`,
+    อายุ **14 วัน** (`jwt.refresh-token-ttl`), มี `revoked` flag; **rotate ทุกครั้ง** ที่ refresh (revoke ตัวเก่า)
+  - `SecurityConfig`: stateless, csrf off, `/api/auth/**` + `/actuator/health` + **`/error`** permitAll
+    (ไม่งั้น error dispatch กลายเป็น 401), `anyRequest().authenticated()`, JSON 401/403 entry/denied handler
+    (`ErrorResponse`), BCrypt(12), `@EnableMethodSecurity`
+  - ⚠️ **gotcha ที่เจอ+แก้**: (1) filter `@Component` → Spring Boot auto-register เป็น top-level servlet
+    filter รันก่อน `SecurityContextHolderFilter` → ตัด `@Component` สร้างใน SecurityConfig เอง; (2) ใช้
+    `SecurityContextHolder.createEmptyContext()` + `setContext()` ไม่ใช่ `getContext().setAuthentication()`
+    (SS6 deferred context); (3) `/error` ต้อง permitAll; (4) exclude `UserDetailsServiceAutoConfiguration`
+    (ไม่งั้น log "generated security password" ทุก start)
+- **4.6 ✅ (2026-09-02)** Auth API `POST /api/auth/{register,login,refresh,logout}` (`api/auth/` +
+  `service/auth/AuthService`):
+  - login key = **`email`** (lowercase+trim); register = **auto-login** (201 + `{accessToken, refreshToken,
+    tokenType:"Bearer", expiresIn}`); refresh = rotate + access ใหม่; logout = revoke (204)
+  - DTO records + `@Valid` (`@Email`, `@Size(min=8)`); manual password check (`passwordEncoder.matches`)
+    ไม่ผ่าน `AuthenticationManager`
+  - **verify loop จริง (curl)**: register 201 → protected+token 404 (auth ผ่าน) / no-token 401 → login 200
+    → refresh 200 (rotate) → old-refresh 401 → new-access 404 (auth ผ่าน) → logout 204 → refresh-after-logout
+    401 → dup-register 409 → wrong-pw 401 → validation 400 — **ครบทุกเคส** (DB rows: refresh_tokens revoked
+    ถูกต้องหลัง rotate + logout)
 - **4.7** Preference API: `POST /api/preferences` (+ `GET /api/preferences`) map เข้า `user_preference`
   — `frontend/src/app/preference.service.ts` เรียก endpoint นี้อยู่แล้ว
-- **4.8** Global exception handling ใน `exception/` package — skill `rest-api-conventions`
-  (RFC 9457 problem details)
+- **4.8** Global exception handling — **เริ่มแล้วบางส่วน** (`exception/GlobalExceptionHandler` + `ErrorResponse`
+  `{error, message, timestamp}`, จับ validation/409/401×2). ที่เหลือ: ครอบ exception อื่น + พิจารณายกเป็น
+  RFC 9457 problem+json — skill `rest-api-conventions` / `problem-details-rfc9457`
 - **4.9** unit + slice tests; `./mvnw test` ผ่าน
 
 ---

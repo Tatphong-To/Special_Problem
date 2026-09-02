@@ -2,6 +2,12 @@ spring:
   application:
     name: backend
 
+  # เราใช้ JWT ล้วน ไม่มี form-login / basic-auth → ปิด default in-memory user
+  # (ไม่งั้น log มี "Using generated security password" ทุกครั้งที่ start ทำให้สับสน)
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/mealrec}
     username: ${DB_USERNAME:mealrec_user}
@@ -27,6 +33,8 @@ spring:
 server:
   port: 8080
 
-# ใช้ตอน Phase 4.5 (JWT) — ไม่มี default โดยตั้งใจ ต้องมาจาก .env (ดู .env.example)
+# JWT (Phase 4.5) — secret ไม่มี default โดยตั้งใจ ต้องมาจาก .env (ดู .env.example)
 jwt:
   secret: ${JWT_SECRET}
+  access-token-ttl: 900        # วินาที = 15 นาที (access = JWT stateless)
+  refresh-token-ttl: 1209600   # วินาที = 14 วัน (refresh = opaque, hash เก็บใน refresh_tokens)
