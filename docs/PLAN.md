@@ -129,12 +129,44 @@
   quality, raw_variants`) + `ingredient_alias.csv` (raw ing_* → master map ครบ 2 483 แถว, ให้ DB loader
   rewrite `recipe_ingredient.ingredient_id`). `quality=review` 63 ตัว (compound/อุปกรณ์, กระทบแค่ 65/6338 occ).
   deterministic (byte-identical). `category` เว้นว่าง — เติมทีหลัง. ยังไม่ทำ pythainlp (D2 ใช้ที่ 2.2)
-- **2.2** Matching `ingredient_master` ↔ `product` (Lotus + BigC): rapidfuzz + pythainlp token_set →
-  CSV mapping + `match_confidence` (0–1) → ตรง `product.ingredient_id`. **รัน sample ก่อน โชว์ผล แล้วรอ confirm
-  ก่อนรันเต็ม 1 769 ตัว** (ต่อ D4)
+- **2.2 ✅ (2026-09-02)** `processing/match/match_products.py` — rapidfuzz `token_set_ratio` + pythainlp
+  `newmm` เป็น ranker, แต่ต้องผ่าน **hard gates** ก่อน (lexical fuzzy อย่างเดียวเพดานต่ำ —
+  แยก "product IS X" จาก "product mentions X" ไม่ได้):
+  - category gate (keyword bucketer 7 กลุ่ม + product-category map + blocklist; FRESH↔CANNED บล็อก)
+  - head-noun anchor (token แรก, merge prefix `น้ำ/ผง/ใบ/...`) ต้องอยู่ 2 token แรกของ core
+  - content gate: หลังลอกแบรนด์ (data-derived + retailer list) + ขนาด เหลือ content เกิน ≤ 1 คำ
+  - guard: ชื่อสั้น ≤4 ตัว ต้อง exact core; block `น้ำจิ้ม/ซอส/ผง/น้ำมัน X`; block equipment head
+  - **ผล --full**: 1 706 quality=ok → auto ≥0.88 **508 (30%)** / review 0.70–0.88 **352 (21%)** /
+    no-match **846 (50%)**. no-match = 526 "ไม่มีสินค้าจริง" (ยอมรับ) + 320 "gated out" (→ 2.4)
+  - product coverage 1 066 / 7 191. auto-tier precision sample (45) ≈ 88–90%
+  - output: `ingredient_product_map.csv` (product 1:1), `ingredient_product_candidates.csv` (top-3 ≥0.70),
+    `ingredient_product_gated.csv` (320 → 2.4)
+  - **known limit**: ชื่อ ingredient ที่เป็นคำในชื่อแบรนด์ (`ปลาสลิด` ใน "ติ๋มปลาสลิด") ยังหลุด;
+    canned/dried variant ปนบ้าง; recall จำกัดโดยตั้งใจ (precision-first ต่อ D4/D5)
 - **2.3** Matching `ingredient_master` ↔ `food_item` (CalforLife): fuzzy ไทย/อังกฤษ, top-3 → CSV ตรง
   `ingredient_food_mapping` + `match_confidence` + `verified = false`
-- **2.4** รายงานรายการ low-confidence (0.70–0.88) แยกไฟล์ CSV สำหรับ manual review
+- **2.4** `ingredient_resolution.csv` — 1 แถวต่อ canonical ingredient, รวม low-confidence review +
+  **category fallback** (ฟีเจอร์ใหม่ 2026-09-02 — ดูด้านล่าง):
+  - `match_type` = **`exact`** (มีใน `ingredient_product_map.csv`) | **`category_fallback`** (ไม่มี exact
+    แต่มี bucket → ชี้หมวด) | **`none`** (ไม่มีสินค้าจริงขาย เช่น น้ำเย็น/น้ำร้อน/เหล้าจีน/น้ำสต็อก)
+  - `fallback_category_slug` — **slug เท่านั้น ไม่ใช่ URL เต็ม** (มาจาก bucket → slug mapping, ดูตาราง
+    ด้านล่าง); ว่างถ้า `match_type != category_fallback`
+  - URL จริงของหน้า "เรียกดูตามหมวด" ยังไม่สร้าง — ไปทำ Phase 7 (frontend มีหน้า category browse แล้ว)
+  - เหตุผลแยก `match_type` ชัด: Phase 6 (LLM) ต้องไม่พูดว่า "เจอสินค้าตรง ๆ" ทั้งที่เป็นแค่เดาหมวด
+  - **bucket → category_slug mapping** (จาก 7 buckets ของ 2.2 — รอ confirm ก่อนลงมือ):
+
+    | bucket | `category_slug` | display (ไทย) |
+    |---|---|---|
+    | MEAT | `meat-seafood` | เนื้อสัตว์ & อาหารทะเล |
+    | PRODUCE | `vegetables-fruits` | ผัก & ผลไม้ & สมุนไพรสด |
+    | DAIRY_EGG | `dairy-eggs` | ไข่ & ผลิตภัณฑ์นม |
+    | DRY_STAPLE | `rice-flour-noodles` | ข้าว แป้ง เส้น & ของแห้ง |
+    | SEASONING | `seasonings-sauces` | เครื่องปรุง & ซอส |
+    | OIL | `cooking-oil` | น้ำมันปรุงอาหาร |
+    | (blank) | — | → `match_type = none` |
+
+    หมายเหตุ: 7 slug นี้หยาบ — `DRY_STAPLE` และ `PRODUCE` กว้างมาก ถ้าต้องการละเอียดขึ้นค่อยแตกเป็น
+    ~10 slug (`rice-grains` / `flour-baking` / `noodles`, `vegetables` / `fruits` / `fresh-herbs`) ทีหลัง
 - **2.5** ทุก matching เป็น script ใน `scraper/processing/match/`, output เป็น CSV ใน `scraper/data/match/`
   ที่ DB loader (Phase 3) ใช้ต่อ — ยังไม่แตะ DB. เพิ่ม `--match` เข้า `main.py` เมื่อ chain 2.1–2.4 ครบ
 
@@ -195,6 +227,13 @@
   `GET /api/history`, `GET /api/analysis` (สรุปโภชนาการจาก `user_meal_log`)
 - **5.3** activity logging service → เขียน `user_activity_log` ทุก SEARCH / VIEW / LIKE / SAVE / DISLIKE
 - **5.4** unit test เต็ม (deterministic ไม่มี LLM) — พัฒนา/ทดสอบได้ก่อน Phase 6 เสร็จ
+- **5.5** (ฟีเจอร์ใหม่ 2026-09-02) **Category API** — ใช้ตอน ingredient ไม่มี exact product match
+  (`match_type = category_fallback` จาก Phase 2.4):
+  - `GET /api/categories` → list หมวด (`slug`, ชื่อไทย, จำนวนสินค้า) — 7 slug จาก bucket mapping
+  - `GET /api/categories/{slug}` → list `product` ในหมวดนั้น (join จาก `product.category` → bucket → slug;
+    รองรับ paging / sort by price)
+  - endpoint recommendation ที่คืน ingredient list ต้องแนบ `match_type` + `fallback_category_slug`
+    ต่อ ingredient เพื่อให้ frontend เลือกว่าจะลิงก์ไปสินค้าตรง ๆ หรือหน้า category
 
 ---
 
@@ -235,6 +274,12 @@
 - **7.9** ยืนยัน auth flow ต้นทาง–ปลายทางกับ backend จริง (email login ตาม 4.6 / 7.1b):
   login → รับ token → interceptor แนบ header → เรียก endpoint ที่ต้อง auth ได้
 - **7.10** (optional) rename โฟลเดอร์ `reccommend` → `recommend` + แก้ route/import ที่อ้างชื่อนี้
+- **7.11** (ฟีเจอร์ใหม่ 2026-09-02) **หน้า "เรียกดูตามหมวดหมู่"** (category browse page):
+  - route ใหม่ `/category/:slug` (standalone component ใหม่ใต้ `pages/`) ↔ `GET /api/categories/{slug}` (จาก 5.5)
+  - ใน `reccommend` (7.4): ต่อ ingredient ที่ `match_type = category_fallback` แสดงลิงก์ "ดูสินค้าในหมวด …"
+    ชี้ไป `/category/{fallback_category_slug}` (ไม่ใช่ลิงก์ออกเว็บนอก); `exact` → ลิงก์การ์ดสินค้าตรง;
+    `none` → ไม่แสดงลิงก์
+  - (optional) index page `/category` list ทุกหมวด ↔ `GET /api/categories`
 
 ---
 

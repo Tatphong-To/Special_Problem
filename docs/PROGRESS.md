@@ -398,3 +398,44 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   - **known limit** (แก้ที่ 2.2 ด้วย pythainlp): คำเขียนติดกัน ("เกลือป่นเล็กน้อย") + สะกดต่าง
     ("ปิ๊บ/ปี๊บ", "ซีอิ้ว/ซีอิ๊ว") ยังไม่ยุบ — เป็นงาน fuzzy ไม่ใช่ normalize
 - **ยังไม่ทำ**: `--match` ใน main.py (รอ chain 2.1–2.4 ครบ), category enrichment, pythainlp
+
+### Phase 2.2 — ingredient ↔ product matching
+
+- [scraper/requirements.txt] — เพิ่ม `rapidfuzz`, `pythainlp` (ติดตั้งใน venv แล้ว)
+- [scraper/processing/match/match_products.py] — ใหม่: match `ingredient_master` (quality=ok 1706)
+  ↔ Lotus+BigC products (7191)
+  - **บทเรียน**: `token_set_ratio` อย่างเดียวให้ 1.00 กับทุกสินค้าที่ *เอ่ยถึง* ชื่อวัตถุดิบ
+    (`ไข่ไก่`→`โอเด้งไข่ไก่`, `ฟักทอง`→`ซุปฟักทอง`) — lexical fuzzy เพดานต่ำ ต้องมี gate
+  - **gates** (ต้องผ่านหมดก่อนนับ score): category bucket (keyword bucketer 7 กลุ่ม ฝั่ง ingredient +
+    map product category → bucket + blocklist, FRESH↔CANNED/PROCESSED บล็อก) · head-noun anchor
+    (token แรก merge `น้ำ/ผง/ใบ/ราก/...`, ต้องอยู่ 2 token แรกของ product core) · content-gate
+    (ลอกแบรนด์ data-derived+retailer list + ขนาด → เหลือ content word เกิน ≤ 1) · guard ชื่อสั้น ≤4 ตัว
+    ต้อง exact · block prefix `น้ำจิ้ม/ซอส/ผง/น้ำมัน X` · block equipment head (`ไม้ เตา พิมพ์`)
+  - bug ที่เจอ+แก้: `_norm` ตัด "500 กรัม" ไม่หมด (regex `ก|...|กรัม` เจอ `ก` ก่อน) → เศษ `รัม`
+    ปนทุก token → fix ด้วย longest-first + `(?![ก-๙])` lookahead
+  - **ผล --full** (deterministic): auto ≥0.88 = **508 (30%)**, review 0.70–0.88 = **352 (21%)**,
+    no-match = **846 (50%)**
+    - no-match แยก 2 กลุ่ม (ตามที่เจ้าของสั่ง): **526 "ไม่มีสินค้าจริง"** (`น้ำเย็น น้ำร้อน เหล้าจีน
+      น้ำสต็อก` prep-compound — ยอมรับ ไม่ต้องแก้) + **320 "gated out"** (มี SKU แต่ gate ตัด → Phase 2.4)
+    - product coverage 1066 / 7191 (auto 875, review 191)
+    - auto-tier precision spot-check 45 สุ่ม ≈ **88–90%** (แก้ 5/6 เคสผิดเดิม: ส้ม/แก้ว/หมูแดง/
+      เมล็ดทานตะวัน/ไม้เสียบ → no-match, เนื้อวัว → ถูก; เหลือ `ปลาสลิด` ที่เป็นคำในแบรนด์ "ติ๋มปลาสลิด")
+  - output `data/match/`: `ingredient_product_map.csv` (1066, product→ingredient 1:1),
+    `ingredient_product_candidates.csv` (top-3 ทุกตัว ≥0.70), `ingredient_product_gated.csv` (320 → 2.4)
+  - CLI: `--full` (เขียน CSV) / ไม่มี flag = sample report ก่อน/หลัง gates / `--sample N --seed`
+- **ยังไม่ทำ**: Phase 2.3 (nutrition), 2.4 (review low-conf + gated pool), `--match` ใน main.py
+
+### Phase 2 — category fallback (ฟีเจอร์ใหม่ ตัดสินใจ 2026-09-02)
+
+- **ที่มา**: ingredient ที่ไม่มี exact product match (no-match 846 + review) — แทนที่จะปล่อยว่าง
+  ให้ลิงก์ไปหน้า "เรียกดูตามหมวดหมู่" ของเว็บเราเอง (ไม่ใช่ URL BigC/Lotus/Aroifin/CalforLife)
+- หน้า category browse **ยังไม่มีใน frontend** → Phase 2 เก็บแค่ `category_slug` ไม่ generate URL จริง
+  (URL จริงไปทำ Phase 7 ตอนมีหน้าแล้ว)
+- **Phase 2.4** จะออก `ingredient_resolution.csv` (1 แถว/canonical ingredient) มี:
+  - `match_type` = `exact` (อยู่ใน `ingredient_product_map.csv`) | `category_fallback` (ไม่มี exact แต่มี
+    bucket) | `none` (ไม่มีสินค้าจริง เช่น น้ำเย็น/น้ำร้อน/เหล้าจีน/น้ำสต็อก) — **แยกชัด ไม่ปนกับ 1066 exact**
+    เพื่อให้ Phase 6 LLM ไม่พูดว่า match แล้วทั้งที่เดาหมวด
+  - `fallback_category_slug` (slug เท่านั้น) จาก bucket → slug mapping (7 buckets → 6 slug + blank=none)
+- **task ใหม่ใน PLAN.md**: 5.5 (backend `GET /api/categories` + `/api/categories/{slug}`),
+  7.11 (frontend route `/category/:slug` + ลิงก์ใน reccommend)
+- **รอ confirm**: bucket → category_slug mapping (7 buckets พอไหม / ต้องแตกละเอียด) ก่อนเริ่มเขียน 2.4
