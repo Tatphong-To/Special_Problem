@@ -112,3 +112,29 @@
   `{email, password}`; กลไก JWT ไม่เปลี่ยน
 - **ลำดับงาน**: เก็บข้อมูลให้ครบก่อน; CalforLife หยุดที่ข้อมูลปัจจุบัน (~70/337 หน้า) แต่ยัง clean/export;
   Lotus/BigC clean/export ให้ครบ; เช็ค % nutrition coverage หลัง DB loading (Phase 8.1)
+
+### Git setup (Phase 0.2)
+
+- [.git, .gitignore] — `git init` (โปรเจกต์ไม่เคยมี git มาก่อน); เขียน `.gitignore` จริง — ignore
+  `__pycache__/`, `*.pyc`, `.venv/`, `backend/target/`, `*.class`, `node_modules/`, `.angular/`,
+  `dist/`, `.env`, `.vscode/`, `.idea/`, **`.claude/`**; ตั้งใจ **commit** `scraper/data/` (raw + clean)
+  และ `database/excel/food_database.xlsx` เข้า repo (ข้อมูลมีค่า — AGENTS.md §4.6)
+- [git history] — commit แรกทำเป็น orphan (`git init`) แล้วพบว่า working copy = เนื้อหา branch
+  `origin/add-agent/planning` (branch ของเพื่อน) + docs ที่เพิ่งเพิ่ม; เจ้าของเลือก **แยกงานออกมา**
+  → re-root: `git reset --soft origin/main` แล้ว commit ใหม่บน `origin/main` (`bc15e83 "first commit"`)
+  → branch **`Tatphong-Update`** commit `b296bf1` "chore: baseline snapshot + add docs/PLAN.md,
+  docs/PROGRESS.md"; เก็บ branch สำรอง `baseline-orphan-backup` ไว้ชั่วคราว
+- [.claude/] — `git rm -r --cached .claude` (skill bundles ของ Claude Code 333 ไฟล์ / 5.6 MB
+  ไม่ใช่โค้ดโปรเจกต์); ไฟล์บนเครื่องอยู่ครบ แค่ไม่ track
+- [remote] — `git remote add origin https://github.com/Tatphong-To/Special_Problem.git`;
+  `git push -u origin Tatphong-Update` สำเร็จ (branch ใหม่บน remote, ไม่โดน non-fast-forward reject)
+- **เทียบ `b296bf1` กับ `origin/main`**: `144 files changed, +20709, -1301`
+  - `+20709` = frontend/backend/docs/docker-compose/migration ฯลฯ ที่ `origin/main` (แค่ "first commit")
+    ไม่มี
+  - `-1301` ตรวจครบทุกไฟล์แล้ว = `calforlife.py` 1249 (ดูด้านล่าง) + `config.py` -43 (ตัด block
+    `WONGNAI_*` ที่ตายแล้ว) + `main.py` -3 + `requirements.txt` -2 + 4 ไฟล์ "no newline at EOF"
+    (whitespace ล้วน) — **ไม่มีของมีค่าอื่นหายนอกจาก calforlife.py**
+- **⚠️ ของมีค่าใน `origin/main`**: `scraper/scrapers/nutrition/calforlife.py` เวอร์ชันจริง **1249 บรรทัด**
+  (branch นี้เป็นไฟล์ว่าง) — กู้ได้ด้วย `git show bc15e83:scraper/scrapers/nutrition/calforlife.py`;
+  PLAN Phase 1.8 ปรับใหม่: ดึงโค้ดนี้มาเทียบกับ `config.py` ปัจจุบัน เขียนสรุปให้เจ้าของดูก่อนตัดสินใจ
+  จะเอามาต่อยอด — ยังไม่ integrate ทันที
