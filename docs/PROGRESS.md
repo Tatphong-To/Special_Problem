@@ -266,3 +266,20 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
     FK ครบ (ทุก slug ใน servings อยู่ใน food_items), ไม่มี dup key
   - คอลัมน์ที่ว่าง 100% (source ไม่ให้ข้อมูล): `polyunsaturated_fat_g, monounsaturated_fat_g,
     trans_fat_g, sugar_g` — เก็บคอลัมน์ไว้ (schema มี) แต่เป็น NULL หมด
+
+### Phase 1.3 — export (ยุบ 1.3/1.5/1.7 เป็นโมดูลเดียว)
+
+- **P5 = (c)**: Lotus + BigC รวมเป็น sheet `products` เดียว (คอลัมน์ `source` แยกแหล่ง) — ตรงกับตาราง
+  `product` เดียวใน schema DB
+- [scraper/config.py] — เปลี่ยน `AROIFIN_DATABASE_FILE` → `DATABASE_FILE` (ไฟล์รวมทุกแหล่ง)
+- [scraper/processing/export/aroifin_export.py] — **`git rm` (deprecated)**: เวอร์ชันเดิม re-derive
+  จาก raw แล้วเขียนทับทั้งไฟล์ → ถ้าทำ exporter แยกต่อแหล่งจะชนกัน; ใช้ `build_database.py` แทน
+- [scraper/processing/export/_workbook.py] — ใหม่: `write_workbook(path, {sheet: df})` — freeze header +
+  autofilter + column width (ยกมาจาก `aroifin_export.write_database()` เดิม)
+- [scraper/processing/export/build_database.py] — ใหม่: อ่าน `data/clean/**` ทั้งหมด → เขียน
+  `database/excel/food_database.xlsx` ครบทั้งไฟล์รอบเดียว (deterministic, ข้าม sheet ที่ CSV ยังไม่มี)
+- [database/excel/food_database.xlsx] — rebuild: **7 sheets** — recipes 320 / ingredients 1212 /
+  recipe_ingredients 2560 / recipe_steps 1908 / **products 7191** (Lotus 5813 + BigC 1378, dup key 0) /
+  food_items 2449 / food_nutrition_servings 6562; ไฟล์ 399 KB → 1.97 MB
+- [docs/AGENTS.md] — อัปเดต §2 tree: `processing/clean/` + `processing/export/` ให้ตรง (build_database.py,
+  _workbook.py, product_common.py, *_clean.py); comment ของ food_database.xlsx

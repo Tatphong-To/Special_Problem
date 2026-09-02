@@ -69,16 +69,24 @@
   `playwright install` (precondition ของทั้ง phase; AGENTS.md §4.4)
 - ~~**1.2 Lotus clean**~~ ✅ (2026-09-02) — `lotus_clean.py` + `product_common.py` (shared helper) →
   `data/clean/ingredient/lotus/products.csv` (5903 raw → 5813 unique, 12 หมวด)
-- **1.3 Lotus export** — `scraper/processing/export/lotus_export.py`
 - ~~**1.4 BigC clean**~~ ✅ (2026-09-02) — `bigc_clean.py` (ใช้ `product_common`, drop `discount_percent`
   ที่ว่าง 100%) → `data/clean/ingredient/bigc/products.csv` (1378 raw → 1378 unique, 16 หมวด)
   หมายเหตุ: 13/16 หมวดตันที่ ~90 แถว (scraper ได้ 0 items หลังหน้า 1 — **สาเหตุยังไม่ยืนยัน**) —
   เจ้าของยอมรับ coverage นี้ ไม่ re-scrape ตอนนี้ (ดู PROGRESS 2026-09-02 + Phase 8.1)
-- **1.5 BigC export** — `scraper/processing/export/bigc_export.py`
 - ~~**1.6 CalforLife clean**~~ ✅ (2026-09-02) — `calforlife_clean.py`: raw 6631 แถว (31 คอลัมน์ ตรง
   schema อยู่แล้ว) → `food_items.csv` (2449) + `food_nutrition_servings.csv` (6562, drop 69 คู่ซ้ำ);
   4 คอลัมน์ว่าง 100% (poly/mono/trans fat, sugar)
-- **1.7 CalforLife export** — `scraper/processing/export/calforlife_export.py`
+- ~~**1.3 export** (เดิมแยก 1.3 Lotus / 1.5 BigC / 1.7 CalforLife)~~ ✅ (2026-09-02) —
+  ยุบเป็นโมดูลเดียว **`scraper/processing/export/build_database.py`** + helper `export/_workbook.py`
+  - อ่าน clean CSV ทั้งหมดจาก `data/clean/**` → เขียน `database/excel/food_database.xlsx` ครบทั้งไฟล์
+    ในรอบเดียว (deterministic, ข้าม sheet ที่ CSV ยังไม่มี)
+  - **ทำไมเปลี่ยนจากแผนเดิม**: `aroifin_export.py` แบบเดิม re-derive จาก raw แล้วเขียนทับทั้งไฟล์ —
+    ถ้าทำ exporter แยกต่อแหล่งจะชนกัน (ต้อง upsert sheet ทีละอัน เสี่ยง edge case) → รวมเป็นตัวเดียว
+    เขียนทั้ง workbook ทีเดียวจบ
+  - `aroifin_export.py` — **ลบทิ้ง** (deprecated); ใช้ `build_database.py` แทน
+  - P5(c): Lotus + BigC รวมเป็น sheet `products` เดียว (7191 แถว, คอลัมน์ `source` แยกแหล่ง)
+  - ผลรัน: 7 sheets — recipes 320 / ingredients 1212 / recipe_ingredients 2560 / recipe_steps 1908 /
+    products 7191 / food_items 2449 / food_nutrition_servings 6562
 - **1.8 CalforLife scraper — กู้โค้ดจริงจาก `origin/main` มาเทียบ (ยังไม่ integrate ทันที)**
   - `scraper/scrapers/nutrition/calforlife.py` ใน branch นี้ว่างเปล่า แต่ `origin/main` (commit `bc15e83`)
     มีเวอร์ชันจริง **1249 บรรทัด** → ดึงมาดูด้วย
@@ -99,7 +107,7 @@
 - **1.10** ปรับ `scraper/main.py` + `scraper/config.py` ให้เรียก pipeline ครบทุกแหล่งได้
   (มี flag เลือกแหล่ง; ตอนนี้ `main.py` รันแค่ BigC, Aroifin/Lotus ถูก comment ไว้)
 - **reuse**: `AroifinScraper.clean_text`, `aroifin_clean.ingredient_key()` / `stable_id()` / `text()`,
-  โครง `save_csv_tables()` และ `write_database()` (multi-sheet xlsx) จาก `aroifin_export.py`
+  `processing/clean/product_common.py` (Lotus/BigC), `processing/export/_workbook.py` (formatted xlsx)
 
 ---
 

@@ -49,7 +49,8 @@ AROIFIN_MAX_PAGES_PER_COLLECTION = 1_000
 AROIFIN_CHECKPOINT_EVERY = 20
 AROIFIN_RAW_FILE = RECIPE_RAW_DIR / "aroifin_raw.xlsx"
 AROIFIN_CLEAN_DIR = DATA_DIR / "clean" / "recipe" / "aroifin"
-AROIFIN_DATABASE_FILE = DATABASE_EXCEL_DIR / "food_database.xlsx"
+# รวมทุกแหล่ง (recipe + product + nutrition) ไว้ไฟล์เดียว — build_database.py เป็นคนเขียน
+DATABASE_FILE = DATABASE_EXCEL_DIR / "food_database.xlsx"
 
 # =========================================================
 # LOTUS INGREDIENT

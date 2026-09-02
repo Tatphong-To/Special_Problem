@@ -33,17 +33,16 @@ Special_Problem-add-agent-planning/   # working dir (branch: Tatphong-Update)
   .gitignore
   CLAUDE.md            # ไฟล์สั้นๆ ชี้มาอ่าน docs/AGENTS.md (@docs/AGENTS.md) — อยู่ที่ root
   database/
-    excel/food_database.xlsx   # ปลายทาง export ของ aroifin_export.py (multi-sheet)
+    excel/food_database.xlsx   # ปลายทาง export ของ build_database.py (multi-sheet: recipes/products/nutrition)
   scraper/             # Python — เก็บ/ประมวลผลข้อมูลดิบ
     scrapers/
       base_scraper.py
       ingredient/{bigc.py, lotus.py}   # makro.py = stub ว่าง (รอลบ Phase 0.5)
       nutrition/{calforlife.py}        # ไฟล์ว่างใน branch นี้ — โค้ดจริง 1249 บรรทัดอยู่ origin/main (PLAN 1.8)
       recipe/{aroifin.py}              # wongnai.py = dead code, import พัง (รอลบ Phase 0.5)
-    processing/         # แยกตามขั้นตอน × ตามแหล่งข้อมูล
-      clean/{aroifin_clean.py}         # wongnai_clean.py = stub ว่าง (รอลบ Phase 0.5)
-      export/{aroifin_export.py}       # wongnai_export.py = stub ว่าง (รอลบ Phase 0.5)
-      profiling/{wongnai_profiling.py} # import พัง (รอลบ Phase 0.5)
+    processing/         # แยกตามขั้นตอน (clean → export)
+      clean/{aroifin_clean.py, lotus_clean.py, bigc_clean.py, calforlife_clean.py, product_common.py}
+      export/{build_database.py, _workbook.py}   # รวมทุก clean CSV → food_database.xlsx (โมดูลเดียว)
     data/
       raw/
         ingredient/{bigc_raw.xlsx, lotus_raw.xlsx}
