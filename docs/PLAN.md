@@ -200,7 +200,7 @@
   `--allow-nonempty`) — re-load แบบ idempotent ต้องเพิ่ม `UNIQUE(source_url)` ทีหลังถ้าจำเป็น
 - **3.5 ✅** `--commit` เก็บ / default = dry-run รันใน txn เดียวแล้ว ROLLBACK + report row count + FK check +
   quantity parse sample
-- **3.6** ไม่ยุ่งตาราง `user_*` / `refresh_tokens` (ข้อมูล runtime)
+- **3.6 ✅** ไม่ยุ่งตาราง `user_*` / `refresh_tokens` (ข้อมูล runtime)
 - **dry-run ผ่าน (2026-09-02)**: 7 ตาราง insert = CSV เป๊ะ (im 1769 / recipe 711 / recipe_step 4311 /
   recipe_ingredient 6338 / food_item 2449 / food_nutrition_serving 6562 / product 7191, linked 1061);
   FK orphan 0 ทุกจุด; quantity_text parse 4641 / ว่าง 1697 / parse-fail 0

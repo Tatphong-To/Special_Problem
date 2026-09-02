@@ -523,4 +523,11 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   recipe_ingredient 6338 [skip 0, dup 0] / food_item 2449 / food_nutrition_serving 6562 [orphan 0] /
   product 7191 [linked 1061]); **FK orphan 0 ทุกจุด**; quantity: 4641 parsed / 1697 ว่าง / **0 parse-fail**
   (aroifin quantity_text สะอาด — range/"ตามชอบ" อยู่ในชื่อ ถูกจัดการที่ Phase 1/2.1 แล้ว)
-- **ยังไม่ `--commit`** — รอ confirm หลังเจ้าของดู dry-run report
+- **`--commit` แล้ว (2026-09-02)** — row count จริงใน DB = dry-run เป๊ะ (im 1769 / recipe 711 /
+  recipe_step 4311 / recipe_ingredient 6338 / food_item 2449 / food_nutrition_serving 6562 /
+  product 7191 [linked 1061] / ingredient_food_mapping 0)
+  - sample JOIN ตรวจแล้ว: (1) 1 เมนู + 12 ingredient (canonical name + quantity/unit/quantity_text) +
+    6 steps ครบถูกต้อง (2) **V2 ทำงาน** — `เกลือ` position {2,3} qtext `{"2 ช้อนโต๊ะ","1 ช้อนโต๊ะ"}`
+    ในเมนูเดียว (3) `หมูบด` → 3 Lotus products ผ่าน `product.ingredient_id` (4) `แอปเปิ้ล,ฟูจิ` → 5 serving
+    rows (calories/protein/sodium ครบ)
+  - **Phase 3 เสร็จ** — DB `mealrec` มีข้อมูล recipe/ingredient/product/nutrition พร้อมให้ Phase 4/5 ใช้
