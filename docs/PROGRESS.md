@@ -642,3 +642,31 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
     logout 204 → refresh-after-logout 401 → dup-register 409 → wrong-pw 401 → validation 400 — **ผ่านหมด**
   - DB: `refresh_tokens` — register/login/rotate สร้าง row ใหม่, rotate+logout ตั้ง `revoked=t` ถูกต้อง
 - **หมายเหตุ**: DB dev มี test user ~8 คน (จาก debug run) — เป็น dev instance, เคลียร์ทีหลังได้
+
+### PLAN เพิ่ม scope ใหม่ (ตัดสินใจ 2026-09-02 — ยังไม่เขียนโค้ด, รอ confirm design)
+
+- **4.10 API docs (springdoc/Swagger)** — dep `springdoc-openapi-starter-webmvc-ui:2.8.9`; permitAll
+  `/swagger-ui/**` + `/v3/api-docs/**`; `@SecurityScheme bearerAuth` global + `@Operation(security={})`
+  บน endpoint public; **dev-only** ผ่าน profile `dev` (`application-dev.yml` + `SPRING_PROFILES_ACTIVE`).
+  **ทำก่อน** endpoint อื่นเพื่อใช้ verify
+- **4.11 Profile API + BMI** — ⚠️ **ไม่ต้อง V4**: `users` มี `height_cm`/`weight_kg` แล้ว (V1).
+  BMI คำนวณ on-the-fly, เกณฑ์เอเชีย (<18.5/18.5-22.9/23-24.9/≥25), disclaimer 1 บรรทัด.
+  `GET/PATCH /api/profile/me` (bmi ฝังใน response). open question: เอา BMI ปรับ recommendation ไหม
+  (A display-only เสนอ / B feed-in — รอ nutrition data)
+- **5.1 budget filter** — spec เพิ่ม open question: ~50% ingredient ไม่มี exact match → คิดราคาเมนูไม่ครบ;
+  ตัวเลือก (a) partial+disclosure / (b) coverage threshold / (c) bucket-proxy price / (d) hybrid — ยังไม่ตัดสิน
+- **5.5** — `GET /api/categories` ย้ายนิยามไป 5.6 (endpoint เดียว), fix 7→6 buckets
+- **5.6 Browse/Search API (public)** — recipes/ingredients/tags/categories; pagination `PageResponse<T>`
+  (page/size, max 100); search = ILIKE; tags filter = jsonb `@>` native query; summary vs detail DTO
+- **3.7** (prerequisite ของ 5.6) — `db_loader.py --update-categories` backfill `ingredient_master.category`
+  จาก `ingredient_resolution.csv` bucket (ตอนนี้ blank ทั้ง 1769)
+
+### Phase 3.7 — backfill ingredient_master.category (2026-09-02)
+
+- [scraper/processing/load/db_loader.py] — เพิ่ม `--update-categories` mode (แยกจาก load ปกติ):
+  `execute_batch UPDATE ingredient_master SET category=%s WHERE id=%s::uuid` จาก
+  `ingredient_resolution.csv` (match ด้วย `name` UNIQUE — csv มีทั้ง hash และ name); bucket ว่าง → NULL
+- `--commit`: **1769 rows** (1371 มี bucket / 398 NULL = quality=review + uncategorized / 0 unmatched);
+  idempotent (re-run = ผลเดิม). distribution: PRODUCE 487 / MEAT 315 / SEASONING 253 / DRY_STAPLE 193 /
+  DAIRY_EGG 112 / OIL 11 / null 398
+- prerequisite ของ 5.6 `GET /api/ingredients?category=MEAT` เสร็จแล้ว

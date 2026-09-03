@@ -24,7 +24,7 @@ from decimal import Decimal, InvalidOperation
 
 import pandas as pd
 import psycopg2
-from psycopg2.extras import execute_values
+from psycopg2.extras import execute_batch, execute_values
 
 from scraper.config import (
     AROIFIN_CLEAN_DIR,
@@ -314,6 +314,54 @@ def load_products(cur, rep: Report, im_uuid_map) -> None:
             f"({linked} linked to an ingredient)")
 
 
+# --- category backfill (Phase 3.7 — prerequisite ของ browse `?category=` filter) --
+
+def update_categories(commit: bool) -> int:
+    """UPDATE ingredient_master.category = bucket จาก ingredient_resolution.csv (idempotent).
+    match ด้วย name (UNIQUE) — resolution.csv มีทั้ง ingredient_master_id (hash) และ name."""
+    res = _read(MATCH_DIR / "ingredient_resolution.csv")
+    conn = psycopg2.connect(DSN)
+    conn.autocommit = False
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id, name FROM ingredient_master")
+            name_to_uuid = {name: str(uid) for uid, name in cur.fetchall()}
+
+            updates, missing, with_bucket = [], 0, 0
+            for r in res.itertuples():
+                uuid = name_to_uuid.get(_s(r.name, 150))
+                if uuid is None:
+                    missing += 1
+                    continue
+                bucket = _s(r.bucket)
+                if bucket:
+                    with_bucket += 1
+                updates.append((bucket, uuid))
+
+            execute_batch(
+                cur,
+                "UPDATE ingredient_master SET category = %s WHERE id = %s::uuid",
+                updates, page_size=200,
+            )
+            cur.execute("SELECT category, count(*) FROM ingredient_master GROUP BY category ORDER BY 2 DESC")
+            dist = cur.fetchall()
+
+        if commit:
+            conn.commit()
+            print(f"COMMITTED: {len(updates)} rows updated ({with_bucket} with a bucket, "
+                  f"{len(updates) - with_bucket} -> NULL, {missing} csv rows had no matching name)")
+        else:
+            conn.rollback()
+            print(f"DRY-RUN: would update {len(updates)} rows ({with_bucket} with a bucket, "
+                  f"{missing} unmatched) — rolled back")
+        print("ingredient_master.category distribution:")
+        for cat, n in dist:
+            print(f"  {cat or '(null)':16} {n}")
+        return 0
+    finally:
+        conn.close()
+
+
 # --- orchestration ----------------------------------------------------------------
 
 def run(commit: bool, allow_nonempty: bool) -> int:
@@ -380,7 +428,11 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m scraper.processing.load.db_loader")
     parser.add_argument("--commit", action="store_true", help="keep the data (default: dry-run + rollback)")
     parser.add_argument("--allow-nonempty", action="store_true", help="load even if target tables already have rows")
+    parser.add_argument("--update-categories", action="store_true",
+                        help="เฉพาะ backfill ingredient_master.category จาก ingredient_resolution.csv (ไม่โหลดอื่น)")
     args = parser.parse_args(argv)
+    if args.update_categories:
+        raise SystemExit(update_categories(commit=args.commit))
     raise SystemExit(run(commit=args.commit, allow_nonempty=args.allow_nonempty))
 
 

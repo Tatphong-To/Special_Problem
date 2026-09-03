@@ -201,6 +201,13 @@
 - **3.5 ✅** `--commit` เก็บ / default = dry-run รันใน txn เดียวแล้ว ROLLBACK + report row count + FK check +
   quantity parse sample
 - **3.6 ✅** ไม่ยุ่งตาราง `user_*` / `refresh_tokens` (ข้อมูล runtime)
+- **3.7 ✅ (2026-09-02)** (prerequisite ของ 5.6 `?category=`) **backfill `ingredient_master.category`**:
+  เพิ่ม `db_loader.py --update-categories` (mode แยก ไม่โหลดอื่น) — `execute_batch UPDATE ingredient_master
+  SET category=%s WHERE id=%s::uuid` จาก `ingredient_resolution.csv` (match ด้วย name UNIQUE); bucket ว่าง
+  → NULL; idempotent (รัน 2 ครั้ง = ผลเดิม)
+  - **ผลรัน `--commit`**: 1769 rows, **1371 มี bucket** / 398 NULL (quality=review + uncategorized) /
+    0 unmatched. distribution: PRODUCE 487, MEAT 315, SEASONING 253, DRY_STAPLE 193, DAIRY_EGG 112, OIL 11
+  - `GET /api/ingredients?category=MEAT` = `WHERE category = 'MEAT'` ตรง ๆ
 - **dry-run ผ่าน (2026-09-02)**: 7 ตาราง insert = CSV เป๊ะ (im 1769 / recipe 711 / recipe_step 4311 /
   recipe_ingredient 6338 / food_item 2449 / food_nutrition_serving 6562 / product 7191, linked 1061);
   FK orphan 0 ทุกจุด; quantity_text parse 4641 / ว่าง 1697 / parse-fail 0
@@ -280,6 +287,43 @@
   RFC 9457 problem+json — skill `rest-api-conventions` / `problem-details-rfc9457`
 - **4.9** unit + slice tests; `./mvnw test` ผ่าน
 
+- **4.10** (ฟีเจอร์ใหม่ 2026-09-02 — **ทำก่อน 4.7/4.11/5.6** เพื่อใช้ช่วย verify endpoint ต่อ ๆ ไป)
+  **API docs — springdoc-openapi / Swagger UI**:
+  - dep: `org.springdoc:springdoc-openapi-starter-webmvc-ui` **2.8.9** (pin — Boot parent ไม่ manage;
+    2.8.x = compatible กับ Spring Boot 3.5.x)
+  - **path**: `/swagger-ui.html`, `/swagger-ui/**`, `/v3/api-docs/**` → เพิ่มใน SecurityConfig `permitAll`
+    (ไม่งั้น JWT filter บล็อก)
+  - **แสดง JWT requirement**: `config/OpenApiConfig` — `@SecurityScheme(name="bearerAuth", type=HTTP,
+    scheme="bearer", bearerFormat="JWT")` + `@OpenAPIDefinition(security=@SecurityRequirement("bearerAuth"))`
+    global (ทุก endpoint ขึ้นแม่กุญแจ) → endpoint public (`/api/auth/**`, browse/search) override ด้วย
+    `@Operation(security = {})`; Swagger UI มีปุ่ม Authorize ให้ paste access token
+  - `@Tag` ต่อ controller (Auth / Profile / Recipes / Ingredients / Metadata) จัดกลุ่ม
+  - **เปิดตลอด** (2026-09-02: ไม่ทำ dev-profile — school project) — ไม่ตั้ง `springdoc.*.enabled` (default true)
+
+- **4.11** (ฟีเจอร์ใหม่ 2026-09-02) **Profile API + BMI**:
+  - ⚠️ **ไม่ต้อง V4 migration** — ตาราง `users` (V1) **มี `height_cm NUMERIC(5,2)` + `weight_kg NUMERIC(5,2)`
+    อยู่แล้ว** (+ `age, gender, activity_level, diet_goal, diet_type, allergies`); `User.java` map ครบ
+    → ใช้คอลัมน์เดิม ไม่ต้องเพิ่มที่ `user_preference` (จะซ้ำ). *ถ้ายังอยากเก็บที่ user_preference
+    เพื่อความ cohesion ต้องตัดสินใจเรื่องคอลัมน์ซ้ำก่อน*
+  - **BMI**: คำนวณ **on-the-fly ทุก request** (ไม่มี column แยก / ไม่ cache — กัน sync ผิด);
+    `bmi = weight_kg / (height_cm/100)^2` ปัด 1 ตำแหน่ง; height/weight ว่าง → `bmi = null`
+  - **เกณฑ์เอเชีย (WHO Asia-Pacific / ใช้ในไทย — ไม่ใช่ WHO สากล 25/30)** ระบุ comment ชัด:
+    `<18.5` UNDERWEIGHT (ผอม) / `18.5–22.9` NORMAL (ปกติ) / `23.0–24.9` OVERWEIGHT (ท้วม) / `≥25.0` OBESE (อ้วน)
+  - **endpoint**: `GET /api/profile/me` (auth) → `{email, displayName, age, gender, activityLevel, dietGoal,
+    dietType, allergies, heightCm, weightKg, bmi: {value, category, categoryLabelTh, basis:"asia",
+    disclaimer} | null}` · `PATCH /api/profile/me` แก้ field ที่แก้ได้ (ไม่รวม email/password) ·
+    userId จาก `@AuthenticationPrincipal AuthPrincipal`. *ทางเลือก: `GET /api/profile/bmi` แยก — เสนอ
+    ฝัง bmi ใน `/profile/me` มากกว่า*
+  - **disclaimer** 1 บรรทัดใน bmi block: `"ค่า BMI เป็นเพียงข้อมูลอ้างอิงเบื้องต้น ไม่ใช่คำวินิจฉัยหรือ
+    คำแนะนำทางการแพทย์"`
+  - **open question (ยังไม่ตัดสิน — เก็บใน 5.1 spec)**: เอา BMI ไปปรับ recommendation (5.1) ไหม?
+    - **A. display-only** — โชว์เฉย ไม่แตะ scoring. ข้อดี: simple/safe, ไม่เข้าเขตคำแนะนำแพทย์, engine
+      deterministic, `diet_goal` มี intent ชัดกว่าอยู่แล้ว. ข้อเสีย: เสีย personalization "BMI สูง→เมนูแคลต่ำ"
+    - **B. feed เข้า 5.1 scoring** — BMI≥25→ลดน้ำหนักเมนูแคลสูง ฯลฯ. ข้อดี: personalize จริง ตรงจุดประสงค์แอป.
+      ข้อเสีย: **ต้องมี calorie ต่อเมนู** ซึ่งอ่อน (2.3 parked, `ingredient_food_mapping` ว่าง → เมนูส่วนใหญ่
+      ไม่มีตัวเลขแคล), เสี่ยงกลายเป็นคำแนะนำกึ่งแพทย์, test ยาก, ซ้ำกับ `diet_goal`
+    - **เสนอ: A ตอนนี้; พิจารณา B หลัง Phase 8.1a (มีข้อมูลโภชนาการเมนู)**
+
 ---
 
 ## Phase 5 — Backend: Rule-based recommendation engine (deterministic, ไม่ใช้ LLM)
@@ -287,17 +331,69 @@
 - **5.1** `service/recommendation`: input = user preference (taste / foodtype / budget จาก
   preference flow) + activity log → query `recipe` / `recipe_ingredient` / nutrition → scoring + filter
   → **structured DTO** (เมนูที่เลือก + เหตุผลที่เลือก + สารอาหารรวม)
+  - **budget filter** (แก้ spec 2026-09-02): `user_preference.price_min`/`price_max` (มี schema แล้ว,
+    frontend step3-budget เขียนอยู่) → กรอง/จัดอันดับเมนูตาม **ราคารวมวัตถุดิบโดยประมาณ** =
+    Σ ราคาสินค้าที่ match ได้ของวัตถุดิบในเมนู
+  - **⚠️ open question (ตัดสินตอนลงมือ 5.1 — มีตัวเลือกพร้อม trade-off)**: ~50% ของวัตถุดิบไม่มี exact
+    product match (Phase 2.2) → คิดราคาครบทุกเมนูไม่ได้
+    - **(a) ประมาณเฉพาะส่วนที่ match + บอกชัด** "ราคาโดยประมาณ ไม่รวมวัตถุดิบ N ชนิด" แล้วยังกรองด้วย
+      partial sum — เสี่ยง underestimate → เมนูเกินงบหลุดเข้ามา
+    - **(b) coverage threshold** — กรองงบเฉพาะเมนูที่ราคาครอบคลุม ≥X% ของวัตถุดิบ; ต่ำกว่านั้น = ตัดออก
+      หรือแยกโชว์ "ประเมินราคาไม่ได้"
+    - **(c) bucket-proxy pricing** — วัตถุดิบที่ไม่ match ใช้ median ราคาสินค้าในหมวดของมันแทน — ครอบคลุมกว่า
+      แต่หยาบ
+    - **(d) hybrid** — (b) gate ความน่าเชื่อ + (c) เติมช่องว่าง + (a) disclosure เสมอ
+    - sub-question: ใช้ `product.price` (ราคาปัจจุบัน) หรือ `original_price`? วัตถุดิบ→หลายสินค้า ใช้ราคาไหน
+      (min / median)?
+    - **+ open question จาก 4.11**: เอา BMI มาปรับ scoring ไหม (A display-only / B feed-in — ดู 4.11)
 - **5.2** endpoints: `GET /api/recommendations`, `GET /api/menus/random`, `GET /api/menus/{id}`,
   `GET /api/history`, `GET /api/analysis` (สรุปโภชนาการจาก `user_meal_log`)
 - **5.3** activity logging service → เขียน `user_activity_log` ทุก SEARCH / VIEW / LIKE / SAVE / DISLIKE
 - **5.4** unit test เต็ม (deterministic ไม่มี LLM) — พัฒนา/ทดสอบได้ก่อน Phase 6 เสร็จ
 - **5.5** (ฟีเจอร์ใหม่ 2026-09-02) **Category API** — ใช้ตอน ingredient ไม่มี exact product match
   (`match_type = category_fallback` จาก Phase 2.4):
-  - `GET /api/categories` → list หมวด (`slug`, ชื่อไทย, จำนวนสินค้า) — 7 slug จาก bucket mapping
-  - `GET /api/categories/{slug}` → list `product` ในหมวดนั้น (join จาก `product.category` → bucket → slug;
-    รองรับ paging / sort by price)
+  - `GET /api/categories` — **ย้ายนิยามหลักไป Phase 5.6** (endpoint เดียวกัน ใช้ทั้ง browse filter +
+    fallback link) — **6 buckets** (ไม่ใช่ 7): MEAT/PRODUCE/DAIRY_EGG/DRY_STAPLE/SEASONING/OIL
+  - `GET /api/categories/{slug}` → list `product` ในหมวดนั้น (join `product.category` → bucket → slug;
+    paging / sort by price) — **ส่วนนี้เป็นของ 5.5 โดยเฉพาะ**
   - endpoint recommendation ที่คืน ingredient list ต้องแนบ `match_type` + `fallback_category_slug`
     ต่อ ingredient เพื่อให้ frontend เลือกว่าจะลิงก์ไปสินค้าตรง ๆ หรือหน้า category
+
+- **5.6** (ฟีเจอร์ใหม่ 2026-09-02) **Browse / Search API — public, read-only (ไม่ต้อง login)**
+  - **pagination**: `?page=0&size=20` (0-indexed, Spring convention); default size 20, **max 100** (clamp);
+    `?sort=field,dir` (whitelist field ต่อ endpoint); response = **custom `PageResponse<T>`**
+    `{content, page, size, totalElements, totalPages, hasNext}` — ไม่ใช้ Spring `Page` JSON ดิบ
+    (shape เปลี่ยนข้าม Boot version)
+  - **search** (`?search=`): **`ILIKE '%term%'`** บน `recipe.menu_name` / `ingredient_master.name`
+    (FTS `to_tsvector('simple')` tokenize ไทยไม่ได้ → ใช้ ILIKE; 711/1769 แถว seq-scan เร็ว).
+    upgrade path (note เฉย ๆ): `pg_trgm` GIN index ถ้าข้อมูลโต 10-100×
+  - **tags filter** (`?tags=แกง,เผ็ด`) บน `recipe.tags` jsonb (มี `idx_recipe_tags gin`):
+    `tags @> CAST(:json AS jsonb)` = **AND** (มีครบทุก tag), option `?tagsMatch=any` → `tags ?| array[...]`.
+    impl = **native query ต่อ list endpoint** (nullable params `:search`/`:tagsJson` + `countQuery`,
+    Pageable ใช้ได้) — ไม่ใช้ Criteria (`@>` บน jsonb ลำบากใน Criteria)
+  - **endpoints + DTO**:
+    - `GET /api/recipes` (`page,size,sort,search,tags,tagsMatch`) → `PageResponse<RecipeSummary>`
+      `{id, menuName, tags[], imageUrl, servings, prepTimeMinutes, cookTimeMinutes, source}`
+    - `GET /api/recipes/{id}` → `RecipeDetail` = summary + `{description, ingredients:[{ingredientId, name,
+      quantity, unit, quantityText, position}], steps:[{stepNumber, instruction}]}` (order by position /
+      step_number); 404 ถ้าไม่พบ
+    - `GET /api/ingredients` (`page,size,sort,search,category`) → `PageResponse<IngredientSummary>`
+      `{id, name, category}`; `category` = bucket **code** (MEAT/...) validate กับ enum → 400 ถ้าผิด.
+      **ต้องทำ Phase 3.7 (backfill `ingredient_master.category`) ก่อน**
+    - `GET /api/ingredients/{id}` → `IngredientDetail` `{id, name, category, products:[ProductDto]}`
+      (`product.ingredient_id = :id`); 404 ถ้าไม่พบ
+    - `GET /api/ingredients/{id}/products` (`page,size,sort,minPrice,maxPrice`) → `PageResponse<ProductDto>`
+      `{productId, productName, source, category, price, originalPrice, imageUrl, sourceUrl}`;
+      `WHERE ingredient_id=:id AND (:minPrice IS NULL OR price>=:minPrice) AND (:maxPrice IS NULL OR
+      price<=:maxPrice) ORDER BY price NULLS LAST`
+    - `GET /api/tags` → `string[]` — `SELECT DISTINCT jsonb_array_elements_text(tags) ... ORDER BY`
+    - `GET /api/categories` → `CategoryDto[]` **(canonical — รวมของ 5.5)**:
+      `[{code:"MEAT", slug:"meat-seafood", labelTh:"เนื้อสัตว์ & อาหารทะเล", ingredientCount, productCount}]`
+      × 6 buckets
+  - **security / layer**: ทุกอันเป็น GET + `permitAll` (SecurityConfig เพิ่ม `/api/recipes/**`,
+    `/api/ingredients/**`, `/api/tags`, `/api/categories/**`); `api/browse/` → `service/browse/` →
+    repo (`@Query` native เพิ่มใน repo เดิม / read-repo ใหม่); DTO ใน `api/browse/dto/`; ไม่ leak entity;
+    `@Tag` + `@Operation(security={})` สำหรับ Swagger (public)
 
 ---
 
