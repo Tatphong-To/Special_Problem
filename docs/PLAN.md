@@ -287,18 +287,16 @@
   RFC 9457 problem+json — skill `rest-api-conventions` / `problem-details-rfc9457`
 - **4.9** unit + slice tests; `./mvnw test` ผ่าน
 
-- **4.10** (ฟีเจอร์ใหม่ 2026-09-02 — **ทำก่อน 4.7/4.11/5.6** เพื่อใช้ช่วย verify endpoint ต่อ ๆ ไป)
-  **API docs — springdoc-openapi / Swagger UI**:
-  - dep: `org.springdoc:springdoc-openapi-starter-webmvc-ui` **2.8.9** (pin — Boot parent ไม่ manage;
-    2.8.x = compatible กับ Spring Boot 3.5.x)
-  - **path**: `/swagger-ui.html`, `/swagger-ui/**`, `/v3/api-docs/**` → เพิ่มใน SecurityConfig `permitAll`
-    (ไม่งั้น JWT filter บล็อก)
-  - **แสดง JWT requirement**: `config/OpenApiConfig` — `@SecurityScheme(name="bearerAuth", type=HTTP,
-    scheme="bearer", bearerFormat="JWT")` + `@OpenAPIDefinition(security=@SecurityRequirement("bearerAuth"))`
-    global (ทุก endpoint ขึ้นแม่กุญแจ) → endpoint public (`/api/auth/**`, browse/search) override ด้วย
-    `@Operation(security = {})`; Swagger UI มีปุ่ม Authorize ให้ paste access token
-  - `@Tag` ต่อ controller (Auth / Profile / Recipes / Ingredients / Metadata) จัดกลุ่ม
-  - **เปิดตลอด** (2026-09-02: ไม่ทำ dev-profile — school project) — ไม่ตั้ง `springdoc.*.enabled` (default true)
+- **4.10 ✅ (2026-09-02)** **API docs — springdoc-openapi / Swagger UI (เปิดตลอด)**:
+  - dep `org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.9` (pin)
+  - `config/OpenApiConfig` — `@OpenAPIDefinition` (title "Meal Recommendation API" v1, `security =
+    @SecurityRequirement("bearerAuth")` global) + `@SecurityScheme(name="bearerAuth", HTTP bearer JWT)`
+  - SecurityConfig permitAll: `/swagger-ui.html`, `/swagger-ui/**`, `/v3/api-docs/**`
+  - `AuthController` — `@Tag(name="Auth")` + **`@SecurityRequirements`** (class-level, ล้าง global lock —
+    `@Operation` วาง class ไม่ได้); controller อื่นที่ public (browse) ใช้แบบเดียวกัน
+  - **verify**: `GET /v3/api-docs` 200 (title/version ถูก, `securitySchemes: [bearerAuth]`,
+    `security: [{bearerAuth:[]}]` global), `/swagger-ui/index.html` 200, `/api/auth/*` มี `security: []`
+    (ไม่มี lock) — auth loop ยังทำงาน
 
 - **4.11** (ฟีเจอร์ใหม่ 2026-09-02) **Profile API + BMI**:
   - ⚠️ **ไม่ต้อง V4 migration** — ตาราง `users` (V1) **มี `height_cm NUMERIC(5,2)` + `weight_kg NUMERIC(5,2)`

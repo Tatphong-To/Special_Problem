@@ -670,3 +670,16 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   idempotent (re-run = ผลเดิม). distribution: PRODUCE 487 / MEAT 315 / SEASONING 253 / DRY_STAPLE 193 /
   DAIRY_EGG 112 / OIL 11 / null 398
 - prerequisite ของ 5.6 `GET /api/ingredients?category=MEAT` เสร็จแล้ว
+
+### Phase 4.10 — Swagger / OpenAPI (2026-09-02)
+
+- [backend/pom.xml] — +`springdoc-openapi-starter-webmvc-ui:2.8.9` (pin — Boot parent ไม่ manage)
+- [backend/.../config/OpenApiConfig.java] — ใหม่: `@OpenAPIDefinition` (title "Meal Recommendation API" v1,
+  `security = @SecurityRequirement("bearerAuth")` **global** → ทุก endpoint ขึ้นแม่กุญแจ default) +
+  `@SecurityScheme(name="bearerAuth", HTTP bearer JWT)`
+- [backend/.../config/SecurityConfig.java] — permitAll `/swagger-ui.html`, `/swagger-ui/**`, `/v3/api-docs/**`
+- [backend/.../api/auth/AuthController.java] — `@Tag(name="Auth")` + **`@SecurityRequirements`** ที่ class
+  (ล้าง global lock — `@Operation` วาง class ไม่ได้, class-level = `@SecurityRequirements` เท่านั้น)
+- **verify (curl)**: `/v3/api-docs` 200 — `securitySchemes: [bearerAuth]`, global `security: [{bearerAuth:[]}]`,
+  `/api/auth/*` → `security: []` (public, ไม่มี lock), tags `[Auth]`; `/swagger-ui/index.html` 200; auth loop ยัง OK
+- **เปิดตลอด** (ไม่ทำ dev-profile — school project ตามที่เจ้าของเลือก)
