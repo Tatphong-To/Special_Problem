@@ -700,3 +700,29 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - **verify (curl)**: no-token 401 · GET (email set, อื่น null, bmi null) · PATCH h170/w65 → **bmi 22.5
   NORMAL**, displayName/age/allergies=["shrimp"] set · GET ซ้ำ = persist ใน `users` · w90 → **31.1 OBESE** ·
   w45 → **15.6 UNDERWEIGHT** · h10 → 400 · Thai UTF-8 ถูก (disclaimer/labelTh ตรง expected) · Swagger OK
+
+### Phase 5.6 — Browse / Search API (public, read-only) (2026-09-02)
+
+- [api/common/] — `PageResponse<T>` `{content,page,size,totalElements,totalPages,hasNext}` +
+  `PageRequests.of()` (default 20, clamp ≤100)
+- [api/browse/CategoryBucket.java] — 6 buckets (code/slug/labelTh) + `PRODUCT_CATEGORY` map
+  (`product.category` ดิบ → bucket, port จาก match_products.py) + `fromCode/fromSlug`
+- [repository/] — native `@Query` เพิ่มใน RecipeRepository (`browse` search+tags, `findDistinctTags`),
+  IngredientMasterRepository (`browse` search+category, `countByCategory`), ProductRepository
+  (`browseByIngredient` price filter, `countByCategory`); ทุก param `CAST(:x AS type)` กัน type-inference
+- [service/browse/] — RecipeQueryService (tags CSV → `["a","b"]` jsonb + `{"a","b"}` text[]),
+  IngredientQueryService (validate category → 400), MetadataService (tags + 6 CategoryDto)
+- [api/browse/] — RecipeBrowseController / IngredientBrowseController / MetadataController — GET only,
+  `@SecurityRequirements` (Swagger no lock) + `@Tag`
+- [exception/] — `NotFoundException` → 404, `IllegalArgumentException` → 400
+- [config/SecurityConfig] — permitAll GET `/api/recipes/**` `/api/ingredients/**` `/api/tags` `/api/categories/**`
+- **`GET /api/categories` serve 2 use case จริง** (verify): browse filter (5.6) ใช้ code + counts;
+  category-fallback link (5.5, `ingredient_resolution.fallback_category_slug`) ใช้ slug + labelTh
+- **verify (curl, URL-encoded param)**: recipes 711 · clamp size 500→100 · page 9999→empty · search
+  `กะเพรา` → 10 · **tags AND** `เมนูไก่`(76)+`อาหารจานเดียว`(103) → **AND 14 / OR 165** (พิสูจน์ AND ไม่ใช่ OR) ·
+  recipe/{id} 15 ingredients + 9 steps, bad id 404 · `?category=MEAT` → 315 (= 3.7 backfill), BOGUS → 400 ·
+  `หมูบด` → 3 products, `minPrice=50&maxPrice=100` → 1 (69฿), `maxPrice=50` → 1 (45฿), bad id 404 ·
+  `/api/categories` 6 buckets ครบ (MEAT ing 315/prod 1402, PRODUCE 487/447, ...) · Swagger 5 tags,
+  browse `security: []`
+- **note**: ILIKE search ต้องส่ง param URL-encoded (Angular HttpClient ทำเอง); raw Thai bytes ใน URL =
+  Tomcat decode เป็น latin1 → ไม่ match — ไม่ใช่ bug ของ endpoint

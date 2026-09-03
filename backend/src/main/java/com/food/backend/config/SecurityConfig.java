@@ -45,6 +45,9 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health").permitAll()
                         // Swagger / OpenAPI (เปิดตลอด)
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        // Browse / Search API — public read-only (Phase 5.6)
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                "/api/recipes/**", "/api/ingredients/**", "/api/tags", "/api/categories/**").permitAll()
                         // /error ต้อง permit ไม่งั้น error dispatch (404/500) ทุกอันบน path ที่ต้อง auth
                         // จะกลายเป็น 401 บัง status จริง
                         .requestMatchers("/error").permitAll()

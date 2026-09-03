@@ -353,48 +353,39 @@
 - **5.4** unit test เต็ม (deterministic ไม่มี LLM) — พัฒนา/ทดสอบได้ก่อน Phase 6 เสร็จ
 - **5.5** (ฟีเจอร์ใหม่ 2026-09-02) **Category API** — ใช้ตอน ingredient ไม่มี exact product match
   (`match_type = category_fallback` จาก Phase 2.4):
-  - `GET /api/categories` — **ย้ายนิยามหลักไป Phase 5.6** (endpoint เดียวกัน ใช้ทั้ง browse filter +
-    fallback link) — **6 buckets** (ไม่ใช่ 7): MEAT/PRODUCE/DAIRY_EGG/DRY_STAPLE/SEASONING/OIL
-  - `GET /api/categories/{slug}` → list `product` ในหมวดนั้น (join `product.category` → bucket → slug;
-    paging / sort by price) — **ส่วนนี้เป็นของ 5.5 โดยเฉพาะ**
-  - endpoint recommendation ที่คืน ingredient list ต้องแนบ `match_type` + `fallback_category_slug`
+  - `GET /api/categories` — **✅ ทำแล้วใน 5.6** (endpoint เดียว ใช้ทั้ง browse filter + fallback link);
+    response `{code, slug, labelTh, ingredientCount, productCount}` × 6 buckets — verify แล้วว่าใช้ได้ทั้ง
+    2 use case (slug/labelTh สำหรับ fallback link, counts สำหรับ browse)
+  - **5.5a (ยังไม่ทำ)** `GET /api/categories/{slug}` → list `product` ในหมวดนั้น (`product.category` →
+    `CategoryBucket.PRODUCT_CATEGORY` → bucket; paging / sort by price) — ส่วนนี้ของ 5.5 โดยเฉพาะ
+  - endpoint recommendation (5.2) ที่คืน ingredient list ต้องแนบ `match_type` + `fallback_category_slug`
     ต่อ ingredient เพื่อให้ frontend เลือกว่าจะลิงก์ไปสินค้าตรง ๆ หรือหน้า category
 
-- **5.6** (ฟีเจอร์ใหม่ 2026-09-02) **Browse / Search API — public, read-only (ไม่ต้อง login)**
-  - **pagination**: `?page=0&size=20` (0-indexed, Spring convention); default size 20, **max 100** (clamp);
-    `?sort=field,dir` (whitelist field ต่อ endpoint); response = **custom `PageResponse<T>`**
-    `{content, page, size, totalElements, totalPages, hasNext}` — ไม่ใช้ Spring `Page` JSON ดิบ
-    (shape เปลี่ยนข้าม Boot version)
-  - **search** (`?search=`): **`ILIKE '%term%'`** บน `recipe.menu_name` / `ingredient_master.name`
-    (FTS `to_tsvector('simple')` tokenize ไทยไม่ได้ → ใช้ ILIKE; 711/1769 แถว seq-scan เร็ว).
-    upgrade path (note เฉย ๆ): `pg_trgm` GIN index ถ้าข้อมูลโต 10-100×
-  - **tags filter** (`?tags=แกง,เผ็ด`) บน `recipe.tags` jsonb (มี `idx_recipe_tags gin`):
-    `tags @> CAST(:json AS jsonb)` = **AND** (มีครบทุก tag), option `?tagsMatch=any` → `tags ?| array[...]`.
-    impl = **native query ต่อ list endpoint** (nullable params `:search`/`:tagsJson` + `countQuery`,
-    Pageable ใช้ได้) — ไม่ใช้ Criteria (`@>` บน jsonb ลำบากใน Criteria)
-  - **endpoints + DTO**:
-    - `GET /api/recipes` (`page,size,sort,search,tags,tagsMatch`) → `PageResponse<RecipeSummary>`
-      `{id, menuName, tags[], imageUrl, servings, prepTimeMinutes, cookTimeMinutes, source}`
-    - `GET /api/recipes/{id}` → `RecipeDetail` = summary + `{description, ingredients:[{ingredientId, name,
-      quantity, unit, quantityText, position}], steps:[{stepNumber, instruction}]}` (order by position /
-      step_number); 404 ถ้าไม่พบ
-    - `GET /api/ingredients` (`page,size,sort,search,category`) → `PageResponse<IngredientSummary>`
-      `{id, name, category}`; `category` = bucket **code** (MEAT/...) validate กับ enum → 400 ถ้าผิด.
-      **ต้องทำ Phase 3.7 (backfill `ingredient_master.category`) ก่อน**
-    - `GET /api/ingredients/{id}` → `IngredientDetail` `{id, name, category, products:[ProductDto]}`
-      (`product.ingredient_id = :id`); 404 ถ้าไม่พบ
-    - `GET /api/ingredients/{id}/products` (`page,size,sort,minPrice,maxPrice`) → `PageResponse<ProductDto>`
-      `{productId, productName, source, category, price, originalPrice, imageUrl, sourceUrl}`;
-      `WHERE ingredient_id=:id AND (:minPrice IS NULL OR price>=:minPrice) AND (:maxPrice IS NULL OR
-      price<=:maxPrice) ORDER BY price NULLS LAST`
-    - `GET /api/tags` → `string[]` — `SELECT DISTINCT jsonb_array_elements_text(tags) ... ORDER BY`
-    - `GET /api/categories` → `CategoryDto[]` **(canonical — รวมของ 5.5)**:
-      `[{code:"MEAT", slug:"meat-seafood", labelTh:"เนื้อสัตว์ & อาหารทะเล", ingredientCount, productCount}]`
-      × 6 buckets
-  - **security / layer**: ทุกอันเป็น GET + `permitAll` (SecurityConfig เพิ่ม `/api/recipes/**`,
-    `/api/ingredients/**`, `/api/tags`, `/api/categories/**`); `api/browse/` → `service/browse/` →
-    repo (`@Query` native เพิ่มใน repo เดิม / read-repo ใหม่); DTO ใน `api/browse/dto/`; ไม่ leak entity;
-    `@Tag` + `@Operation(security={})` สำหรับ Swagger (public)
+- **5.6 ✅ (2026-09-02)** **Browse / Search API — public read-only** (`api/browse/` + `api/common/` +
+  `service/browse/`):
+  - `api/common/PageResponse<T>` `{content, page, size, totalElements, totalPages, hasNext}` +
+    `PageRequests.of()` (default size 20, **clamp ≤100**, page ≥0)
+  - `api/browse/CategoryBucket` — 6 buckets (code/slug/labelTh) + `PRODUCT_CATEGORY` map
+    (`product.category` ดิบ → bucket, port จาก match_products.py) + `fromCode/fromSlug`
+  - **search** = native `ILIKE '%' || CAST(:search AS text) || '%'` (Thai substring; real client ต้อง
+    URL-encode param — Angular HttpClient ทำเอง)
+  - **tags** = native, AND = `tags @> CAST(:tagsJson AS jsonb)`, ANY (`?tagsMatch=any`) =
+    `EXISTS(SELECT 1 FROM jsonb_array_elements_text(tags) e WHERE e = ANY(CAST(:tagsArr AS text[])))`
+    (เลี่ยง `?|` operator ที่ Hibernate native parser แตก); param cast ทุกตัวกัน "could not determine type"
+  - endpoints: `GET /api/recipes` (`page,size,sort,search,tags,tagsMatch`), `/api/recipes/{id}` (detail
+    = +description +ingredients[position] +steps[step_number], 404), `GET /api/ingredients`
+    (`page,size,search,category`), `/api/ingredients/{id}` (+products), `/api/ingredients/{id}/products`
+    (`minPrice,maxPrice`), `GET /api/tags`, `GET /api/categories`
+  - security: GET permitAll `/api/recipes/**` `/api/ingredients/**` `/api/tags` `/api/categories/**`;
+    controllers `@SecurityRequirements` (Swagger no lock) + `@Tag` (Recipes/Ingredients/Metadata)
+  - `NotFoundException` → 404, `IllegalArgumentException` → 400 (เพิ่มใน GlobalExceptionHandler)
+  - **verify (curl, URL-encoded)**: recipes 711, size=500→clamp 100, page=9999→empty · search `กะเพรา`
+    → 10 ถูก · **tags AND** `เมนูไก่`(76)+`อาหารจานเดียว`(103) → **AND 14** / OR 165 (พิสูจน์ AND จริง) ·
+    recipe detail 15 ingredients + 9 steps, bad id 404 · `?category=MEAT` → **315** (ตรง 3.7 backfill),
+    `?category=BOGUS` → 400 · `หมูบด` → 3 products, `minPrice=50&maxPrice=100` → 1 (69฿), `maxPrice=50`
+    → 1 (45฿) · `/api/categories` → 6 buckets ครบ code/slug/labelTh/counts (MEAT ing 315 prod 1402 ...) ·
+    Swagger 5 tags, browse endpoints `security: []`
+
 
 ---
 
