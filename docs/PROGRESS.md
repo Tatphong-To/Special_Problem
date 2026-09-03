@@ -683,3 +683,20 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - **verify (curl)**: `/v3/api-docs` 200 — `securitySchemes: [bearerAuth]`, global `security: [{bearerAuth:[]}]`,
   `/api/auth/*` → `security: []` (public, ไม่มี lock), tags `[Auth]`; `/swagger-ui/index.html` 200; auth loop ยัง OK
 - **เปิดตลอด** (ไม่ทำ dev-profile — school project ตามที่เจ้าของเลือก)
+
+### Phase 4.11 — Profile API + BMI (2026-09-02)
+
+- **ไม่ทำ V4** — `users` (V1) มี `height_cm`/`weight_kg` NUMERIC(5,2) + `User.java` map แล้ว → ใช้ของเดิม
+- [backend/.../service/profile/BmiCategory.java] — enum UNDERWEIGHT/NORMAL/OVERWEIGHT/OBESE + `classify()`
+  เกณฑ์ **WHO Asia-Pacific** (`<18.5`/`<23`/`<25`/`≥25` — comment ชัดว่าไม่ใช่สากล) + `labelTh`
+- [backend/.../api/profile/dto/BmiInfo.java] — `from(heightCm, weightKg)` คำนวณสด (BigDecimal HALF_UP
+  ปัด 1 ตำแหน่ง), null ถ้าข้อมูลไม่ครบ/≤0; มี disclaimer 1 บรรทัด
+- [backend/.../api/profile/dto/{ProfileResponse,UpdateProfileRequest}.java] — record; UpdateProfile
+  ทุก field optional (`@DecimalMin/Max` h/w, `@Min/Max` age), ไม่มี email/password
+- [backend/.../service/profile/ProfileService.java] — `get(userId)` / `update(userId, req)` (PATCH:
+  non-null = set), คำนวณ BMI ใน `toResponse`
+- [backend/.../api/profile/ProfileController.java] — `GET`/`PATCH /api/profile/me`, `@Tag(Profile)`,
+  userId จาก `@AuthenticationPrincipal AuthPrincipal`; inherit global bearerAuth lock (ต้อง auth)
+- **verify (curl)**: no-token 401 · GET (email set, อื่น null, bmi null) · PATCH h170/w65 → **bmi 22.5
+  NORMAL**, displayName/age/allergies=["shrimp"] set · GET ซ้ำ = persist ใน `users` · w90 → **31.1 OBESE** ·
+  w45 → **15.6 UNDERWEIGHT** · h10 → 400 · Thai UTF-8 ถูก (disclaimer/labelTh ตรง expected) · Swagger OK

@@ -298,22 +298,25 @@
     `security: [{bearerAuth:[]}]` global), `/swagger-ui/index.html` 200, `/api/auth/*` มี `security: []`
     (ไม่มี lock) — auth loop ยังทำงาน
 
-- **4.11** (ฟีเจอร์ใหม่ 2026-09-02) **Profile API + BMI**:
-  - ⚠️ **ไม่ต้อง V4 migration** — ตาราง `users` (V1) **มี `height_cm NUMERIC(5,2)` + `weight_kg NUMERIC(5,2)`
-    อยู่แล้ว** (+ `age, gender, activity_level, diet_goal, diet_type, allergies`); `User.java` map ครบ
-    → ใช้คอลัมน์เดิม ไม่ต้องเพิ่มที่ `user_preference` (จะซ้ำ). *ถ้ายังอยากเก็บที่ user_preference
-    เพื่อความ cohesion ต้องตัดสินใจเรื่องคอลัมน์ซ้ำก่อน*
-  - **BMI**: คำนวณ **on-the-fly ทุก request** (ไม่มี column แยก / ไม่ cache — กัน sync ผิด);
-    `bmi = weight_kg / (height_cm/100)^2` ปัด 1 ตำแหน่ง; height/weight ว่าง → `bmi = null`
-  - **เกณฑ์เอเชีย (WHO Asia-Pacific / ใช้ในไทย — ไม่ใช่ WHO สากล 25/30)** ระบุ comment ชัด:
-    `<18.5` UNDERWEIGHT (ผอม) / `18.5–22.9` NORMAL (ปกติ) / `23.0–24.9` OVERWEIGHT (ท้วม) / `≥25.0` OBESE (อ้วน)
-  - **endpoint**: `GET /api/profile/me` (auth) → `{email, displayName, age, gender, activityLevel, dietGoal,
-    dietType, allergies, heightCm, weightKg, bmi: {value, category, categoryLabelTh, basis:"asia",
-    disclaimer} | null}` · `PATCH /api/profile/me` แก้ field ที่แก้ได้ (ไม่รวม email/password) ·
-    userId จาก `@AuthenticationPrincipal AuthPrincipal`. *ทางเลือก: `GET /api/profile/bmi` แยก — เสนอ
-    ฝัง bmi ใน `/profile/me` มากกว่า*
-  - **disclaimer** 1 บรรทัดใน bmi block: `"ค่า BMI เป็นเพียงข้อมูลอ้างอิงเบื้องต้น ไม่ใช่คำวินิจฉัยหรือ
-    คำแนะนำทางการแพทย์"`
+- **4.11 ✅ (2026-09-02)** **Profile API + BMI** (`api/profile/` + `service/profile/`):
+  - ⚠️ **ไม่ทำ V4** — `users` (V1) มี `height_cm`/`weight_kg` NUMERIC(5,2) อยู่แล้ว (+ age/gender/
+    activity_level/diet_goal/diet_type/allergies); `User.java` map ครบ → ใช้คอลัมน์เดิม
+  - `service/profile/BmiCategory` — enum + `classify(BigDecimal)` เกณฑ์ **WHO Asia-Pacific** (comment ชัดว่า
+    ไม่ใช่สากล 25/30): `<18.5` UNDERWEIGHT (น้ำหนักน้อย) / `<23` NORMAL (ปกติ) / `<25` OVERWEIGHT (ท้วม) /
+    `≥25` OBESE (อ้วน)
+  - `api/profile/dto/BmiInfo.from(heightCm, weightKg)` — `bmi = weight / (height/100)²` ปัด 1 ตำแหน่ง
+    (BigDecimal HALF_UP), **on-the-fly ทุก request** ไม่มี column/cache; height/weight ว่างหรือ ≤0 → `null`
+  - `GET /api/profile/me` (auth) → `ProfileResponse` (email, displayName, age, gender, activityLevel,
+    dietGoal, dietType, allergies, heightCm, weightKg, **bmi**: `{value, category, categoryLabelTh,
+    basis:"asia", disclaimer}` | null)
+  - `PATCH /api/profile/me` (auth) — `UpdateProfileRequest` ทุก field optional (non-null = update),
+    `@DecimalMin/Max` height/weight, `@Min/Max` age; ไม่มี email/password; ล้าง allergies ด้วย `[]`
+  - userId จาก `@AuthenticationPrincipal AuthPrincipal` (principal = AuthPrincipal จาก JWT filter)
+  - `disclaimer` = `"ค่า BMI เป็นเพียงข้อมูลอ้างอิงเบื้องต้น ไม่ใช่คำวินิจฉัยหรือคำแนะนำทางการแพทย์"`
+  - **verify (curl)**: no-token 401 · GET → email set, อื่น null, bmi null · PATCH h170/w65 → bmi 22.5
+    NORMAL, displayName/age/allergies set · GET ซ้ำ = persist ใน users · w90 → 31.1 OBESE · w45 → 15.6
+    UNDERWEIGHT · h10 invalid → 400 · Thai fields UTF-8 ถูก (disclaimer ตรง expected) · Swagger Profile tag
+    inherit global lock
   - **open question (ยังไม่ตัดสิน — เก็บใน 5.1 spec)**: เอา BMI ไปปรับ recommendation (5.1) ไหม?
     - **A. display-only** — โชว์เฉย ไม่แตะ scoring. ข้อดี: simple/safe, ไม่เข้าเขตคำแนะนำแพทย์, engine
       deterministic, `diet_goal` มี intent ชัดกว่าอยู่แล้ว. ข้อเสีย: เสีย personalization "BMI สูง→เมนูแคลต่ำ"
