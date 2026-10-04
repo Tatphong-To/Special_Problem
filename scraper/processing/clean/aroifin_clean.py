@@ -14,10 +14,11 @@ from typing import Any
 
 import pandas as pd
 
-from scraper.config import AROIFIN_CLEAN_DIR, AROIFIN_RAW_FILE
+from scraper.config import AROIFIN_CLEAN_DIR, AROIFIN_OVERRIDES_FILE, AROIFIN_RAW_FILE
 
 
 TABLE_NAMES = ("recipes", "ingredients", "recipe_ingredients", "recipe_steps")
+OVERRIDABLE_FIELDS = {"description"}
 
 
 def text(value: Any) -> str:
@@ -133,6 +134,30 @@ def build_tables(raw: pd.DataFrame) -> dict[str, pd.DataFrame]:
     }
 
 
+def load_overrides(path: Path = AROIFIN_OVERRIDES_FILE) -> dict[str, dict[str, str]]:
+    """source_url -> {field: value} สำหรับค่าที่เว็บต้นทางผิดเอง (ไฟล์ไม่มี = ไม่มี override)"""
+    if not path.exists():
+        return {}
+    data = pd.read_csv(path, encoding="utf-8-sig", dtype=str).fillna("")
+    out: dict[str, dict[str, str]] = {}
+    for row in data.to_dict(orient="records"):
+        field = text(row.get("field"))
+        if field not in OVERRIDABLE_FIELDS:
+            raise ValueError(f"override field not allowed: {field!r} (allowed: {sorted(OVERRIDABLE_FIELDS)})")
+        out.setdefault(text(row.get("source_url")), {})[field] = text(row.get("value"))
+    return out
+
+
+def apply_overrides(recipes: pd.DataFrame, overrides: dict[str, dict[str, str]]) -> int:
+    applied = 0
+    for url, fields in overrides.items():
+        mask = recipes["source_url"] == url
+        for field, value in fields.items():
+            applied += int(mask.sum())
+            recipes.loc[mask, field] = value
+    return applied
+
+
 def save_csv_tables(tables: dict[str, pd.DataFrame], output_dir: Path = AROIFIN_CLEAN_DIR) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     for name, data in tables.items():
@@ -141,7 +166,9 @@ def save_csv_tables(tables: dict[str, pd.DataFrame], output_dir: Path = AROIFIN_
 
 def main() -> None:
     tables = build_tables(pd.read_excel(AROIFIN_RAW_FILE))
+    applied = apply_overrides(tables["recipes"], load_overrides())
     save_csv_tables(tables)
+    print(f"Overrides applied: {applied} ({AROIFIN_OVERRIDES_FILE.name})")
     print(f"Clean tables saved to {AROIFIN_CLEAN_DIR}")
     for name in TABLE_NAMES:
         print(f"  {name}: {len(tables[name])} rows")

@@ -26,6 +26,13 @@ from scraper.config import (
 from scraper.scrapers.base_scraper import BaseScraper
 
 
+HEADINGS = ["h2", "h3", "h4"]
+INGREDIENT_KEYWORDS = ("วัตถุดิบ", "ส่วนผสม")
+STEP_KEYWORDS = ("วิธีทำ", "วิธีการทำ", "วิธีชง", "ขั้นตอน")
+STEP_ITEM = re.compile(r"^\d{1,2}\s+\S")
+STEP_MIN_AVG_LEN = 25
+
+
 class AroifinAccessError(RuntimeError):
     """The source declined a request and collection must stop."""
 
@@ -152,29 +159,65 @@ class AroifinScraper(BaseScraper):
                 return str(element["content"]).strip()
         return ""
 
-    def section_list(self, soup: BeautifulSoup, keywords: Iterable[str]) -> list[str]:
-        heading = next((
-            node for node in soup.find_all(["h2", "h3", "h4"])
-            if any(keyword in self.clean_text(node.get_text(" ", strip=True))
-                   for keyword in keywords)
-        ), None)
+    def section_groups(self, soup: BeautifulSoup, keywords: Iterable[str]) -> list[list[str]]:
+        """Lists of every consecutive section whose heading matches a keyword.
 
+        Recipes split ingredients/steps into groups, each under its own heading
+        ("วัตถุดิบแป้งพิซซ่า" -> "วัตถุดิบซอส" -> ...). Collect them all, stopping
+        at the first heading that does not match (e.g. "วิธีทำ..." or "TIPS").
+        """
+        keywords = tuple(keywords)
+
+        def matches(node: Tag) -> bool:
+            # "วิธีทํา" (นิคหิต+สระอา) ที่บางหน้าพิมพ์ = "วิธีทำ"
+            text = self.clean_text(node.get_text(" ", strip=True)).replace("ํา", "ำ")
+            return any(keyword in text for keyword in keywords)
+
+        heading = next((node for node in soup.find_all(HEADINGS) if matches(node)), None)
         if not isinstance(heading, Tag):
             return []
 
-        items: list[str] = []
-        for node in heading.find_all_next(["h2", "h3", "h4", "ul", "ol"]):
-            if node is not heading and node.name in {"h2", "h3", "h4"}:
-                break
-            if node.name in {"ul", "ol"}:
-                for item in node.find_all("li", recursive=False):
-                    text = self.clean_text(item.get_text(" ", strip=True))
-                    if text:
-                        items.append(text)
-                if items:
+        groups: list[list[str]] = []
+        for node in heading.find_all_next([*HEADINGS, "ul", "ol"]):
+            if node.name in HEADINGS:
+                if node is not heading and not matches(node):
                     break
+                continue
+            if node.find_parent(["ul", "ol"]) is not None:
+                continue  # nested list — already read through its parent <li>
+            items = [text for item in node.find_all("li", recursive=False)
+                     if (text := self.clean_text(item.get_text(" ", strip=True)))]
+            if items:
+                groups.append(items)
 
-        return items
+        return groups
+
+    def section_list(self, soup: BeautifulSoup, keywords: Iterable[str]) -> list[str]:
+        return [item for group in self.section_groups(soup, keywords) for item in group]
+
+    @staticmethod
+    def looks_like_steps(items: list[str]) -> bool:
+        """Numbered sentences ("1 นำปลาดุกมาคลุก...") — some pages put the method under a
+        heading that says "วัตถุดิบ..." by mistake."""
+        return (bool(items) and all(STEP_ITEM.match(item) for item in items)
+                and sum(map(len, items)) / len(items) >= STEP_MIN_AVG_LEN)
+
+    def recipe_sections(self, content: BeautifulSoup | Tag) -> tuple[list[str], list[str]]:
+        """(ingredients, instructions); method lists filed under an ingredient heading move to instructions."""
+        ingredients: list[str] = []
+        misfiled: list[str] = []
+        for group in self.section_groups(content, INGREDIENT_KEYWORDS):
+            (misfiled if self.looks_like_steps(group) else ingredients).extend(group)
+        return ingredients, misfiled + self.section_list(content, STEP_KEYWORDS)
+
+    @staticmethod
+    def content_root(soup: BeautifulSoup) -> BeautifulSoup | Tag:
+        """<article>/<main> that actually holds the recipe headings — some pages carry
+        an unrelated empty <article> (embedded widget) before the real content."""
+        for candidate in (soup.select_one("article"), soup.select_one("main")):
+            if candidate is not None and candidate.find(HEADINGS):
+                return candidate
+        return soup
 
     @staticmethod
     def ingredient_item(text: str) -> dict[str, str]:
@@ -203,13 +246,12 @@ class AroifinScraper(BaseScraper):
 
     def scrape_recipe_detail(self, recipe: dict[str, str]) -> dict[str, object]:
         soup = self.fetch_soup(recipe["source_url"])
-        content = soup.select_one("article") or soup.select_one("main") or soup
+        content = self.content_root(soup)
         title_element = content.select_one("h1") or soup.select_one("h1")
         title = self.clean_text(
             title_element.get_text(" ", strip=True) if title_element else ""
         )
-        ingredients = self.section_list(content, ("วัตถุดิบ", "ส่วนผสม"))
-        instructions = self.section_list(content, ("วิธีทำ", "ขั้นตอน"))
+        ingredients, instructions = self.recipe_sections(content)
         tags = []
 
         for anchor in content.select('a[href*="recipe_tags"], a[href*="recipe-category"]'):
@@ -307,6 +349,45 @@ class AroifinScraper(BaseScraper):
             self.random_delay()
 
         self.save(results)
+
+    def rescrape(self, urls: Iterable[str]) -> None:
+        """Scrape the given recipe URLs again and replace their rows in the raw file
+        (same menu_id = md5(url), same position). Back up AROIFIN_RAW_FILE first."""
+        results = self.load_existing_results()
+        index = {str(record.get("source_url")): i for i, record in enumerate(results)}
+        urls = list(dict.fromkeys(u.strip() for u in urls if u.strip()))
+        unknown = [u for u in urls if u not in index]
+        if unknown:
+            print(f"Not in raw file, skipped: {unknown}")
+        targets = [u for u in urls if u in index]
+
+        replaced, failed = 0, []
+        for n, url in enumerate(targets, start=1):
+            old = results[index[url]]
+            print(f"[{n}/{len(targets)}] {old.get('menu_name')}")
+            try:
+                new = self.scrape_recipe_detail({
+                    "menu_id": self.recipe_id(url),
+                    "menu_name": str(old.get("menu_name") or ""),
+                    "source_url": url,
+                })
+            except AroifinAccessError as error:
+                print(f"ACCESS STOPPED: {error}")
+                break
+            except requests.RequestException as error:
+                print(f"FAILED: {url} ({error})")
+                failed.append(url)
+                continue
+            print(f"  ingredients {len(old.get('ingredients') or [])} -> {len(new['ingredients'])}, "
+                  f"steps {len(old.get('instructions') or [])} -> {len(new['instructions'])}")
+            results[index[url]] = new
+            replaced += 1
+            if n < len(targets):
+                self.random_delay()
+
+        print(f"Re-scraped {replaced}/{len(targets)} (failed {len(failed)})")
+        if replaced:
+            self.save(results)
 
     @staticmethod
     def save(results: list[dict[str, object]]) -> bool:

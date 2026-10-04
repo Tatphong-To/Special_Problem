@@ -5,6 +5,7 @@ Run from the project root:
     python -m scraper.main --scrape aroifin lotus bigc   # run specific scrapers
     python -m scraper.main --scrape all                  # every source EXCEPT the parked ones
     python -m scraper.main --scrape calforlife --yes     # a parked source, named explicitly
+    python -m scraper.main --rescrape-aroifin urls.txt   # scrape listed recipe URLs again (replace in raw)
     python -m scraper.main --clean                       # run every clean step
     python -m scraper.main --clean lotus bigc            # clean specific sources
     python -m scraper.main --export                      # rebuild database/excel/food_database.xlsx
@@ -105,6 +106,13 @@ def run_scrape(requested: list[str], assume_yes: bool) -> None:
         SCRAPERS[source]().run()
 
 
+def run_rescrape_aroifin(url_file: str) -> None:
+    with open(url_file, encoding="utf-8") as f:
+        urls = [line.split("#", 1)[0].strip() for line in f]
+    _banner(f"RE-SCRAPE: aroifin ({sum(bool(u) for u in urls)} urls)")
+    AroifinScraper().rescrape(urls)
+
+
 def run_clean(requested: list[str]) -> None:
     targets = requested or list(CLEANERS)
     unknown = [s for s in targets if s not in CLEANERS]
@@ -165,6 +173,11 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--rescrape-aroifin",
+        metavar="URL_FILE",
+        help="ดึงสูตร aroifin ใหม่เฉพาะ URL ในไฟล์ (บรรทัดละ 1) แล้วแทนแถวเดิมใน aroifin_raw.xlsx — backup ก่อน",
+    )
+    parser.add_argument(
         "--clean",
         nargs="*",
         metavar="SOURCE",
@@ -210,6 +223,10 @@ def main(argv: list[str] | None = None) -> None:
 
     if args.scrape:
         run_scrape(args.scrape, args.yes)
+        did_something = True
+
+    if args.rescrape_aroifin:
+        run_rescrape_aroifin(args.rescrape_aroifin)
         did_something = True
 
     if args.all:

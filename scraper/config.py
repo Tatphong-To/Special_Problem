@@ -55,6 +55,8 @@ AROIFIN_MAX_PAGES_PER_COLLECTION = 1_000
 AROIFIN_CHECKPOINT_EVERY = 20
 AROIFIN_RAW_FILE = RECIPE_RAW_DIR / "aroifin_raw.xlsx"
 AROIFIN_CLEAN_DIR = DATA_DIR / "clean" / "recipe" / "aroifin"
+# แก้ค่าที่เว็บต้นทางผิดเอง (ดึงใหม่ก็ยังผิด) — aroifin_clean ใช้ตอนสร้าง recipes.csv, raw ไม่ถูกแก้
+AROIFIN_OVERRIDES_FILE = DATA_DIR / "overrides" / "aroifin_recipe_overrides.csv"
 # รวมทุกแหล่ง (recipe + product + nutrition) ไว้ไฟล์เดียว — build_database.py เป็นคนเขียน
 DATABASE_FILE = DATABASE_EXCEL_DIR / "food_database.xlsx"
 
