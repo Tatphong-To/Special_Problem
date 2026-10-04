@@ -27,30 +27,40 @@
 อัปเดตล่าสุดให้ตรงกับของจริงในโปรเจกต์ (ณ ตอนที่เขียน) — ถ้า agent สำรวจแล้วพบว่าเบี่ยงเบนไปอีก ให้ทำตามข้อ 4 ด้านบน
 
 ```
-Special_Problem-add-agent-planning/   # working dir (branch: Tatphong-Update)
+Special_Problem/      # working dir (branch: Natcha-Update)
   docker-compose.yml   # postgres + pgadmin — อยู่ที่ root (orchestrate ทุก service)
+  docker-compose.override.yml   # local เท่านั้น (.git/info/exclude) — postgres เป็น 5434 (5432 = PostgreSQL 18 native, 5433 = IT Project) ดูหัวข้อ "พอร์ตของโปรเจกต์"
   README.md            # ยังว่าง (PLAN 8.3)
   .gitignore
   CLAUDE.md            # ไฟล์สั้นๆ ชี้มาอ่าน docs/AGENTS.md (@docs/AGENTS.md) — อยู่ที่ root
   database/
     excel/food_database.xlsx   # ปลายทาง export ของ build_database.py (multi-sheet: recipes/products/nutrition)
+    backup/            # local เท่านั้น (.git/info/exclude) — pg_dump/CSV สำรองก่อนแก้ข้อมูลใน DB
   scraper/             # Python — เก็บ/ประมวลผลข้อมูลดิบ
     scrapers/
       base_scraper.py
-      ingredient/{bigc.py, lotus.py}   # makro.py = stub ว่าง (รอลบ Phase 0.5)
-      nutrition/{calforlife.py}        # ไฟล์ว่างใน branch นี้ — โค้ดจริง 1249 บรรทัดอยู่ origin/main (PLAN 1.8)
-      recipe/{aroifin.py}              # wongnai.py = dead code, import พัง (รอลบ Phase 0.5)
-    processing/         # แยกตามขั้นตอน (clean → profile → export → match)
+      ingredient/{bigc.py, lotus.py}
+      nutrition/{calforlife.py}
+      recipe/{aroifin.py}              # + rescrape(urls) ดึงใหม่เฉพาะ URL ที่ระบุ
+    processing/         # แยกตามขั้นตอน (clean → profile → export → match → load)
       clean/{aroifin_clean.py, lotus_clean.py, bigc_clean.py, calforlife_clean.py, product_common.py}
-      profiling/{profile_clean.py}   # data-quality gate: clean CSV vs schema (READY/NOT READY)
+      profiling/{profile_clean.py,         # data-quality gate: clean CSV vs schema (READY/NOT READY)
+                 recipe_consistency.py,    # ตรวจเมนูใน DB: ชื่อ ↔ คำอธิบาย/รูป/วัตถุดิบ/วิธีทำ → data/audit/
+                 aroifin_source_check.py,  # เทียบจำนวนวัตถุดิบ/วิธีทำบนเว็บกับ raw (ยิงเว็บ, อ่านอย่างเดียว)
+                 food_group_preview.py}    # ทดลองคำนวณหมู่อาหารของทุกเมนู (อ่าน DB อย่างเดียว) → data/audit/
       export/{build_database.py, _workbook.py}   # รวมทุก clean CSV → food_database.xlsx (โมดูลเดียว)
-      match/{build_ingredient_master.py, match_products.py, build_resolution.py}   # Phase 2: master + product match + resolution (offline)
-      load/{db_loader.py, quantity.py}   # Phase 3: โหลด clean+match CSV → Postgres (dry-run default)
+      match/{build_ingredient_master.py, match_products.py, build_resolution.py,   # Phase 2: master + product match + resolution (offline)
+             build_food_groups.py}   # จัดอาหาร 5 หมู่ให้ ingredient_master (กฎคำสำคัญ + LLM Ollama, cache) → ingredient_food_group.csv
+      load/{db_loader.py,       # Phase 3: โหลดครั้งแรก (INSERT, dry-run default); --update-categories, --food-groups
+            recipe_refresh.py,  # refresh เมนูที่มีอยู่แล้ว — UPDATE คง menu_id, แทนที่ step/ingredient (dry-run default)
+            quantity.py}
+    tests/             # unittest (stdlib) — python -m unittest discover -s scraper/tests -t .
     data/
       raw/
         ingredient/{bigc_raw.xlsx, lotus_raw.xlsx}
         nutrition/{calforlife_raw.xlsx, calforlife_checkpoint.json}
         recipe/{aroifin_raw.xlsx}
+        recipe/backup/  # สำเนา raw ก่อนเขียนทับ (เช่น aroifin_raw_2026-10-03.xlsx)
       clean/
         recipe/aroifin/{recipes.csv, recipe_ingredients.csv, recipe_steps.csv, ingredients.csv}
         ingredient/{lotus, bigc}/products.csv
@@ -58,31 +68,56 @@ Special_Problem-add-agent-planning/   # working dir (branch: Tatphong-Update)
       match/{ingredient_master.csv, ingredient_alias.csv,        # Phase 2.1
              ingredient_product_map.csv, ingredient_product_candidates.csv,
              ingredient_product_gated.csv,                        # Phase 2.2
-             ingredient_resolution.csv, ingredient_product_review.csv}   # Phase 2.4
+             ingredient_resolution.csv, ingredient_product_review.csv,   # Phase 2.4
+             ingredient_food_group.csv, food_group_llm_cache.json}      # หมู่อาหารของวัตถุดิบ (ตรวจก่อนโหลด)
+      audit/           # ผลตรวจคุณภาพข้อมูล: recipe_data_audit*.csv, aroifin_source_check.csv, รายการ URL ที่ดึงใหม่
+      overrides/aroifin_recipe_overrides.csv   # แก้ค่าที่เว็บต้นทางผิดเอง (field ที่อนุญาต: description) — aroifin_clean ใช้
     config.py
     main.py
     requirements.txt   # deps ของ scraper (ย้ายมาจาก root — P2, 2026-09-02)
     __init__.py
-    # ไม่มี scraper/docker-compose.yml, scraper/.venv (ยังไม่ได้สร้าง — PLAN 1.1)
-  backend/             # Java Spring Boot 3.5.5 (Maven, Java 17) + PostgreSQL (Flyway migrations)
+    .venv/             # venv ของ scraper (ไม่ commit)
+  backend/             # Java Spring Boot 3.5.5 (Maven, java.version 17, รันด้วย JDK 21) + PostgreSQL (Flyway)
     pom.xml, mvnw, mvnw.cmd
+    .env (ไม่ commit), .env.example
     src/main/java/com/food/backend/
       BackendApplication.java
-      domain/user/User.java            # มีแค่ domain นี้ (ยังไม่ตรง schema, ไม่มี getter/setter)
-      repository/UserRepository.java
-      api/                             # ว่าง (ไฟล์ 0-byte 'controller' ลบแล้ว Phase 0.4)
-      # planned ยังไม่มีจริง: batch/ config/ context/ dto/ exception/ llm/ service/
+      api/{account, airecommend, analysis, auth, browse, common, dashboard, history, like, preference, profile, random}/   # controller + dto (account = /api/users/me, history = /api/users/me/history/*, dashboard = /api/users/me/dashboard, analysis = /api/analyses/*)
+      config/          # *Properties (JWT, password reset, account, cloudinary, random spin/pick, recipe display/quality, analysis, llm), Security, OpenAPI
+      domain/{activity, analysis, auth, ingredient, nutrition, preference, product, recipe, user}/
+      exception/       # GlobalExceptionHandler + exception ต่อกรณี
+      repository/
+      security/        # JWT filter/service, AuthPrincipal
+      service/{account, airecommend, analysis, auth, browse, dashboard, history, like, mail, preference, profile, random, recipe}/   # account = โปรไฟล์/อีเมล/รหัสผ่าน/รูป (Cloudinary)
+        # analysis/ = กฎคำนวณ (AnalysisRules), งาน async (AnalysisRunner), เมนูแนะนำ, คำแนะนำ (AdviceService + AdviceChecker ตรวจเนื้อหาหมู่อาหาร) + llm/ (LlmClient, Ollama)
+        # airecommend/ = แชตแนะนำเมนู AI: ConditionParser (ข้อความ → เงื่อนไข), PoolBuilder (คัดกลุ่ม), RotationPicker (กันซ้ำ/วนรอบ),
+        #                AiAnswerWriter (LLM เลือก + ตรวจ/template), AiChatService (โควตา, lock ต่อผู้ใช้, บันทึกประวัติ)
+        # history/DailyAnalyses = ผลวิเคราะห์ล่าสุดของแต่ละวัน — ใช้ร่วมกันระหว่างหน้าประวัติกับ Dashboard (ตัวเลขตรงกัน)
     src/main/resources/
-      db/migration/{V1__init_meal_recommendation_schema.sql,
-                    V2__recipe_ingredient_allow_repeat_per_position.sql,
-                    V3__recipe_step_and_quantity_text.sql}   # apply แล้วถึง v3 (Flyway CLI ผ่าน docker)
-      application.properties, application.yml   # ค่าชนกัน — PLAN 4.1 จะยุบเหลือ yml + .env
+      application.yml
+      ai-recommend-rules.yml   # กฎแชตแนะนำเมนู AI (คำสำคัญ จำนวน คำปฏิเสธ มื้อ คำพ้อง unsupported โควตา chip, ระดับความตรง + คำยกเว้น, ประเภทเมนูที่ตัดออก) — แก้ได้ไม่ต้องแก้โค้ด
+      analysis-rules.yml   # กฎวิเคราะห์พฤติกรรมการกิน (BMI, คะแนน 4 ด้าน, ระดับ, มื้อ, แบบสอบถาม, template คำแนะนำ, advice-check, dashboard) — แก้ได้ไม่ต้องแก้โค้ด
+      recipe-quality/suspect-recipes.txt   # menu_id ที่ซ่อนจากการสุ่ม/แบนเนอร์ (app.recipe-quality.*)
+      db/migration/    # V1–V15 apply แล้ว (Flyway ตอน backend start; devtools apply ทันทีที่ save) — ล่าสุด:
+        # V4 users_username · V5 normalize_usernames · V6 refresh_token_remember_me · V7 password_reset_otp
+        # V8 users_email_unique_lower · V9 random_spin_and_food_preferences · V10 spin_history_guest_and_like_context
+        # V11 users_avatar · V12 otp_purpose_and_email_change_ticket · V13 ingredient_food_group · V14 eating_analysis · V15 ai_recommend
   frontend/            # Angular 19 (standalone components)
     src/app/pages/
-      homes/{analysis, history, home, login, random, reccommend, register}/
+      homes/{analysis, history, home, login, reccommend, register}/
+        # analysis/ = /analysis หน้าแรกวิเคราะห์ (ทุกคนเข้าได้)
+        # history/ = /history (ทุกคนเข้าได้) + liked-card + liked/ (/history/liked ต้อง login)
       kinrai/
-      preference/{step1-taste, step2-foodtype, step3-budget}/
-    src/app/{auth.service.ts, preference.service.ts, app.component.ts, app.routes.ts, app.config.ts}
+      recommend/random-mode/    # โหมดสุ่มเมนู (/recommend/random)
+      recommend/ai-chat/        # แนะนำเมนูด้วย AI แบบแชต (/recommend/ai; /recommend และ /ask-ai redirect มาที่นี่)
+      menu/menu-detail/         # หน้ารายละเอียดเมนู (/menu/:id)
+      analysis/{review/ (+ analysis-dialog), processing/, result/, analysis-shared.css}   # /analysis/review|processing/:id|result/:id — ต้อง login
+      profile/{profile-layout, account/, profile-dashboard}   # /profile (บัญชีของฉัน), /profile/dashboard (?range=7d) — ต้อง login; /profile/history → redirect /history
+    src/app/shared/{auth-layout, navbar, food-preference-dialog, user-avatar, confirm-dialog, otp-input, art-image, auth-form.css}
+    src/app/{auth.service.ts, auth.interceptor.ts, auth.validators.ts, auth-return.service.ts,
+             food-preference.service.ts, random-spin.service.ts, recipe.service.ts,
+             account.service.ts, profile.validators.ts, auth.guard.ts, logout.service.ts, history.service.ts, analysis.service.ts, dashboard.service.ts, ai-recommend.service.ts,
+             app.component.ts, app.routes.ts, app.config.ts}
     public/images/{banner, food-types, main}/
   docs/
     AGENTS.md         # ไฟล์นี้ (source of truth)
@@ -104,20 +139,18 @@ Special_Problem-add-agent-planning/   # working dir (branch: Tatphong-Update)
   - **CalforLife** (calforlife.com/th/calories/food) → โภชนาการ (nutrition) — ~337 หน้า
   - (ก่อนหน้านี้เคยพิจารณา Wongnai Cooking เป็นแหล่ง recipe และเจอ backend API
     `wongnai.com/_api/v1.6/cooking/recipes` — ปัจจุบันแหล่งหลักคือ Aroifin แทน)
-- **Output**: ตอนนี้ scraper export เป็น **.xlsx** ก่อน ยังไม่โหลดเข้า database
-  (การโหลดเข้า DB เลื่อนไปทำท้ายสุดของโปรเจกต์)
-- **Backend**: มี schema PostgreSQL ผ่าน Flyway migration (`V1`) แล้ว — **12 ตาราง**:
-  `users, refresh_tokens, user_preference, recipe, ingredient_master, recipe_ingredient,
-  food_item, food_nutrition_serving, ingredient_food_mapping, product, user_activity_log,
-  user_meal_log`
-  domain layer มีจริงแค่ `domain/user` (`User.java` — ยังไม่ตรง schema, ไม่มี getter/setter) +
-  `repository/UserRepository.java`; package `api/` ว่าง (มีไฟล์ `controller` ขนาด 0 byte ผิดปกติ);
-  package `batch, config, context, dto, exception, llm, service` **ยังไม่ได้สร้าง** (planned ใน PLAN Phase 4–6)
-  ยังไม่มี controller/service/DTO/security config/LLM code; ไม่มี library JWT ใน `pom.xml`
-- **Frontend**: เริ่มแล้ว (Angular) — มีหน้า/feature: `home, login, register, history, analysis, random,
-  reccommend` (หมายเหตุ: สะกดขาด c — "reccommend" ควรเป็น "recommend", แก้ตอนไหนก็ได้ที่สะดวก),
-  `kinrai` (feature ถามว่ากินอะไรดี), และ flow ตั้งค่าความชอบ `preference/{step1-taste, step2-foodtype, step3-budget}`
-  มี `auth.service.ts` และ `preference.service.ts` แล้ว
+- **Output / DB**: ข้อมูล clean+match โหลดเข้า Postgres แล้ว (Phase 3, `db_loader`); แก้รายเมนูภายหลังด้วย
+  `recipe_refresh` (คง `menu_id` เพราะ likes/history ผูก ON DELETE CASCADE)
+- **Backend**: Flyway **V1–V15** — 25 ตาราง (+ email_change_ticket, ingredient_food_group, eating_analysis, eating_analysis_meal, eating_analysis_recommendation, ai_recommend_history, ai_chat_usage): `users, refresh_tokens, password_reset_otp, password_reset_token,
+  user_preference, recipe, recipe_step, ingredient_master, recipe_ingredient, food_item, food_nutrition_serving,
+  ingredient_food_mapping, product, user_activity_log, user_meal_log, user_recipe_likes, random_spin_usage,
+  random_spin_history`. มี JWT auth (+ refresh/remember me, forgot password OTP), Browse/Search API, Profile API,
+  food preferences, โหมดสุ่ม (โควตา/สุ่ม/latest/banner), likes, บัญชีของฉัน (/api/users/me + รูปผ่าน Cloudinary), วิเคราะห์พฤติกรรมการกิน (/api/analyses/* — คะแนนด้วยโค้ด, คำแนะนำจาก LLM
+  qwen3.5:9b ผ่าน Ollama ในเครื่อง + template สำรอง), แชตแนะนำเมนู AI (/api/recommend/ai/* — rule-based คัด + LLM เลือก/เขียน), ประวัติ (/api/users/me/history/* อ่านจาก eating_analysis), Swagger UI
+  (ดูรายละเอียดใน PROGRESS.md)
+- **Frontend**: Angular — หน้า `home, login, register, history, analysis, reccommend` (สะกดขาด c ยังไม่ได้แก้),
+  `kinrai`, `recommend/random-mode` (โหมดสุ่ม), `menu/menu-detail` (รายละเอียดเมนู); shared `auth-layout, navbar,
+  food-preference-dialog`; flow onboarding `preference/step1-3` เดิมถูกลบแล้ว (แทนด้วย pop-up ความชอบ)
 
 ## 4. กติกาการทำงาน (สำคัญ — agent ต้องทำตามทุกครั้ง)
 
@@ -131,18 +164,22 @@ Special_Problem-add-agent-planning/   # working dir (branch: Tatphong-Update)
 3. **ห้ามแก้ไฟล์ migration ที่ apply ไปแล้วใน `backend/src/main/resources/db/migration/`** โดยไม่แจ้งเจ้าของโปรเจกต์ก่อน
    ถ้าต้องเปลี่ยน schema ให้สร้าง migration ใหม่ (เช่น `V2__...sql`) แทนการแก้ของเดิม
 4. **Python ทั้งหมดต้องรันผ่าน venv** ของโปรเจกต์ ห้ามติดตั้ง package แบบ global
-5. **Scraper output ปัจจุบันคือ .xlsx เท่านั้น** — ห้ามเขียนโค้ด insert เข้า DB จริงในตอนนี้
-   เว้นแต่จะได้รับคำสั่งชัดเจนว่าถึงเวลาทำ DB loading แล้ว
+5. **Scraper ส่งออกข้อมูลเป็นไฟล์ (.xlsx/.csv) เท่านั้น** — ห้ามเขียน DB ตรงจากโค้ด scraper
+   - การเขียนเข้า DB ทำผ่าน `processing/load/db_loader.py` (โหลดครั้งแรก) หรือ `processing/load/recipe_refresh.py`
+     (อัปเดตเมนูเดิม) เท่านั้น
+   - ก่อนเขียน DB ทุกครั้ง: ต้องสำรองข้อมูล, ทดลองรันแบบย้อนกลับ (dry-run), ห้ามเปลี่ยน `recipe.menu_id` (id ของเมนู)
+     และต้องได้รับอนุมัติจากเจ้าของโปรเจกต์ก่อน `--commit`
 6. **ห้ามลบ/เขียนทับข้อมูลใน `data/raw/`** โดยไม่ backup — ข้อมูลดิบมีค่า ใช้เวลา scrape นาน
 7. **ก่อนเริ่ม task ใหญ่หรือ refactor ใหญ่**: สรุปแผนสั้นๆ ให้เจ้าของโปรเจกต์ confirm ก่อนลงมือจริง
 8. **เขียนโค้ดแบบ modular** ตามโครงสร้างที่มีอยู่แล้ว (scrapers/, processing/) อย่าสร้างไฟล์ลอยนอกโครงสร้าง
 
 ## 5. คำสั่งที่ใช้บ่อย (เติมรายละเอียดจริงเมื่อ agent สำรวจโปรเจกต์แล้ว)
 
-> ⚠️ **Backend / Maven ต้องรันด้วย JDK 21 เท่านั้น** — เครื่องนี้ตั้ง `JAVA_HOME` เป็น JDK 26 เป็น default
-> ซึ่ง **Lombok (annotation processor) ยังไม่รองรับ** (พึ่ง `com.sun.tools.javac` internals ที่เปลี่ยนใน JDK 24+)
-> ทุกคำสั่ง `./mvnw ...` ให้ prefix: `JAVA_HOME="C:/Program Files/Java/jdk-21" ./mvnw ...`
-> (มี jdk-21 ติดตั้งที่ `C:\Program Files\Java\jdk-21`). `pom.xml` มี `maven-enforcer-plugin`
+> ⚠️ **Backend / Maven ต้องรันด้วย JDK 21 เท่านั้น** — **Lombok (annotation processor) ยังไม่รองรับ JDK 24+**
+> (พึ่ง `com.sun.tools.javac` internals) และเครื่องนี้มี JDK 26 ติดตั้งอยู่ด้วย (`C:\Program Files\Java\jdk-26.0.2`).
+> JDK 21 อยู่ที่ `C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot` และ `JAVA_HOME` ของเครื่องชี้ที่นี่แล้ว
+> (ตรวจ 2026-10-03) → รัน `./mvnw ...` ได้เลย; ถ้า `JAVA_HOME` ไม่ใช่ 21 ให้ prefix
+> `JAVA_HOME="C:/Program Files/Eclipse Adoptium/jdk-21.0.12.101-hotspot" ./mvnw ...`. `pom.xml` มี `maven-enforcer-plugin`
 > `requireJavaVersion [17,24)` กันไว้ — ถ้า build ด้วย JDK ผิดจะ fail ทันทีพร้อมข้อความบอก
 
 ```bash
@@ -154,12 +191,27 @@ python -m scraper.main --clean --export
 python -m scraper.main --match
 python -m scraper.processing.load.db_loader          # dry-run
 python -m scraper.processing.load.db_loader --commit
+# ดึงใหม่เฉพาะบาง URL → clean → match → refresh เมนูเดิมใน DB (dry-run ก่อน, --commit เมื่ออนุมัติ)
+python -m scraper.main --rescrape-aroifin scraper/data/audit/<urls>.txt
+python -m scraper.main --clean aroifin && python -m scraper.main --match
+python -m scraper.processing.load.recipe_refresh --urls <urls>.txt --old-master <ingredient_master.csv ก่อน match>
+# ตรวจคุณภาพข้อมูล / เทสต์ scraper
+python -m scraper.processing.profiling.recipe_consistency
+python -m scraper.processing.profiling.aroifin_source_check   # ยิงเว็บจริง ~1.5 ชม. (resume ได้)
+python -m unittest discover -s scraper/tests -t .
 
-# backend (Maven) — ต้องใส่ JAVA_HOME=JDK 21
-cd backend && JAVA_HOME="C:/Program Files/Java/jdk-21" ./mvnw -B -ntp compile
-cd backend && JAVA_HOME="C:/Program Files/Java/jdk-21" ./mvnw -B -ntp spring-boot:run
+# backend (Maven) — ต้องเป็น JDK 21 (ดูหมายเหตุด้านบน)
+cd backend && ./mvnw -B -ntp compile
+cd backend && ./mvnw -B -ntp test
+#   เทสต์ที่สร้างผู้ใช้ใน DB จริงต้องลบเองใน @AfterEach ด้วย support/TestUsers.delete(...) + sweep(prefix) (ลบตัวนับโควตา/OTP ที่ไม่มี FK ด้วย)
+#   ชุดเทสต์ API/Playwright (scratchpad ของ agent) เรียก test_cleanup.track(R) — ลบบัญชี/ข้อมูลของรอบนั้นตอนจบแม้ล้มกลางทาง
+#   api_test3.py ต้องรัน backend เทสต์ด้วย --app.password-reset.ip-max-requests=100 (ชุดยิง forgot-password เกิน 10 ครั้ง/10 นาที)
+cd backend && ./mvnw -B -ntp spring-boot:run
 
 # postgres (docker) — DB mealrec / user mealrec_user / pass mealrec_pass @ localhost:5432
+#   เครื่องนี้: docker-compose.override.yml map เป็น localhost:5434 — loader ใช้ $MEALREC_DSN (ตั้งให้ตรง backend/.env)
+#   ⚠️ รัน docker compose จาก D:\Special_Problem เท่านั้น (project = special_problem → volume special_problem_mealrec_pgdata)
+#      ห้าม docker compose down -v
 docker compose up -d postgres
 docker exec -it mealrec-postgres psql -U mealrec_user -d mealrec
 # Flyway CLI (apply migration โดยไม่ผ่าน backend):
@@ -167,6 +219,24 @@ docker exec -it mealrec-postgres psql -U mealrec_user -d mealrec
 #     -v "<abs>/backend/src/main/resources/db/migration:/flyway/sql:ro" flyway/flyway:10 \
 #     -url=jdbc:postgresql://mealrec-postgres:5432/mealrec -user=mealrec_user -password=mealrec_pass migrate
 ```
+
+## 5.1 พอร์ตของโปรเจกต์
+
+| บริการ | พอร์ต (host) | ใช้ทำอะไร |
+|---|---|---|
+| PostgreSQL (`mealrec-postgres`) | **5434** → 5432 ใน container | DB หลัก (`DB_URL` ใน backend/.env, `$MEALREC_DSN` ของ scraper); map ผ่าน docker-compose.override.yml (local) |
+| pgAdmin (`mealrec-pgadmin`) | 5050 | ดูตารางผ่านเว็บ (ภายใน docker ต่อ host `postgres:5432`) |
+| Backend (Spring Boot) | 8080 | backend ที่เจ้าของรันเอง |
+| Backend สำหรับเทสต์ (agent) | 8082 | `spring-boot:run --server.port=8082` ระหว่างรันเทสต์ API/Playwright แล้วปิด |
+| Frontend (`ng serve`) | 4200 | dev server ของเจ้าของ (proxy /api → 8080) |
+| Frontend สำหรับเทสต์ (agent) | 4300 | `ng serve --port 4300` + proxy /api → 8082 |
+| Ollama (LLM) | 11434 | qwen3.5:9b เขียนคำแนะนำ (`OLLAMA_BASE_URL`) |
+| Ollama จำลองสำหรับเทสต์ (agent) | 11501 | `mock_ollama.py` ใน scratchpad — backend เทสต์ 8082 ชี้ด้วย `OLLAMA_BASE_URL` |
+| Mailpit (`kinrai-mailpit-test`) | 1025 (SMTP), 8025 (เว็บ/API) | SMTP ทดสอบตอนรันเทสต์ — backend เทสต์ชี้ด้วย env `MAIL_HOST=localhost MAIL_PORT=1025` |
+
+> ⚠️ เครื่องนี้มีโปรเจกต์อื่นเปิดพร้อมกันบ่อย: **IT Project** (`itproject_db` ใช้ **5433**, `itproject_pgadmin` ใช้ **8081**)
+> และ PostgreSQL 18 native ใช้ **5432** — ห้ามใช้พอร์ตเหล่านี้ซ้ำ และห้ามแตะ container/volume ของ IT Project
+> (พอร์ตที่ IT Project รันนอก Docker ตรวจจาก `docker ps` ไม่ได้ — ถ้าชนให้ดูจาก `netstat -ano`)
 
 ## 6. สิ่งที่ยังไม่ตัดสินใจ / ต้องคุยกับเจ้าของโปรเจกต์ก่อน
 

@@ -1,4 +1,4 @@
-# PROGRESS.md — Log ความคืบหน้า
+พ# PROGRESS.md — Log ความคืบหน้า
 
 > รูปแบบ (AGENTS.md §4.2):
 > ```
@@ -726,3 +726,573 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   browse `security: []`
 - **note**: ILIKE search ต้องส่ง param URL-encoded (Angular HttpClient ทำเอง); raw Thai bytes ใน URL =
   Tomcat decode เป็น latin1 → ไม่ match — ไม่ใช่ bug ของ endpoint
+
+## 2026-10-02
+- [backend startup / local env] — แก้ backend start ไม่ขึ้น (Flyway `28P01 password authentication failed for user "mealrec_user"`)
+  - **สาเหตุ**: เครื่องนี้มี native Windows **PostgreSQL 18** (service `postgresql-x64-18`, Automatic) listen `0.0.0.0/[::]:5432`
+    ซ้อนกับ docker `mealrec-postgres` ที่ map 5432 → Windows ส่ง connection `localhost:5432` ไปที่ PG18 ซึ่ง **ไม่มี role
+    `mealrec_user`** (ยืนยันจาก log PG18: `Role "mealrec_user" does not exist`). config/password ถูกต้องทั้งหมด
+    (src = target/classes, `.env` ตรงกับ docker-compose, ไม่มี env var/IDE config/DataSource bean override)
+  - **แก้แบบ local-only (ไม่แตะไฟล์ที่ commit)**: สร้าง `docker-compose.override.yml` (`ports: !override "5433:5432"`,
+    exclude ผ่าน `.git/info/exclude`) + `backend/.env` `DB_URL` → `localhost:5433`; recreate container (volume เดิม)
+  - verify: `mvnw clean` + `spring-boot:run` → Flyway validate 3 migrations, up to date, Started BackendApplication
+  - หมายเหตุ: `db_loader.py` default DSN ยังเป็น 5432 → บนเครื่องนี้ต้องตั้ง `MEALREC_DSN=...@localhost:5433/mealrec`;
+    JDK 21 จริงอยู่ที่ `C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot` (= JAVA_HOME default แล้ว) ไม่ใช่ path ใน AGENTS.md §5
+
+### Register (username) — backend + หน้า Register ตาม mockup (2026-10-02)
+
+- **ตัดสินใจ (เจ้าของ)**: mockup ไม่มีช่อง email → V4 เพิ่ม `username` + ทำ `email` nullable (คง column + UNIQUE ไว้
+  สำหรับ forgot-password อนาคต — ตอนนี้ยังไม่มี flow นี้ทั้ง backend/frontend, ลิงก์ `/forgot-password` ยังไม่มี route);
+  login เปลี่ยนเป็น username ด้วย (ไม่งั้นสมัครแล้ว login ไม่ได้)
+- [db/migration/V4__users_username.sql] — `users.username VARCHAR(50) NOT NULL` (backfill จากหน้า @ ของ email, ชนต่อ `_n`),
+  `ux_users_username_lower` unique index บน `lower(username)`, `email DROP NOT NULL`. apply แล้ว (devtools restart)
+- [domain/user/User, repository/UserRepository] — field `username`; `findByUsernameIgnoreCase` / `existsByUsernameIgnoreCase`
+- [api/auth/dto/RegisterRequest] — `{username, password, confirmPassword}` + ข้อความไทย (@NotBlank, @Size 4–50 / ≥8, ห้ามช่องว่าง),
+  `toString` mask password; [api/auth/validation/PasswordsMatch(+Validator)] — class-level ผูก violation กับ field `confirmPassword`
+- [api/auth/dto/LoginRequest] — `username` (`@JsonAlias("email")`); มี "@" ลองหาเป็น email ด้วย (user เก่า)
+- [api/auth/dto/TokenResponse] — + `user {id, username, email, displayName}` (register/login/refresh รูปแบบเดียวกัน, ไม่มี hash)
+- [service/auth/AuthService] — register เช็คซ้ำแบบ ignore-case + `saveAndFlush` จับ `DataIntegrityViolationException` (race) → 409
+- [exception/] — `UsernameAlreadyExistsException` → 409 `USERNAME_ALREADY_EXISTS`; `ErrorResponse` + `fieldErrors` (NON_NULL);
+  handler 400 ส่ง error รายช่อง (NotBlank ชนะข้อความอื่นของช่องเดียวกัน)
+- CORS: ไม่ต้องเพิ่ม — dev ใช้ `frontend/proxy.conf.json` (`/api` → :8080, same-origin); `/api/auth/**` permitAll อยู่แล้ว
+- [frontend/auth.service.ts] — `register()`, `saveSession(res, remember)` (จำฉัน → localStorage, ไม่ติ๊ก → sessionStorage),
+  `getToken/isLoggedIn` อ่านทั้งสองที่, `getUser()`, เก็บ refresh token; ลบ `saveToken` (เดิม)
+- [frontend/login.component.ts] — 1 บรรทัด: `saveSession(res, this.remember)` (เดิมอ่าน `res.token` ซึ่ง backend ไม่มี)
+- [frontend/pages/homes/register/*] — modal ตาม mockup (ซ้ายครีม + รูป `food-types/clean.jpg` + กรอบ Smart Pick, ขวา maroon),
+  validate หลัง submit แรกแล้ว live (ไม่ validate ตอน blur → X/ลิงก์คลิกเดียว), error `@if` ไม่จองที่, loading+disable,
+  สำเร็จ → /home; mobile ≤760px ซ่อนรูป
+- **verify**: curl 201/409(case-insens)/400 รายช่อง/login 200/401 · DB hash `$2a$` len 60 · `ng build` ผ่าน (warning budget CSS)
+  · Playwright 16/16 (error ดันช่องลง, คลิกเดียวออก X/เข้าสู่ระบบ, loading + กดซ้ำส่ง 1 request, 409 ใต้ช่อง,
+  session vs local storage, navbar เป็น Profile, mobile ไม่มี horizontal scroll)
+- note: test users ที่สร้างไว้ในDB: `testuser_*`, `uitest_*` (ลบได้); ยังไม่มี HTTP interceptor แนบ Bearer token
+
+### Auth ครบชุด: Register / Login / Validation / Forgot Password (OTP) / Remember Me (2026-10-02)
+
+- **Migrations ใหม่** (V4 apply ไปแล้วรอบก่อน → แก้ไม่ได้ จึงทำกฎ backfill ใหม่เป็น V5):
+  - `V5__normalize_usernames.sql` — username ที่ไม่ตรง `^[A-Za-z0-9]{4,20}$`: ตัดอักขระอื่นทิ้ง, สั้นกว่า 4 เติม 0,
+    ว่าง → `user`, ซ้ำ (ไม่สนตัวพิมพ์) ต่อเลข john→john2→john3 (เช็คชนทีละแถว ไม่ชน unique index); column → VARCHAR(20)
+  - `V6__refresh_token_remember_me.sql` — `refresh_tokens.remember_me`
+  - `V7__password_reset_otp.sql` — `password_reset_otp` (email, user_id nullable, otp_hash BCrypt, expires/attempts/consumed),
+    `password_reset_token` (token_hash SHA-256 unique, used_at) + index, `idx_users_email_lower`
+  - หมายเหตุ: VS Code Java auto-build + devtools ของ backend ที่รันค้างอยู่ apply migration ทันทีที่ save ไฟล์ —
+    ต้องเขียน migration ให้เสร็จในครั้งเดียว
+- **Validation (C)**: `api/auth/validation/CredentialRules` (นับตัวอักษร ไม่ใช้ regex ยาว) + `@ValidUsername(allowEmail)`,
+  `@ValidPassword`, `@PasswordsMatch` (generic ผ่าน `PasswordConfirmation`); password 9 ตัว = เล็ก1/ใหญ่1/พิเศษ1/เลข6,
+  ห้าม trim; username trim ใน compact constructor; Login ไม่บังคับกฎ 9 ตัว. frontend สำเนาที่ `auth.validators.ts` (ข้อความตรงกัน)
+- **Login (B)**: username หรืออีเมล (มี @); ผิด = 401 "username หรือรหัสผ่านไม่ถูกต้อง" + เทียบ BCrypt กับ hash หลอกเมื่อไม่พบ user (timing)
+- **Remember Me (E)**: `rememberMe` ใน Login/Register → refresh token 30 วัน (`jwt.refresh-token-ttl-remember`) vs 14 วันเดิม,
+  rotate คงค่าเดิม; frontend localStorage vs sessionStorage, logout = revoke + ล้างทั้งสองที่
+- **Forgot Password (D)**: `PasswordResetService` + `POST /api/auth/{forgot-password, verify-otp, reset-password}`;
+  OTP SecureRandom 6 หลัก, หมดอายุ 5 นาที, ใช้ครั้งเดียว, ขอใหม่ = เก่าใช้ไม่ได้, ผิด 5 ครั้งต้องขอใหม่ (`noRollbackFor` นับครั้ง,
+  PESSIMISTIC_WRITE), cooldown 60 วิ + 5 ครั้ง/ชม. ต่ออีเมล → 429 + Retry-After (ใช้กับอีเมลที่ไม่มีในระบบด้วย = เดาไม่ได้),
+  advisory lock ต่ออีเมล; ตอบข้อความเดียวกันเสมอ; อีเมลส่ง async หลัง commit (`OtpMailService`, ไม่ log OTP);
+  reset token 10 นาที ใช้ครั้งเดียว; reset สำเร็จ → token/OTP ทั้งหมดของ user ใช้ไม่ได้ + revoke refresh token ทุกเครื่อง;
+  รหัสใหม่ซ้ำเดิม → 400 ช่อง newPassword
+- **ErrorResponse** + `retryAfterSeconds`; handler ใหม่ OTP_*/RESET_TOKEN_INVALID/SAME_PASSWORD/TOO_MANY_REQUESTS
+- **Config**: `spring-boot-starter-mail`; `spring.mail.*` จาก env (default localhost:1025 = Mailpit), `app.password-reset.*`,
+  `app.mail.from`; `.env.example` + ตัวอย่าง Gmail App Password; **`spring.mvc.log-resolved-exception: false`**
+  (devtools เปิดไว้ → เดิม log "rejected value [รหัสผ่าน]" ของ validation error)
+- **Frontend**: `shared/auth-modal` (โครง modal + ปุ่ม X + Esc), `shared/auth-form.css` (global, import ใน styles.css),
+  `auth.interceptor.ts` (Bearer + 401 → refresh 1 ครั้ง (share in-flight) → retry, refresh พัง → ล้าง session),
+  `auth.service.ts` (forgot/verify/reset/refreshSession/logout revoke/toFormError), Login เปลี่ยนเป็นดีไซน์เดียวกับ Register
+  (+ "ลืมรหัสผ่าน?", flash "เปลี่ยนรหัสผ่านสำเร็จ"), `pages/homes/forgot-password/` 3 ขั้น (OTP 6 ช่อง: auto-advance,
+  backspace, paste, ตัวเลขเท่านั้น, countdown ส่งซ้ำ; ตาแสดง/ซ่อนรหัส) + route `/forgot-password`
+- **verify**: `mvnw test` 55/55 (CredentialRulesTest 46, AuthRequestValidationTest 8, context 1) · API 49/49 บน :8081 + Mailpit
+  (สมัคร/ซ้ำ/กฎ, login username/อีเมลบัญชีเก่า/ข้อความรวม, remember 30/14 วัน, OTP ถูก/ผิด×5/หมดอายุ/ใช้ซ้ำ/cooldown/โควตา/
+  รหัสเก่าหลังขอใหม่, รหัสซ้ำเดิม, อีเมลไม่มีในระบบตอบเหมือนกัน, ไม่มี secret ใน log) · Playwright 30/30
+  (รวม remember ปิด-เปิดเบราว์เซอร์จริง, interceptor refresh) · `ng build` ผ่าน
+- test data ใน DB: users `testuser*`, `uitest*`, `John*`, `Ui*`, `fx*`, `fpui*` + แถว password_reset_* ของอีเมล `@example.com`
+
+### Auth รอบ 3: Login/Register เต็มจอ, Register มีอีเมล, Forgot เป็น pop-up + แจ้งอีเมลไม่มีในระบบ (2026-10-02)
+
+- **ก่อนเขียน V8**: query แล้วไม่มีอีเมลซ้ำแบบไม่สนตัวพิมพ์ (29 users, 14 ไม่มีอีเมล)
+- [db/migration/V8__users_email_unique_lower.sql] — `ux_users_email_lower` UNIQUE บน `lower(email)` (NULL ได้หลายแถว),
+  drop `idx_users_email_lower` (V7, ซ้ำซ้อน). apply แล้วผ่าน devtools ของ backend :8080
+- **Backend**
+  - `@ValidEmail` (CredentialRules.emailProblem, ≤254) ใช้ใน Register/Forgot/VerifyOtp แทน `@Email` — กฎเดียวกับ frontend
+  - `RegisterRequest.email` (required, trim+lowercase); AuthService เช็ค username/email ซ้ำ (ignore-case) →
+    `DuplicateAccountException` 409 รายช่อง ("Username นี้ถูกใช้แล้ว" / "อีเมลนี้ถูกใช้แล้ว"), race → แยกช่องจากชื่อ index;
+    ลบ `UsernameAlreadyExistsException`, `EmailAlreadyExistsException`
+  - forgot-password: **ไม่พบอีเมล → 404 `EMAIL_NOT_FOUND` + fieldErrors.email** (ไม่สร้างแถว/ไม่ส่งเมล/ไม่นับ cooldown)
+    — เปลี่ยนจากเดิมที่ตอบเหมือนกันทุกกรณี ตามที่เจ้าของเลือก; cooldown/โควตานับเฉพาะแถว user not null
+  - ส่งเมลแบบ synchronous ใน transaction: SMTP ล้ม → `MailDeliveryFailedException` → rollback (OTP ใหม่หาย, รหัสเก่ายังใช้ได้,
+    ไม่ติด cooldown) → 503 `MAIL_DELIVERY_FAILED`; log สาเหตุ (เช่น `ConnectException: Connection refused`) ไม่มี OTP;
+    ลบ @Async/@EnableAsync (`AsyncConfig` → `PasswordResetConfig`)
+  - `IpRateLimiter` (sliding window ในหน่วยความจำ, `getRemoteAddr()` เท่านั้น) 10 ครั้ง/10 นาที (`app.password-reset.ip-*`)
+    → 429 `IP_RATE_LIMITED`; 429 อื่นแยก code `OTP_COOLDOWN` / `OTP_HOURLY_LIMIT`
+- **Frontend**
+  - `shared/auth-modal` → `shared/auth-layout` (เต็มจอ 2 ฝั่ง, form ≤440px, โลโก้ KinRai → /home, <900px ซ่อนรูป, เลื่อนได้)
+  - Register: ช่อง Email (type=email, autocomplete=email) ระหว่าง Username กับ Password; route หลัก `/register`
+    (`/signup` redirect)
+  - Forgot: `pages/homes/login/forgot-password-dialog/` pop-up บน Login (ตัวบอกขั้น 1-2-3, ย้อนกลับขั้น 2/3, X/Esc/backdrop,
+    ถามยืนยันขั้น 2-3, focus trap + คืน focus + ล็อก scroll, สร้างใหม่ทุกครั้งที่เปิด); 404 ใต้ช่องอีเมล, 503 ข้อความรวม,
+    429 IP → "ลองใหม่อีกครั้งในอีกสักครู่"; ลบ `pages/homes/forgot-password/`; `/forgot-password` → `/login?forgot=1`
+- **verify**: `mvnw test` 59/59 · API 49/49 (+ IP limit 2/2 บน config จริง) · Playwright 48/48 (รวม flow เต็มผ่าน Mailpit,
+  remember ปิด-เปิดเบราว์เซอร์) · `ng build` ผ่าน · screenshot 1440/390 ทุกหน้า/ทุกขั้น
+
+### ปุ่ม X หน้า Login / Register (2026-10-02)
+
+- [frontend/src/app/auth-return.service.ts] — ใหม่: จำ URL ล่าสุดที่ไม่ใช่หน้า auth (`/login`, `/register`, `/signup`,
+  `/forgot-password`) จาก NavigationEnd; ไม่มี (ลิงก์ตรง/แท็บใหม่/reload) → `/home`. สร้างตอนเริ่มแอปผ่าน
+  `provideAppInitializer` ใน `app.config.ts`
+- [shared/auth-layout] — แถบบน fixed: โลโก้ KinRai ซ้าย + ปุ่ม X (`<button aria-label="ปิด">` 44px เทาอ่อน, hover/focus ring)
+  ขวาห่าง 24px; กด = `navigateByUrl(returnUrl, { replaceUrl: true })` ไม่ถามยืนยัน; < 900px แถบมีพื้นแดงทึบ 72px
+  ฟอร์ม padding-top 96px → X ไม่ทับหัวข้อ/ช่องกรอกแม้เลื่อน; z-index 20 < pop-up (1000) → ไม่ซ้อนกับ X ของ pop-up
+- verify: Playwright 18/18 (home/history/analysis → auth → X กลับหน้าเดิม, สลับ Login↔Register ×3 แล้ว X คลิกเดียวออก,
+  ลิงก์ตรง → home, Tab + Enter, pop-up บังปุ่ม X ของหน้า, 1440/390 ตำแหน่ง/ไม่ทับ/ไม่มี h-scroll) · `ng build` ผ่าน
+
+### สุ่มเมนู ส่วนแรก: pop-up ความชอบ, หน้าโหมดสุ่ม, โควตาต่อวัน, โครงสร้าง like/โปรไฟล์ (2026-10-02)
+
+- **สำรวจ**: ปุ่ม "เริ่มสุ่มเมนู" เดิมไป `/random-menu` (stub ว่าง); recipe.image_url มีครบ 711 (URL aroifin.com);
+  navbar "แนะนำ" → `/recommend` (ไม่มี route); frontend เรียกผ่าน proxy (same-origin); tag รสชาติไม่มีตรงๆ;
+  onboarding เดิม (`/onboarding/step1-3` + PreferenceService เก็บ sessionStorage + sync `/api/preferences` ที่ไม่มีอยู่)
+- **ตัดสินใจ (เจ้าของ)**: mapping รสชาติแบบใกล้เคียง + tag "รสเผ็ด/รสเปรี้ยว/รสหวาน/รสเค็ม" (เติมในข้อมูลภายหลัง),
+  spicy ไม่รวม "เมนูแกง", **salty ยังไม่มีเมนูไหนมี tag "รสเค็ม"**; ลบ onboarding เดิมทั้งหมด
+- [db/migration/V9__random_spin_and_food_preferences.sql] — `users.food_preferences` jsonb, `random_spin_usage`
+  (subject_type USER/GUEST/IP, subject_key, usage_date ไทย, count, unique), `user_recipe_likes` (unique user+recipe),
+  `random_spin_history`, index (user_id, created_at), CASCADE ทุก FK
+- **Backend**: `domain/preference/FoodPreference` (key → tags), `RandomSpinProperties` / `PreferenceProfileProperties`
+  (`app.random.*`, `app.preference-profile.*`), `RandomSpinConfig` (Clock bean + @EnableScheduling),
+  `SpinUsageRepository` (JDBC UPSERT `... WHERE count < limit RETURNING count`), `SpinQuotaService` (user 5 / guest 1 +
+  IP 10 ต่อวันไทย, guest ทั้ง 2 ข้อใน transaction เดียว), `AnonymousIdService` (cookie `kr_anon` = uuid.HMAC,
+  HttpOnly/Lax/Secure เมื่อ HTTPS/1 ปี), `IpHasher` (HMAC hex), `SpinUsageCleanupJob` (ลบ > 7 วัน 04:15 ไทย),
+  `PreferenceProfileService` (pop-up 3/tag + like 1 × 0.5^(วัน/30), `rank()`), `RandomBannerService`,
+  `FoodPreferenceService`, `RecipeLikeService`; controllers: `GET/PUT /api/users/me/food-preferences`,
+  `POST/DELETE /api/recipes/{id}/like`, `GET /api/users/me/liked-recipes`, `GET /api/recommend/random/{quota,banner}`,
+  `POST /api/recommend/random/spin` (recipe = null, TODO รอบถัดไป); 429 `DAILY_SPIN_LIMIT`;
+  Bearer เสียบน endpoint สาธารณะ → 401 (ไม่นับเป็น guest ผิดคน); permitAll `/api/recommend/random/**`
+- **.env**: `ANON_ID_SECRET`, `IP_HASH_SECRET` (สุ่มแล้ว) + placeholder ใน `.env.example`
+- **Frontend**: ลบ `pages/preference/*`, `preference.service.ts`, `pages/homes/random/*`; `shared/navbar` (แยกจาก home),
+  `shared/food-preference-dialog`, `food-preference.service.ts` (guest = หน่วยความจำเท่านั้น), `random-spin.service.ts`,
+  `pages/recommend/random-mode` (`/recommend/random`, `/random-menu` redirect); home "เริ่มสุ่มเมนู" ตาม flow;
+  login รองรับ `?returnUrl=` (path ภายในเท่านั้น)
+- **verify**: `mvnw test` 76/76 · API 44/44 + restart 2/2 (โควตา, 10 พร้อมกันผ่าน 1, IP cap + rollback, cookie ปลอม,
+  ข้ามวัน, like/pref) · Playwright 44/44 · `ng build` ผ่าน (warning budget CSS)
+- **รูปที่ต้องเตรียม**: `frontend/public/images/preferences/{spicy,sour,sweet,salty}.png` (ตอนนี้ emoji),
+  `frontend/public/images/preferences/banner.jpg` (ตอนนี้ collage รูป food-types)
+
+### สุ่มเมนู ส่วนที่ 2 + หน้ารายละเอียดเมนู (2026-10-02)
+
+- **สำรวจ**: recipe มีรูป 711/711, คำอธิบาย 711/711; **ไม่มีแคลอรี่/โภชนาการรายเมนู** (ingredient_food_mapping = 0 แถว);
+  ชื่อเมนูเป็นชื่อบทความยาว; วัตถุดิบ 6,338 แถว/690 เมนู (quantity_text 4,641) — รูป+ลิงก์มาจาก product (Lotus/Big C)
+  ที่ผูก ingredient_id ได้ 3,509 แถว (55%); วิธีทำ 4,311 ขั้น/683 เมนู ไม่มีหัวข้อแยก (instruction มีเลขข้อซ้ำนำหน้า)
+- **ตัดสินใจ (เจ้าของ)**: ซ่อนแคลอรี่ (null) + highlights จาก tag (config); ชื่อสั้น (ตัด "วิธีทำ/แจกสูตร/สูตร" + วลีแรก);
+  สร้างหน้า `/menu/:id` ตาม mockup; ถูกใจ → ไปหน้ารายละเอียด (ยกเลิก F1.4 unlike ในหน้าโหมดสุ่ม)
+- [db/migration/V10__spin_history_guest_and_like_context.sql] — random_spin_history: user_id nullable + anon_key
+  (HMAC hex) + CHECK num_nonnulls = 1 + index; user_recipe_likes: spin_history_id (FK SET NULL + index),
+  preference_snapshot jsonb, source
+- **Backend**: `RandomMenuPicker` (มีรูปเท่านั้น, ตัดของหวานถ้าไม่เลือก sweet, ตัดเมนู 7 วัน/ผ่อนกฎ, explore 20%,
+  ถ่วงน้ำหนักตามคะแนน, `Random` bean inject ได้), `RandomSpinService` (ตัดโควตา + เลือก + history ใน tx เดียว,
+  เลือกไม่ได้ → 503 + rollback), `SpinHistoryRepository` (JDBC), `RecipePresentation` (ชื่อสั้น, highlights,
+  ตัดเลขข้อ, safeHttpUrl), `RecipeCard`; config `app.random-pick.*`, `app.recipe-display.*`;
+  `POST /spin` คืน {remaining, spinId, recipe, liked}; `GET /api/recommend/random/latest` (วันนี้เวลาไทย, 204);
+  like รับ {spinId, source} — spinId ต้องเป็นของตัวเอง+เมนูเดียวกัน (403), บันทึก snapshot/source;
+  `GET /api/recipes/{id}` เพิ่ม displayName/highlights/calories(null)/nutrition(null)/ingredient imageUrl+linkUrl
+  (สินค้าถูกสุดที่มีรูป+ลิงก์ http(s))/step text+heading(null); cleanup ลบ history guest > 7 วัน
+- **Frontend**: random-mode — ตู้สุ่ม (80ms ≥1.5s แล้วชะลอ, preload รูปผล, pool อัปเดตทุกเฟรม), reduced-motion = fade,
+  หน้าผล (bubble, chips, คำอธิบาย, ถูกใจ/สุ่มใหม่, aria-live), 429 ตอนสุ่มใหม่ = ไม่หมุน คงเมนูเดิม + ข้อความ,
+  latest ตอนเข้า/รีเฟรช, ถูกใจ → /menu/:id + toast, guest → pop-up login → `?like=` ถูกใจอัตโนมัติ → รายละเอียด;
+  แยก CSS `random-result.css`; หน้าใหม่ `pages/menu/menu-detail` + `recipe.service.ts`; navbar "แนะนำ" active บน /menu
+- **verify**: `mvnw test` 88/88 · API 27/27 · Playwright 42/42 + guest 429 2/2 · ชุดรอบก่อน API 43/44
+  (ข้อที่ต่างคือ recipe=null ซึ่งรอบนี้เปลี่ยนตามสเปก) · `ng build` ผ่าน
+
+### ตรวจคุณภาพข้อมูลเมนู (ชื่อ ↔ คำอธิบาย/รูป/วัตถุดิบ/วิธีทำ) (2026-10-03)
+
+- **ไม่แก้ข้อมูลใน DB** — รายงานให้เจ้าของตัดสินใจ. ผลตรวจ 711 เมนู: ตรง 655 · ไม่ครบ 52 · บอกไม่ได้ 3 · **ไม่ตรง 1**
+  - ไม่ตรง: ลาบเป็ด — คำอธิบายเป็นของไข่เจียวหมูสับ (ซ้ำคำต่อคำ); ชื่อ/URL/รูป/วัตถุดิบ/วิธีทำของลาบเป็ดถูก;
+    raw `aroifin_raw.xlsx` ผิดอยู่แล้ว (เกิดตอน scrape/ที่เว็บต้นทาง)
+  - ไม่ครบ: วัตถุดิบไม่มีเลย 21, ได้แค่กลุ่มแรก ≥24 (เช่น พริกแกง/แป้ง/หมักไก่), วิธีทำไม่มี 28 —
+    สาเหตุ `scrapers/recipe/aroifin.py::section_list()` หยุดหลัง `<ul>` แรก (`if items: break`) และหยุดที่ heading ถัดไป
+  - ชื่อไฟล์รูป/slug ผิดแต่ภาพ+เนื้อหาตรง (ตรวจด้วยตา): หอยแครงลวก (slug fried-pork-crackling), ทอดมันกุ้ง (รูป Saladrolls)
+  - ไม่พบการเลื่อนแถว/สลับกัน; recipe.source_url มีครบ 711 (unique) ใช้ดึงใหม่ได้
+- [scraper/data/audit/recipe_data_audit.csv] — ใหม่: รายการที่ไม่ใช่ "ตรง" + category/ส่วนที่สงสัย/รายละเอียด
+- [backend/src/main/resources/recipe-quality/suspect-recipes.txt] — ใหม่: menu_id ที่ "น่าจะไม่ตรง" (1 รายการ)
+- [config/RecipeQualityProperties, service/recipe/SuspectRecipes] — `app.recipe-quality.exclude-suspects` (default true)
+  ตัดเมนูในรายการออกจากการสุ่ม + แบนเนอร์; หน้า /menu/:id เปิดได้ปกติ
+- [service/recipe/RecipePresentation] — `description()` ตัด "วิธีทำ" ต้นคำอธิบาย (`app.recipe-display.description-prefixes`);
+  normalize "ํา"→"ำ" (บางบทความพิมพ์ "วิธีทํา" ทำให้ชื่อสั้นผิด); ใช้ในการ์ดผลสุ่ม + หน้ารายละเอียด
+- verify: `mvnw test` 92/92 · API จริง: ลาบเป็ดไม่โผล่ในแบนเนอร์ 40/40 รอบ, หน้า detail เปิดได้และคำอธิบายไม่มี "วิธีทำ"
+
+### แก้ข้อมูลเมนูที่ไม่ครบ: ซ่อน → แก้ scraper → ดึงใหม่ 53 เมนู (2026-10-03) — **ยังไม่โหลดเข้า DB (รอเจ้าของอนุมัติ)**
+
+- [backend/src/main/resources/recipe-quality/suspect-recipes.txt] — เพิ่ม 52 เมนู "ไม่ครบ" → ซ่อน 53 รายการ (ต้อง restart backend)
+- [scraper/scrapers/recipe/aroifin.py] — แก้บั๊กที่ทำให้วัตถุดิบ/วิธีทำไม่ครบ:
+  `section_groups()` เก็บทุกกลุ่มต่อเนื่อง (เดิมหยุดหลัง `<ul>` แรก); `content_root()` ข้าม `<article>` ว่างของ widget
+  (เดิมบางหน้าได้ 0 ทั้งหมด); หัวข้อวิธีทำ `วิธีการทำ`/`วิธีชง`/"วิธีทํา" (นิคหิต+สระอา); list ที่เป็นขั้นตอนมีเลขข้อ
+  แต่ต้นทางตั้งหัวข้อว่า "วัตถุดิบ..." → ย้ายไปวิธีทำ; `rescrape(urls)` + `python -m scraper.main --rescrape-aroifin FILE`
+- [scraper/tests/] — ใหม่ (unittest, ไม่ต้องลง pytest): test_aroifin_sections (11), test_aroifin_overrides (4) — 15/15
+- [scraper/processing/profiling/recipe_consistency.py] — ย้ายสคริปต์ตรวจจาก scratchpad ให้รันซ้ำได้ (อ่าน DB หรือ `--from-csv`,
+  `--suspects-out`); ปรับ lexicon (ทูน่า, ส่วนของเนื้อวัว, สามชั้น/สันคอ, ตัด "ไข่มุก"/"น้ำเต้าหู้"/fish-sauce ใน slug)
+- [scraper/data/overrides/aroifin_recipe_overrides.csv + aroifin_clean.py] — override เฉพาะ field ที่อนุญาต (description);
+  ลาบเป็ด: เว็บต้นทางเองผิด (meta description = ไข่เจียวหมูสับ, og:description = ตำเส้นเล็ก) → ใช้ย่อหน้าเปิดของบทความเอง
+- [scraper/processing/load/recipe_refresh.py] — ใหม่: refresh เมนูที่ระบุโดย **UPDATE recipe คง menu_id**, แทนที่
+  step/ingredient ทั้งชุดเฉพาะเมนูนั้น, insert ingredient_master ใหม่เท่านั้น, ผูก product กับวัตถุดิบใหม่เฉพาะ product
+  ที่ยังไม่ผูก; checksum เมนูอื่น + นับตารางผู้ใช้ก่อน/หลัง ไม่ตรง = rollback; dry-run เป็นค่าเริ่มต้น
+- **backup**: `scraper/data/raw/recipe/backup/aroifin_raw_2026-10-03.xlsx`; `database/backup/` (local, exclude จาก git):
+  pg_dump data-only ของ recipe/recipe_step/recipe_ingredient/ingredient_master/product + clean/match CSV เดิม
+- **ผลดึงใหม่ 53/53** (clean+match แล้ว, เมนูอื่น 658 รายการ byte-identical): วัตถุดิบ 288 → 671 แถว, วิธีทำ 174 → 366 ขั้น;
+  ยังว่าง 1 เมนู = "5 สูตรพิซซ่า" (บทความรวมลิงก์ ไม่มีสูตรในหน้า); ingredient_master +65, product ผูกใหม่ 12
+  (7 รายการที่ matcher อยากย้ายจากวัตถุดิบเดิม → ไม่ย้าย)
+- **dry-run โหลด**: ผ่านทุก safety check (recipe 711 คงเดิม, ตารางผู้ใช้เท่าเดิม, เมนูอื่น UNCHANGED) — rollback แล้ว
+- เทสต์เก่าอัปเดตตามสเปกปัจจุบัน: API part1 (spin คืน recipe card, ไม่ซ้ำ 7 วัน, ไม่สุ่มเจอเมนูในรายการซ่อน) 47/47,
+  Playwright part1 (หลังสุ่มเป็นหน้าผล, ปรับความชอบอยู่การ์ดก่อนสุ่ม, รอ routerLinkActive) 47/47, API part2 27/27,
+  Playwright part2 42/42, `mvnw test` 92/92
+- หมายเหตุ AGENTS.md: path JDK 21 จริงคือ `C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot` (JAVA_HOME ตั้งไว้แล้ว);
+  โฟลเดอร์ใหม่ scraper/tests, scraper/data/{audit,overrides}, data/raw/recipe/backup — รอเสนอแก้ reference structure
+
+### โหลด 53 เมนูที่ดึงใหม่เข้า DB + ทำความสะอาดรายการซ่อน (2026-10-03) — เจ้าของอนุมัติ `--commit`
+
+- `recipe_refresh --commit`: recipe 53 แถว UPDATE (menu_id เดิม), recipe_step 174 → 366, recipe_ingredient 288 → 671,
+  ingredient_master +65 (1769 → 1834), product ผูกใหม่ 12; user_recipe_likes 21 → 21, random_spin_history 112 → 112
+  (ไม่มี like ที่ชี้ recipe หาย), เมนูอื่น UNCHANGED (checksum)
+- ตรวจซ้ำ (`recipe_data_audit_after_refresh.csv`; ไฟล์เดิมถูกเปิดค้างใน Excel เลยเขียนไม่ได้): ก่อน ok 655 / ไม่ครบ 52 /
+  ไม่ตรง 1 / บอกไม่ได้ 3 → หลัง ok 702 / ไม่ครบ 6 / ไม่ตรง 0 / บอกไม่ได้ 3
+  - ใน 53 เมนู เหลือ flag 4: "5 สูตรพิซซ่า" (ไม่มีสูตรในหน้าจริง), ขนมไข่หงส์ / ขนมปลากริมไข่เต่า (ชื่อขนม ไม่มีไข่/ปลาจริง —
+    heuristic ผิด), เป็ดย่างเกลือ (หน้าต้นทางไม่ได้ระบุตัวเป็ดในรายการวัตถุดิบ — ข้อมูลตรงต้นทาง)
+  - นอก 53: ต้มจืดเต้าหู้หมูสับ, ก๋วยเตี๋ยวคั่วไก่ใส่ไข่อบ — รอผลตรวจทั้ง 711 หน้า
+- [suspect-recipes.txt] — เหลือ 1 รายการ ("5 สูตรพิซซ่า") — ต้อง restart backend
+- ลาบเป็ดผ่าน API 8080: คำอธิบายเป็นของลาบเป็ดแล้ว, วัตถุดิบ 14, วิธีทำ 5
+- [docs/AGENTS.md] — reference structure ตรงของจริง (scraper/tests, data/audit, data/overrides, raw/recipe/backup,
+  processing/load/recipe_refresh, profiling/{recipe_consistency, aroifin_source_check}, backend packages, migration V1–V10,
+  frontend pages ปัจจุบัน, override 5433, database/backup local), path JDK 21 = Eclipse Adoptium, คำสั่งใหม่,
+  สถานะ §3 (18 ตาราง/ฟีเจอร์ที่มีแล้ว). ยังไม่แตะกติกา §4.5 (".xlsx เท่านั้น ห้าม insert DB") ซึ่งล้าสมัย — รอเจ้าของตัดสิน
+- [scraper/processing/profiling/aroifin_source_check.py] — ใหม่: เทียบจำนวนวัตถุดิบ/วิธีทำบนเว็บ (parser ปัจจุบัน) กับ raw
+  ทั้ง 711 URL, อ่านอย่างเดียว, resume ได้ → `scraper/data/audit/aroifin_source_check.csv` (กำลังรัน)
+- ผลตรวจทั้ง 711 หน้า (`aroifin_source_check.csv`): same 538 · **web_has_more 173** · web_has_less 0
+  (ไม่ทับกับ 53 เมนูที่โหลดแล้ว) — เพิ่มวัตถุดิบ 140 เมนู, วิธีทำ 3, ทั้งสองอย่าง 30; รวมวัตถุดิบที่หายไป ~1,470 รายการ,
+  วิธีทำ ~175 ขั้น. รายการ URL: `scraper/data/audit/rescrape_urls_2026-10-03_full_check.txt` — รอเจ้าของอนุมัติก่อนดึงใหม่+โหลด
+
+### รอบ 2: ดึงใหม่ 173 เมนูจากผลตรวจทั้ง 711 หน้า (2026-10-03) — เจ้าของอนุมัติดึงใหม่, รออนุมัติ `--commit`
+
+- [docs/AGENTS.md §4.5] — แก้กติกาตามเจ้าของ: scraper ส่งออกเป็นไฟล์ (.xlsx/.csv) เท่านั้น ห้ามเขียน DB จากโค้ด scraper;
+  เขียน DB ผ่าน db_loader (โหลดครั้งแรก) / recipe_refresh (อัปเดตเมนูเดิม) เท่านั้น; ก่อนเขียนทุกครั้ง สำรอง + dry-run +
+  ห้ามเปลี่ยน recipe.menu_id + เจ้าของอนุมัติก่อน `--commit`
+- backup: `raw/recipe/backup/aroifin_raw_2026-10-03_round2.xlsx`, `database/backup/2026-10-03_pre_rescrape_round2/`
+  (clean+match CSV), `database/backup/2026-10-03_recipe_tables_before_round2.sql`; ก่อนรอบนี้ likes 21, history 112
+- ดึงใหม่ 173/173 (หม่าล่าเสียบไม้ timeout รอบแรก → retry ผ่าน); clean + match แล้ว; เมนูอื่น 538 รายการ byte-identical;
+  จำนวนใน raw ตรงกับที่นับจากเว็บ (aroifin_source_check) ครบ 173/173
+- clean: วัตถุดิบ 1,487 → 2,957 แถว (เพิ่มใน 170 เมนู), วิธีทำ 1,245 → 1,420 ขั้น (เพิ่มใน 33 เมนู), ไม่มีเมนูไหนลดลง,
+  ไม่มีประโยควิธีทำปนในวัตถุดิบ; matcher: ingredient_master 1834 → 2119 (+285, ไม่มีชื่อเดิมเปลี่ยน/หาย)
+- **dry-run** recipe_refresh: recipe 173 UPDATE (menu_id เดิม), step 1245 → 1420, ingredient 1487 → 2957, master +285,
+  product ผูกใหม่ 91 (36 ที่ matcher อยากย้ายจากวัตถุดิบเดิม → ไม่ย้าย); likes 21/history 112 เท่าเดิม; เมนูอื่น UNCHANGED
+  — rollback แล้ว, รออนุมัติ `--commit`
+- **`--commit` รอบ 2 (เจ้าของอนุมัติ)**: recipe 173 UPDATE (menu_id เดิม), recipe_step 4503 → 4678, recipe_ingredient
+  6721 → 8191, ingredient_master 1834 → 2119, product ผูกใหม่ 91; likes 21 → 21, history 112 → 112, ไม่มี like/history
+  ที่ชี้ recipe หาย; เมนูอื่น UNCHANGED
+- ตรวจหลังโหลด: raw เทียบเว็บทั้ง 711 → ไม่มีเมนูที่เรามีน้อยกว่าเว็บแล้ว (0); จำนวนวัตถุดิบ/วิธีทำใน DB = clean ทุกเมนู;
+  recipe_consistency (`recipe_data_audit_after_round2.csv`): ok 704 · ไม่ครบ 4 · บอกไม่ได้ 3 — ที่เหลือเป็นกรณีรู้แล้วทั้งหมด
+  ("5 สูตรพิซซ่า" ซ่อนอยู่, ขนมไข่หงส์/ปลากริมไข่เต่า = heuristic ผิด, เป็ดย่างเกลือ = ตรงต้นทาง, บอกไม่ได้ 3 = อ่านแล้วตรง)
+- สรุปทั้งวัน (ก่อน → หลัง): recipe_ingredient 6,338 → 8,191 แถว, recipe_step 4,311 → 4,678 ขั้น, เมนูที่ข้อมูลไม่ครบ
+  226 (53 + 173) แก้แล้ว 225, ไม่ตรง 1 (ลาบเป็ด) แก้ด้วย override
+
+### หน้าโปรไฟล์ "บัญชีของฉัน" (/profile) + Cloudinary (2026-10-03)
+
+- **สำรวจ**: users มี username/email/display_name/age/gender(VARCHAR 20)/weight_kg/height_cm (NUMERIC 5,2) อยู่แล้ว;
+  gender ไม่มีค่าเดิมใน DB เลย (92 แถวเป็น NULL) → ใช้ `male`/`female`; Profile API เดิม `/api/profile/me` (แก้อีเมลไม่ได้,
+  ไม่มีรหัสผ่าน/รูป) คงไว้; navbar เดิม = ปุ่ม "Profile" + dropdown, ไม่มี route /profile, /history เป็นหน้า placeholder
+- [db/migration/V11__users_avatar.sql] — users.avatar_url, avatar_public_id (nullable)
+- **Backend** `api/account/AccountController` (`/api/users/me`): GET, PATCH (username/อายุ/เพศ/น้ำหนัก/ส่วนสูง, null = ล้าง,
+  username ซ้ำไม่สนตัวพิมพ์ → 409), PUT /email (email + currentPassword + profile ใน transaction เดียว, แจ้งอีเมลเดิมหลัง commit
+  ส่งไม่ได้แค่ log), PUT /password (revoke refresh token ทุก session ยกเว้นตัวที่ส่งมา), POST/DELETE /avatar
+  (JPEG/PNG/WebP ≤ 5MB ตรวจ content-type + magic bytes, Cloudinary folder kinrai/avatars public_id user_{id} ทับรูปเดิม,
+  ครอป 400x400 g_face, แสดง f_auto/q_auto, ลบรูปเดิมถ้า public_id เปลี่ยน); `PasswordAttemptLimiter` ผิด 5 ครั้ง/15 นาที →
+  429 (ใช้ร่วม email + password); CLOUDINARY_URL ไม่ตั้ง/ผิดรูปแบบ → แอปเปิดได้ อัปโหลด 503 + log (ไม่ log URL/secret);
+  TokenResponse.user + avatarUrl; TokenHashing → public
+- **Frontend**: `pages/profile/{profile-layout, account/, profile-history}` (sidebar, โหมดดู/แก้ไข, ปุ่ม ยกเลิก↔บันทึก,
+  Esc/ออกจากหน้า → ถามทิ้งการแก้ไข, pop-up ยืนยันรหัสผ่าน + ลืมรหัสผ่าน (component เดิม), ฟอร์มรหัสผ่าน, รูปโปรไฟล์ +
+  ตัวอย่างก่อนอัปโหลด, ออกจากระบบ + ยืนยัน), `shared/{user-avatar, confirm-dialog}`, `auth.guard.ts` (authGuard +
+  unsavedChangesGuard), `account.service.ts`, `profile.validators.ts`; AuthService.currentUser (signal) → navbar อัปเดตทันที;
+  navbar = ปุ่มชื่อผู้ใช้ + รูป → /profile (เลิก dropdown), แท็บ "ประวัติ" → /profile/history, /history redirect
+- **เจอระหว่างทาง**: backend/.env มี CLOUDINARY_URL ที่ยังเป็นค่าตัวอย่าง `<your_api_key>` → SDK throw ตอน start (แอปล่ม +
+  URL ทั้งเส้นลง log) → แก้ให้ถือว่ายังไม่ตั้งค่าและ log แบบไม่มี URL (+ เทสต์)
+- **verify**: `mvnw test` 110/110 (ใหม่ 18: AccountControllerTest 14, AccountUnitTest 4; แก้ SuspectRecipesTest ตามรายการซ่อนใหม่)
+  · `ng build` ผ่าน (warning budget 4kB เดิม + profile-layout 4.8kB) · Playwright หน้าโปรไฟล์ 51/51 (+ capture 1440/390)
+  · ชุดเดิม: api_test3 49/49, api_random 47/47, api_spin2 27/27, ui_test3 48/48, ui_close 20/20, ui_random 47/47,
+  ui_spin2 42/42, ui_guest429 2/2 (ปรับ: logout ผ่าน sidebar, /history → /ask-ai, fixture เมนูว่าง, stub รูป aroifin ที่ช้า ~12 วิ/รูป)
+  · api_test/ui_test/ui_test2 = ชุดรอบแรกที่สเปกถูกแทนแล้ว (modal/สมัครไม่มีอีเมล) ไม่นับ
+
+### คืน dropdown เมนูผู้ใช้ใน navbar (2026-10-03)
+
+- เจ้าของแก้สเปก: ปุ่มชื่อผู้ใช้ + รูป → dropdown (ไม่ใช่ไป /profile ตรง ๆ). ฐานดีไซน์จาก dropdown เดิมใน
+  `home.component` (git b296bf1: พื้นขาว, radius 14, เงา, dropIn) + ไอคอนตามภาพ
+- [logout.service.ts] — ใหม่: flow ออกจากระบบที่เดียว (ถามทิ้งการแก้ไขค้าง → pop-up ยืนยัน → revoke + ล้าง token → /home);
+  pop-up แสดงครั้งเดียวที่ `app.component`; sidebar หน้าโปรไฟล์ย้ายมาใช้ service นี้ (ลบ logic ซ้ำใน profile-layout)
+- [shared/navbar] — ปุ่ม `aria-haspopup="menu"` + `aria-expanded`, `role="menu"/"menuitem"`, "โปรไฟล์ผู้ใช้" → /profile,
+  "ออกจากระบบ" → LogoutService; ปิดเมื่อกดปุ่มซ้ำ / คลิกข้างนอก / Esc (focus กลับปุ่ม) / เลือกเมนู / NavigationStart;
+  ลูกศรขึ้นลง (วน) + Home/End, Enter/Space/ArrowDown เปิดแล้ว focus เมนูแรก; มือถือ `max-width: calc(100vw - 24px)`
+- [account.component] — Esc ตอน dropdown เปิดอยู่ = แค่ปิดเมนู (ไม่ถามทิ้งการแก้ไข)
+- verify: `ng build` ผ่าน · Playwright dropdown 27/27 (+ capture 1440/390) · ui_profile 51/51 · ui_random 47/47 · ui_close 20/20
+- หมายเหตุ: backend/.env ตั้ง CLOUDINARY_URL จริงแล้ว — ui_profile รอบหนึ่งอัปโหลดรูปทดสอบ 1x1 ไป Cloudinary จริง 2 ไฟล์
+  (ผู้ใช้ทดสอบ) → ลบผ่าน DELETE /api/users/me/avatar แล้ว และแก้เทสต์ให้จำลอง 503 ด้วย route (ไม่ยิง Cloudinary จริงอีก)
+
+### เปลี่ยนรหัสผ่านด้วย OTP ทางอีเมลในหน้าโปรไฟล์ (2026-10-03) — แทนฟอร์มรหัสผ่านปัจจุบัน (ส่วน D เดิม)
+
+- **Backend** — `PasswordResetService` แยกส่วนร่วม (issueOtp / verify / applyNewPassword) ใช้ทั้งลืมรหัสผ่านและหน้าโปรไฟล์
+  (ไม่มี logic OTP ซ้ำ): `requestOtpForUser` (อีเมลจากบัญชีใน token เท่านั้น, ไม่มีอีเมล → 400 ที่ช่อง email),
+  `verifyOtpForUser` (OTP ต้องออกให้ผู้ใช้คนนี้), `resetPasswordForUser` (reset token ต้องเป็นของผู้ใช้คนนี้, revoke ทุก session
+  ยกเว้น refresh token ที่ส่งมา); cooldown 60 วิ / 5 ครั้งต่อชม. / ผิด 5 ครั้ง / หมดอายุ / ใช้ครั้งเดียว ใช้แถวเดียวกันในตาราง
+  password_reset_otp ผูกด้วยอีเมล → โควตาร่วมกับ forgot-password; `OtpMailService.Purpose` (หัวเรื่อง
+  "รหัสยืนยันสำหรับเปลี่ยนรหัสผ่าน KinRai" + เตือนให้รีบเปลี่ยนรหัสถ้าไม่ได้ขอ)
+- **Endpoint**: เพิ่ม `POST /api/users/me/password/{otp, verify-otp, reset}`; **ลบ** `PUT /api/users/me/password`
+  (+ `ChangePasswordRequest`, `AccountService.changePassword`); ยืนยันรหัสผ่านตอนเปลี่ยนอีเมลเหมือนเดิม
+- **Frontend**: `shared/otp-input` (ช่อง OTP ใช้ร่วมกับ pop-up ลืมรหัสผ่าน — refactor ไม่เปลี่ยนพฤติกรรม; pop-up ลืมรหัสผ่าน
+  แสดงอายุรหัสจาก backend แทน "5 นาที" ตายตัว), `pages/profile/account/change-password-dialog` (3 ขั้นตาม mockup, ปิดขั้น 2-3
+  ถามก่อน, 429 แสดงเวลารอ, 503 อยู่ขั้น 1, focus trap/ล็อก scroll/คืน focus ปุ่ม "แก้ไข"), หน้าบัญชี: ลบฟอร์ม 3 ช่อง,
+  ไม่มีอีเมล → ข้อความ + ปุ่ม "เพิ่มอีเมล", มีการแก้ข้อมูลส่วนตัวค้าง → ถามทิ้งก่อน
+- verify: `mvnw test` 117/117 (ใหม่ PasswordOtpControllerTest 9; AccountControllerTest ปรับเหลือ 12) · `ng build` ผ่าน ·
+  Playwright OTP 33/33 (Mailpit, capture 3 ขั้น 1440/390) · ui_profile 48/48 (ส่วนรหัสผ่านใช้ flow ใหม่) · ui_usermenu 27/27 ·
+  ui_test3 48/48 · api_test3 49/49 · api_random 47/47 · api_spin2 27/27 · ui_close 20/20 · ui_random 47/47 · ui_spin2 42/42 ·
+  ui_guest429 2/2
+
+### เปลี่ยน / เพิ่มอีเมลแบบยืนยัน 2 ชั้นในหน้าโปรไฟล์ (2026-10-03) — **โค้ดเสร็จ, Playwright ยังไม่ได้รัน (DB ไม่พร้อม)**
+
+- [db/migration/V12__otp_purpose_and_email_change_ticket.sql] — `password_reset_otp.purpose` (PASSWORD_RESET /
+  PASSWORD_CHANGE / EMAIL_CHANGE, แถวเดิม = PASSWORD_RESET) + index; ตาราง `email_change_ticket` (SHA-256, ผูก user, ใช้ครั้งเดียว)
+- **Backend**: `OtpCodes` (กฎ OTP ที่เดียว: cooldown / โควตา / สร้าง / ตรวจ + ข้อความ) ใช้ทั้ง PasswordResetService และ
+  `EmailChangeService` ใหม่; repository ทุกคิวรีระบุ purpose — โควตากลุ่มรหัสผ่าน (ลืม + เปลี่ยนรหัส) นับร่วมกันต่ออีเมล
+  ตามสเปกรอบก่อน, EMAIL_CHANGE แยก (cooldown ต่อผู้ใช้, 5 ครั้ง/ชม. ต่อผู้ใช้และต่ออีเมลปลายทาง);
+  endpoint ใหม่ `POST /api/users/me/email/{verify-password, otp, confirm}`; **ลบ** `PUT /api/users/me/email` +
+  `ChangeEmailRequest` + `AccountService.changeEmail`; PATCH /me เพิกเฉยอีเมล; `EmailTicketInvalidException` (400
+  EMAIL_TICKET_INVALID); OtpMailService ใช้ `OtpPurpose` (หัวเรื่อง "รหัสยืนยันสำหรับเปลี่ยนอีเมล KinRai"); เมลแจ้งอีเมลเดิม
+  "อีเมลของบัญชี KinRai ถูกเปลี่ยน"; ticket TTL `app.account.email-change-ticket-ttl: 900`
+- **Frontend**: `change-email-dialog` (ขั้น 0 รหัสผ่าน → อีเมลใหม่ → OTP → เสร็จสิ้น + stepper + "ย้อนกลับ"),
+  pop-up ลืมรหัสผ่านเดิมเพิ่ม `theme="light-blue"` + `accountEmail` (โหมดบัญชีใช้ /api/users/me/password/*) +
+  output `backToStart` (สไตล์ธีมฟ้าใน `forgot-password-dialog.light.css`); หน้าบัญชี: อีเมลในโหมดแก้ไขเป็นข้อความ +
+  ปุ่ม "เปลี่ยนอีเมล"/"เพิ่มอีเมล", ลบ verify-password-dialog และ logic เปิด pop-up ตอนบันทึก
+- verify ถึงตอนนี้: `ng build` ผ่าน · backend EmailChangeControllerTest 10/10, AccountControllerTest 8/8,
+  PasswordOtpControllerTest 9/9 (รันก่อน DB หาย) · ยังไม่ได้รัน: `mvnw test` ทั้งชุด, Playwright ui_email_change และชุดเดิม
+- **ติดอยู่**: container `mealrec-postgres`/`mealrec-pgadmin` หายไป (volume `special_problem_mealrec_pgdata` ยังอยู่)
+  และพอร์ต 5433 / 8081 ถูก container ของโปรเจกต์อื่น (`itproject_db`, `itproject_pgadmin` จาก D:\IT Project\Auoyoo-Project)
+  ใช้อยู่ — ไม่ได้แตะ container ของโปรเจกต์อื่นและไม่ได้เปลี่ยนพอร์ต รอเจ้าของตัดสินใจ
+
+### ย้าย DB ไปพอร์ต 5434 (แยกจาก IT Project) + รันเทสต์ที่ค้าง (2026-10-03) — เจ้าของอนุมัติ
+
+- [docker-compose.override.yml (local)] — postgres `5434:5432` (5432 = PostgreSQL native, 5433 = IT Project);
+  [backend/.env] `DB_URL` → `localhost:5434`; [backend/.env.example] ตัวอย่าง 5434 + หมายเหตุ (ไม่มีค่าจริง)
+- `docker compose up -d postgres pgadmin` จาก D:\Special_Problem → project `special_problem`, volume เดิม
+  `special_problem_mealrec_pgdata` (ไม่ได้สร้าง volume ใหม่ / ไม่ได้ down -v / ไม่แตะ container ของ IT Project)
+- ข้อมูลหลังย้ายครบ: recipe 711, users 176, user_recipe_likes 40, random_spin_history 240, recipe_ingredient 8,191,
+  recipe_step 4,678, flyway V12
+- พอร์ต: ชนแค่ DB (5433) และ backend เทสต์ (8081 ชน itproject_pgadmin) → backend เทสต์ย้ายเป็น 8082 (สคริปต์เทสต์ทุกตัว +
+  proxy8082.json); pgAdmin 5050, 8080, 4200, 4300, Mailpit 1025/8025 ไม่ชน; scraper ไม่มีพอร์ตตายตัว (ใช้ $MEALREC_DSN)
+- [docs/AGENTS.md] — หัวข้อ "5.1 พอร์ตของโปรเจกต์" (ตาราง + คำเตือน IT Project 5433/8081), แก้จุดที่อ้าง 5433, migration V1–V12
+- เทสต์: `mvnw test` 123/123 · `ng build` ผ่าน · ui_email_change 47/47 (ใหม่) · ui_profile 45/45 · ui_password_otp 33/33 ·
+  ui_usermenu 27/27 · ui_test3 48/48 · api_test3 49/49 · api_random 47/47 · api_spin2 27/27 · ui_close 20/20 ·
+  ui_random 47/47 · ui_spin2 42/42 · ui_guest429 2/2
+- แก้ระหว่างเทสต์: [change-email-dialog] ล็อกโหมด "เพิ่มอีเมล" ตั้งแต่เปิด pop-up (เดิมเพิ่มสำเร็จแล้วข้อความขั้นเสร็จสิ้นกลายเป็น
+  "เปลี่ยนอีเมล") · เทสต์ปรับตามสเปก: ปุ่มส่งรหัสล็อกระหว่าง cooldown, "เพิ่มอีเมล" เปิด pop-up, log ส่งเมลใช้ชื่อ purpose,
+  ui_profile ใช้ flow อีเมลใหม่
+- หลังเทสต์: ปิด backend เทสต์ (8082), frontend เทสต์ (4300), Mailpit — DB + pgAdmin เปิดค้างไว้
+
+## 2026-10-03 (เมนู Dashboard ในหน้าโปรไฟล์)
+- [frontend pages/profile/profile-dashboard.component.ts] — หน้าใหม่ `/profile/dashboard` (ใต้ /profile → มี authGuard อยู่แล้ว):
+  การ์ดหัวแดงเข้ม "Dashboard" + ไอคอน, เนื้อหา "เร็ว ๆ นี้" กลางการ์ด (เนื้อหาจริงทำรอบถัดไป)
+- [app.routes.ts] — เพิ่ม child `dashboard` ก่อน `history`; ออกจากหน้าบัญชีที่แก้ค้าง → unsavedChangesGuard ถามยืนยันเหมือนเดิม
+- [profile-layout.component.{html,ts,css}] — เมนู sidebar เรียง บัญชีของฉัน → Dashboard → ประวัติ → ออกจากระบบ (ไอคอนกราฟเส้นแดงในวงกลมขาว,
+  active = แถบซ้าย navy + วงกลม navy + ตัวหนา, aria-current) · จอ ≤900px: แท็บไม่บีบ/ไม่ล้นหน้า (`width:auto; flex:1 0 auto; nowrap`),
+  ถ้าแคบจนล้นจะเลื่อนแนวนอนเฉพาะแถบเมนู (ซ่อน scrollbar) และเลื่อนแท็บ active ให้อยู่ในจอเมื่อเปลี่ยนหน้า/ปรับขนาดจอ
+  (แก้บั๊ก: เดิม `.menu-item{width:100%}` ทำให้จอแคบเห็นแท็บเดียว)
+- เทสต์: ui_dashboard 13/13 (ใหม่: guard+returnUrl, ลำดับ/active, คลิกจากหน้าบัญชี, แก้ค้าง→ถามยืนยัน/แก้ไขต่อ/ทิ้ง, 390px 4 แท็บพอดีแถว,
+  320px แถบเลื่อนเองแต่หน้าไม่ล้น, capture 1440/390) · ui_profile 45/45 · ui_usermenu 27/27 · ui_password_otp 33/33 ·
+  ui_email_change 47/47 · `ng build` ผ่าน (มีแค่ warning CSS budget 4kB เดิม ๆ, ไม่ถึง 8kB error)
+- หลังเทสต์: ปิด backend 8082, frontend 4300, Mailpit — DB + pgAdmin เปิดค้างไว้
+
+## 2026-10-04 (หน้า "ประวัติการใช้งาน" /history)
+- สำรวจก่อนทำ: `user_meal_log` มีตารางแต่ 0 แถว (ไม่มีคอลัมน์คะแนน/หมู่อาหาร/สถานะ), `user_activity_log` 0 แถว, ไม่มีตาราง
+  ผลวิเคราะห์ใด ๆ, หน้า /analysis ยังเป็น stub ("analysis works!"), navbar "ประวัติ" เดิมชี้ /profile/history (หน้า "เร็ว ๆ นี้")
+  → ทำ A/B/D ครบ; ส่วน C ทำ UI + empty state + API คืนรายการว่าง (ไม่คิดสูตรคะแนน/ไม่สร้างตารางวิเคราะห์ — รอ LLM รอบถัดไป)
+- [backend api/history/HistoryController + dto/HistoryDtos, service/history/{HistoryService, HistoryRange}] —
+  `GET /api/users/me/history/summary?range=today|7d|30d|all` → {range, rangeLabel, from, to, avgMealsPerDay, avgScore, maxScore}
+  (avgMealsPerDay = มื้อใน user_meal_log ÷ จำนวนวันที่มีบันทึก ทศนิยม 1 ตำแหน่ง, ไม่มี → null; avgScore = null จนกว่าจะมีผลวิเคราะห์);
+  `GET /api/users/me/history/analyses?range=&page=` → PageResponse<AnalysisEntry> ครั้งละ 10 (ตอนนี้ว่างเสมอ) — AnalysisEntry มี
+  foodGroups[{key,label,present}], status{code,label,tone}, score/maxScore, note ให้ LLM เติมได้โดยไม่แก้หน้าเว็บ;
+  ช่วงวันตาม Asia/Bangkok จาก Clock (inject), range ผิด → 400, ไม่ login → 401
+- [repository/UserMealLogRepository] — countBetween / countAll (จำนวนมื้อ + จำนวนวัน)
+- [service/like/RecipeLikeService] — LikedRecipe ต่อท้าย `displayName` (ชื่อสั้นจาก RecipePresentation) + `calories` (null) — shape เดิมไม่เปลี่ยน
+- [test api/history/HistoryControllerTest] 6 เทสต์: 401, summary ทุกช่วง + A ไม่เห็นข้อมูล B, ตัดวันที่เที่ยงคืนเวลาไทย, ไม่มีข้อมูล → null, range ผิด → 400,
+  liked-recipes ฟิลด์ใหม่
+- [frontend pages/homes/history/{history.component.*, history-sections.css, liked-card.component.ts, liked/liked-recipes.component.*},
+  history.service.ts] — /history ทุกคนเข้าได้: ไม่ login → หน้าชวนเข้าสู่ระบบ (ไม่เรียก API, ปุ่ม → /login?returnUrl=/history);
+  login → การ์ดสรุป 3 กล่อง ("-" + "ยังไม่มีข้อมูล" เมื่อ null), เมนูที่ถูกใจ 5 ล่าสุด (desktop 5/แถว, tablet 3, มือถือเลื่อนเฉพาะแถบ),
+  ประวัติการวิเคราะห์ + dropdown ช่วงเวลา (ค่าเริ่มต้น 7 วัน ใช้กับกล่องสถิติด้วย), ตาราง → การ์ดบนมือถือ, แบ่งหน้า 10;
+  /history/liked (ต้อง login) grid 20/หน้า + "ยกเลิกถูกใจ" (ถามยืนยัน → DELETE like)
+- [app.routes.ts] — /history, /history/liked (authGuard), /profile/history → redirect /history; [navbar] + [sidebar โปรไฟล์] "ประวัติ" → /history;
+  ลบ pages/profile/profile-history.component.ts (placeholder เดิม)
+- รูปประกอบยังไม่มีไฟล์ → แสดงกรอบ placeholder พร้อม path: `frontend/public/images/history/{hotpot.png, veggies.png, brain.png}`
+- เทสต์: `mvnw test` 129/129 · `ng build` ผ่าน (warning CSS budget 4kB ของ history-sections.css 4.34kB — ไม่ถึง 8kB) ·
+  ui_history 49/49 (ใหม่; ตารางวิเคราะห์ตรวจการ render ด้วย mock API ในเทสต์เท่านั้น) · ui_dashboard 13/13 · ui_profile 45/45 ·
+  ui_usermenu 27/27 · ui_password_otp 33/33 · ui_email_change 47/47 · ui_close 20/20 · ui_test3 48/48 · api_test3 49/49 ·
+  api_random 47/47 · api_spin2 27/27 · ui_random 47/47 · ui_spin2 42/42 · ui_guest429 2/2
+  (ปรับเทสต์เดิมตามสเปกใหม่: ui_profile/ui_close/ui_dashboard ไม่ใช้ /profile/history แล้ว; api_spin2/ui_random ต้องล้างโควตา guest/IP ของวันนี้
+  ก่อนรัน เพราะ api_random ใช้เพดาน IP 10 ครั้ง/วันหมด)
+- แก้ระหว่างเทสต์: ป้ายช่วง "7 วันล่าสุด" แยกบรรทัดไม่ได้ (regex), ปุ่ม "รายละเอียด" ล้นการ์ด (box-sizing), หัวส่วนวิเคราะห์บนมือถือ
+- หลังเทสต์: ปิด backend 8082, frontend 4300, Mailpit — DB + pgAdmin เปิดค้างไว้
+
+## 2026-10-04 (ฟีเจอร์วิเคราะห์พฤติกรรมการกิน — ระยะที่ 1: เตรียมหมู่อาหาร, รออนุมัติ)
+- สำรวจ: `experiments/llm_qwen_poc` = Qwen ผ่าน Ollama 0.35.1 บนเครื่องนี้ (localhost:11434, ไม่มี key; GPU RTX 5060 8GB),
+  โมเดลที่ pull ไว้ `qwen3.5:9b` (ตั้งใน .env ของ PoC) และ `qwen2.5:7b`; client เป็น Python requests → `/api/chat`
+  (ยังไม่มีโค้ดฝั่ง backend). วัดจริง (JSON คำแนะนำภาษาไทย ~70–110 token): อุ่นแล้ว ~3.5 วิ/คำขอ, โหลดโมเดลครั้งแรก 20–33 วิ,
+  qwen3.5:9b ตอบว่าง 1/3 ครั้งตอนโหลดโมเดล. `user_meal_log` ยังว่าง (API /api/users/me/history/* อ่านจากตารางนี้ + ยังไม่มีผลวิเคราะห์).
+  ingredient_master 2,119 ตัว (category มีแค่ 250 และไม่ใช่หมู่อาหาร), recipe_ingredient 8,191 แถว / 710 เมนู, tag เช่น เมนูทอด 121,
+  เมนูของหวาน 116; ingredient_food_mapping ว่าง
+- [scraper/processing/match/build_food_groups.py] — จัด 5 หมู่ (protein/carb/mineral/vitamin/fat) ให้ ingredient_master ทุกตัว:
+  กฎ stop (ข้อยกเว้น → เครื่องปรุง/สมุนไพร/น้ำ/ไม่ใช่อาหาร ไม่นับหมู่) + กฎสะสม (หลายหมู่ได้), คำอาหารที่ขึ้นก่อนคำเครื่องปรุงในชื่อ
+  ชนะ; ที่เหลือถาม LLM (Ollama, ทีละ 25, temperature 0, cache `food_group_llm_cache.json` → รันซ้ำได้ไฟล์เดิมทุกไบต์)
+  → `data/match/ingredient_food_group.csv` (ingredient_master_id, name, food_groups, kind, source rule/llm, confidence, matched, needs_review)
+- ผล: กฎ 2,022 ตัว (food 1,153 / seasoning 438 / herb 326 / water 56 / non_food 49), LLM 97 ตัว (qwen3.5:9b: food 18 / unknown 52 / อื่น 27);
+  วัตถุดิบต่อหมู่ protein 535, carb 194, mineral 276, vitamin 82, fat 163; needs_review 99 แถว.
+  เทียบ qwen2.5:7b กับ qwen3.5:9b บน 95 ชื่อเดียวกัน ตรงกันแค่ 43 — LLM เล็กจัดหมู่วัตถุดิบเฉพาะทางไม่น่าเชื่อถือ (ต้องตรวจ)
+- [scraper/processing/profiling/food_group_preview.py] — คำนวณหมู่ของทุกเมนู (อ่าน DB อย่างเดียว) → `data/audit/recipe_food_groups_preview.csv`:
+  protein 83%, carb 48%, mineral 41%, vitamin 12%, fat 59%; ไม่มีหมู่ไหนเลย 21 เมนู (ค็อกเทล/เครื่องดื่ม/ผลไม้อบแห้ง + ข้อมูลวัตถุดิบไม่ครบ
+  เช่น เป็ดย่างเกลือ ไม่มีเป็ดในรายการ); มีเมนูเดียวที่ได้หมู่จาก LLM อย่างเดียว
+- [scraper/processing/load/db_loader.py] — `--food-groups` (แทนที่ทั้งตาราง, dry-run default, `--exclude-llm`, `--ddl-file` ทดลองตอนยังไม่มีตาราง);
+  ทดลองแบบ rollback: 1,250 แถว / 1,171 วัตถุดิบ (18 แถวจาก LLM), DB ไม่เปลี่ยน
+- ร่าง migration `V13__ingredient_food_group.sql` (ingredient_id, food_group, source, confidence, PK คู่, CHECK) — ยังไม่วางใน db/migration
+  (devtools จะ apply ทันที) รออนุมัติ
+- [scraper/tests/test_food_groups.py] 7 เทสต์ (รวมคำซ้อน กบ/ปลาย/หมึกกล้วย/หั่นเส้น/เนื้อทุเรียน/ดูรัม) — scraper tests 22/22
+- หยุดรออนุมัติก่อนระยะที่ 2
+
+## 2026-10-04 (วิเคราะห์พฤติกรรมการกิน — ระยะที่ 1 โหลดข้อมูล + ระยะที่ 2 ฟีเจอร์ เจ้าของอนุมัติ)
+- ระยะที่ 1 ปิดงาน: pg_dump ทั้งฐาน → `database/backup/2026-10-04_before_V13_food_groups.dump`; วาง
+  `V13__ingredient_food_group.sql`; `db_loader --food-groups --exclude-llm` dry-run แล้ว `--commit` = 1,232 แถว / 1,153 วัตถุดิบ
+  (มาจากกฎทั้งหมด; 18 แถวจาก LLM ไม่โหลด — เจ้าของจะตรวจ 99 แถว needs_review ใน CSV เอง)
+- LLM: ใช้ qwen3.5:9b ผ่าน Ollama (think=false + ตรวจช่อง thinking, keep_alive 30m, warm-up เบื้องหลังตอน backend เริ่ม,
+  JSON schema) — ทดสอบ 10 ครั้งรวม cold load: JSON ถูก 10/10, เฉลี่ย 4.1 วิ (cold 10.2 / warm 3.4)
+- [V14__eating_analysis.sql] — eating_analysis, eating_analysis_meal (snapshot), eating_analysis_recommendation (ทดลองใน txn + rollback ก่อนวาง)
+- [backend/src/main/resources/analysis-rules.yml] — กฎทั้งหมดไฟล์เดียว: หมู่อาหาร, มื้อ (เวลาไทย), BMI เกณฑ์เอเชีย, คะแนน 4 ด้าน,
+  ระดับ, คำถาม 6 ข้อ + คะแนนต่อคำตอบ, template คำแนะนำ, โควตา 10/วัน; application.yml `app.llm.*` (ค่าจาก .env, default qwen3.5:9b)
+- [backend config/{AnalysisProperties, LlmProperties, AnalysisConfig}, domain/analysis/*, repository/EatingAnalysis*,
+  service/analysis/{AnalysisRules, MenuFacts, AdviceService, RecommendationService, AnalysisRunner, AnalysisService, llm/*},
+  api/analysis/{AnalysisController, dto/AnalysisDtos}] — POST /api/analyses (async: FOOD_GROUPS → RISK → SUMMARY → DONE/FAILED,
+  แต่ละขั้น commit แยก), GET /{id}/status, GET /{id}, POST /{id}/retry, GET /review?date=, GET /latest-summary, GET /config;
+  ของคนอื่น 404, เกินโควตา 429 ANALYSIS_DAILY_LIMIT; LLM ว่าง/JSON ผิด/ล่ม → ลองใหม่ 1 ครั้งในงบ 45 วิ → template (งานไม่ล้ม);
+  ส่ง LLM เฉพาะ อายุ เพศ BMI หมู่ คะแนน เมนู คำตอบ (ไม่มีชื่อ/อีเมล); log แค่โมเดล + เวลา; งานค้างตอน restart → FAILED;
+  วิเคราะห์สำเร็จ → บันทึกน้ำหนัก/ส่วนสูง/อายุ/เพศกลับโปรไฟล์ถ้าต่าง
+- [service/history/HistoryService] — สรุป/ตารางประวัติอ่านจาก eating_analysis (ล่าสุดของแต่ละวัน, สถานะตาม level); ลบ query user_meal_log เดิม
+- [ProfileFields + frontend account] — เพศ "อื่นๆ" (other) บันทึก/แสดงได้ (DB ไม่มี CHECK เดิม ไม่ต้องแก้ schema)
+- [frontend] — analysis.service.ts, shared/art-image (รูปที่ยังไม่มีไฟล์ → กรอบ path), /analysis (หน้าแรก + การ์ดสรุป donut/ผลต่าง),
+  pages/analysis/{review (+ analysis-dialog 2 ขั้น), processing (poll 1.5 วิ, 60 วิ → ลองใหม่/กลับ), result}, routes (authGuard ยกเว้นหน้าแรก),
+  หน้าประวัติ: วันที่ในตารางลิงก์ไป /analysis/result/:id
+- เทสต์: `mvnw test` 155/155 (ใหม่: AnalysisRulesTest 7, AdviceServiceTest 8, AnalysisControllerTest 9; HistoryControllerTest เขียนใหม่ 8
+  ใช้ MutableClock แทน mock Clock; AccountControllerTest เปลี่ยนค่าเพศผิดจาก "other" เป็น "x") · `ng build` ผ่าน (warning CSS 4kB) ·
+  scraper 22/22 · Playwright ui_analysis 55/55 (ใหม่, LLM = mock_ollama 11501) · ui_history 50/50 (ปรับมาใช้ eating_analysis) ·
+  ui_dashboard 13 · ui_profile 45 · ui_usermenu 27 · ui_password_otp 33 · ui_email_change 47 · ui_close 20 · ui_test3 48 · api_test3 49 ·
+  api_random 47 · api_spin2 27 · ui_random 47 · ui_spin2 42 · ui_guest429 2 — ทุกชุดผ่าน
+- แยกโควตาเทสต์: `quota_reset.py` (scratchpad) ทุกชุดที่ใช้การสุ่มแบบ guest ล้างโควตา GUEST/IP ของวันนี้เองตอนเริ่ม → รันต่อกันได้ไม่ต้องล้างด้วยมือ
+- บั๊กที่เจอระหว่างเทสต์: radio ในแบบสอบถามไม่มี attribute name/value (ngModel กินไป) → กลุ่ม radio/คีย์บอร์ดไม่ทำงาน แก้ด้วย attr.name/attr.value
+- เวลาจริงกับ qwen3.5:9b (โมเดลอุ่นแล้ว): เฉลี่ย 2.4 วิ/การวิเคราะห์ (1.9–3.1), LLM ตอบ 1.7–3.0 วิ, llm 5/5
+- หลังเทสต์: ปิด backend 8082, frontend 4300, mock LLM 11501, Mailpit; ลบผู้ใช้ทดสอบที่ค้าง — DB + pgAdmin เปิดค้างไว้
+
+## 2026-10-04 (ตรวจคำแนะนำจาก LLM + หน้า Dashboard)
+- ยืนยัน V14: ไฟล์อยู่ใน db/migration และ flyway_schema_history มี version 14 success=t (installed 2026-10-04 02:55) — ตาราง eating_analysis* มีครบ
+- [analysis-rules.yml `advice-check`] — คำที่ใช้ตรวจ: วลี "ครบ 5 หมู่" / "ไม่ครบ", คำว่า "ขาด", คำต่อหมู่ (ชื่อหมู่ + คำที่คนใช้จริง เช่น ผัก ผลไม้ ข้าว),
+  ignore-words ("ขนม", "ไม่ขาด")
+- [service/analysis/AdviceChecker] — REJECT (อ้างครบทั้งที่ขาด / อ้างไม่ครบทั้งที่ครบ → template ทันที), RETRY (บอกว่าขาดหมู่ที่มี /
+  ไม่พูดถึงหมู่ที่ขาดเลย → ลองใหม่ 1 ครั้งในงบ 45 วิ แล้ว template); [AdviceService] prompt ระบุหมู่ที่มี/ขาดชัดเจน + ห้ามสรุปต่าง;
+  log "LLM advice rejected: reason=... totalRejected=N" (ไม่มีข้อความ/ข้อมูลส่วนตัว)
+- แก้บั๊กเดิม: template คำแนะนำได้ชื่อหมู่แทน key จึงไม่เคยใส่ประโยคตามหมู่ที่ขาด → Context มี presentKeys/missingKeys
+- [service/history/DailyAnalyses] — "ผลวิเคราะห์ล่าสุดของแต่ละวัน" ใช้ร่วมกัน HistoryService + DashboardService (repo: findLatestIdPerDay)
+- [api/dashboard + service/dashboard] — GET /api/users/me/dashboard?range=1d|7d → score/level, foodGroups (count, dots), groupStatus,
+  mealCount, nutrients[{key,label,percent,detailText,status}] + nutrientBasis/nutrientNote, latestAnalysisId, advice; 400 range ผิด, 401
+- ผลสำรวจ: ingredient_food_mapping = 0 แถว (ไม่มีปริมาณสารอาหารจริงต่อเมนู) → การ์ดสารอาหารใช้ "สัดส่วนหมู่อาหาร" (มื้อที่มีหมู่ ÷ มื้อทั้งหมด)
+  ไม่มีหน่วยกรัม + หมายเหตุใต้หัวข้อ; config `dashboard` ใน analysis-rules.yml (ป้ายจำนวนหมู่, ลำดับ/ชื่อ/เกณฑ์ 60%)
+- [frontend pages/profile/profile-dashboard.*, dashboard.service.ts] — แบนเนอร์ + สลับ 1 วัน / 7 วัน (เก็บใน ?range=7d), การ์ด 3 ใบ, donut 5 หมู่,
+  การ์ดคำแนะนำ ("ดูผลวิเคราะห์" / "ไปวิเคราะห์"), empty state ทั้งหน้า; หน้าประวัติอ่าน ?range= จาก URL
+- เทสต์: `mvnw test` 171/171 (ใหม่ AdviceCheckerTest 6, AdviceServiceTest +5 = 13, DashboardControllerTest 5) · `ng build` ผ่าน ·
+  ui_dashboard_data 31/31 (ใหม่) · ui_analysis 55 · ui_history 50 · ui_dashboard 13 (ปรับ: หน้า "เร็ว ๆ นี้" แทนด้วยหน้าจริง) · ui_profile 45 ·
+  ui_usermenu 27 · ui_password_otp 33 · ui_email_change 47 · ui_close 20 · ui_test3 48 · api_test3 49 · api_random 47 · api_spin2 27 ·
+  ui_random 47 · ui_spin2 42 (รอบแรกในชุดใหญ่ timeout ครั้งเดียว รันซ้ำ 3 รอบผ่านทุกรอบ — น่าจะเป็นจังหวะเวลา) · ui_guest429 2
+- qwen3.5:9b จริง 10 ครั้ง (ผ่านตัวตรวจใหม่): llm 10/10, ถูกตีกลับ 0, เฉลี่ย 4.2 วิ (ครั้งแรกโหลดโมเดล 14.6 วิ, ที่เหลือ ~3 วิ)
+- แก้ระหว่างเทสต์: ตัวเลขกับหน่วยในการ์ดติดกัน ("3รายการ" — Angular ตัดช่องว่างระหว่าง element), การ์ดคำแนะนำบนมือถือถูกบีบ
+- หลังเทสต์: ปิด backend 8082, frontend 4300, mock LLM, Mailpit — DB + pgAdmin เปิดค้างไว้; ผลวิเคราะห์ของบัญชี baba (ใช้งานจริง) ไม่แตะ
+
+## 2026-10-04 (แนะนำเมนูด้วย AI แบบแชต /recommend/ai)
+- สำรวจ: ปุ่ม "เริ่มการแนะนำ" หน้าหลักไป /ask-ai (หน้าเปล่า "reccommend works!"), /recommend ไม่มี route (แท็บ "แนะนำ" กดแล้วไม่ไปไหน);
+  users.allergies = jsonb array (ว่างทั้งหมด, ยังไม่มี UI), diet_type = null ทั้งหมด; ราคา: มีแค่ราคาสินค้าวัตถุดิบ (product) ไม่มีราคาต่อเมนู
+  → ไม่แนะนำตามงบ (บอกผู้ใช้ตรงๆ)
+- [V15__ai_recommend.sql] — ai_recommend_history (user_id | anon_key, recipe_id, created_at, CHECK อย่างใดอย่างหนึ่ง, index 2 ตัว) +
+  ai_chat_usage (โควตาแชต atomic แยกจากโควตาสุ่ม); ทดลองใน txn + rollback ก่อนวาง
+- [ai-recommend-rules.yml] — โควตา (login 30 / guest 5 / IP 30), จำนวน (ค่าเริ่มต้น 1, กว้าง 3, สูงสุด 5), หน่วย, เลขไทย/คำ (list —
+  Spring bind คีย์ไทยใน map ไม่ได้), คำปฏิเสธ, มื้อ, คำพ้องความชอบ, วัตถุดิบ, unsupported (งบ/แคลอรี่/แพลน), chip, เกณฑ์ pool, ช่วงพัก
+- [service/airecommend] — ConditionParser (จำนวนเฉพาะคู่กับหน่วย/"ขออีก", คำปฏิเสธเป็นข้อห้ามแล้วลบออกก่อนหาเงื่อนไขบวก, history:
+  ข้อห้ามสะสม เงื่อนไขบวกใช้ของข้อความล่าสุด), PoolBuilder (ข้อห้ามเด็ดขาด — "ไม่กิน X" เทียบวัตถุดิบที่เป็นอาหาร + วัตถุดิบที่ขึ้นต้นด้วย X,
+  สิ่งที่แพ้เทียบทุกวัตถุดิบรวมเครื่องปรุง; ใกล้เคียงพอ = ตรง ≥ 1 เงื่อนไข และ ≥ 40% ของคะแนนสูงสุด; ผ่อนเงื่อนไขบวกทีละข้อ),
+  RotationPicker (ยังไม่เคยแนะนำก่อนเสมอ → วนรอบ: ตัดช่วงพัก K = min(10, pool/2) + คำตอบก่อนหน้า, สุ่มจากครึ่งที่เห็นนานที่สุดก่อน,
+  notice เริ่มวนรอบ / หัวข้อมีน้อยกว่าที่ขอ), เมนูชื่อเดียวกันหลายสูตรนับเป็นจานเดียว, AiAnswerWriter (prompt กัน injection,
+  schema {offTopic, recipeIds, reply}, ตรวจ C5 + ตัด "(id: N)" + template + บอกเรื่องที่ทำไม่ได้), AiChatService (lock ต่อผู้ใช้,
+  บันทึกเมนูที่แสดงจริง, log ไม่มีข้อความผู้ใช้), ConditionsToken (HMAC + หมดอายุ 24 ชม.), AiRecommendCleanupJob (guest > 30 วัน)
+- [api/airecommend] — GET /api/recommend/ai/config, POST /api/recommend/ai/chat (login + guest cookie kr_anon, 429 AI_CHAT_LIMIT);
+  like source "AI" (user_recipe_likes → ไปโผล่หน้าตรวจสอบของวิเคราะห์)
+- [frontend pages/recommend/ai-chat, ai-recommend.service.ts] — แชต 4 สถานะ, chip, ช่องพิมพ์ติดล่าง (Enter/Shift+Enter, 300 ตัว, ตัวนับ),
+  การ์ด 1 เมนู/หลายเมนู (grid 3 / มือถือเรียงลง), ขอเมนูอื่น, ถูกใจหลายเมนู, pop-up guest, aria-live; routes /recommend/ai,
+  /recommend และ /ask-ai redirect; ปุ่มหน้าหลักชี้มาที่นี่
+- เทสต์: `mvnw test` 206/206 (ใหม่: ConditionParserTest 7 (> 40 กรณี), RotationPickerTest 5, PoolBuilderTest 4, AiAnswerWriterTest 10,
+  AiRecommendControllerTest 9) · `ng build` ผ่าน · ui_ai_chat 26/26 (ใหม่) · ชุดเดิม 16 ชุดผ่านทั้งหมด (ui_close ปรับ /ask-ai → /recommend/ai)
+- qwen3.5:9b จริง 24 คำตอบ: เฉลี่ย 3.6 วิ (2.1–15.1 — ครั้งช้าคือโหลดโมเดล), llm 19/24, fallback 5/24 (ชื่อเมนูอื่นในคำตอบ 3,
+  ราคา 1, พูดถึงสิ่งที่ไม่เอา 1); ถามคำเดิม 18 ครั้ง: 14 จานไม่ซ้ำ แล้ววนรอบคละ ไม่ติดกัน
+- แก้หลังทดสอบจริง: เมนูต่างสูตรชื่อเดียวกันดูเหมือนซ้ำ → นับเป็นจานเดียว; LLM ใส่ "(id: 3)" ในคำตอบ → ตัดออก
+- หลังเทสต์: ปิด backend 8082, frontend 4300, mock LLM, Mailpit; ลบข้อมูลเทสต์ (ผู้ใช้, ประวัติ guest, ตัวนับโควตา) — DB + pgAdmin เปิดค้างไว้
+
+## 2026-10-04 (แนะนำเมนู AI: ระดับความตรงของวัตถุดิบ + ตัดประเภทเมนูที่ไม่ใช่มื้ออาหาร)
+- [PoolBuilder, ai-recommend-rules.yml] — วัตถุดิบ/เมนูที่พูดถึงแยก 2 ระดับ: ตรงมาก = ชื่อสั้น / tag / วัตถุดิบลำดับ 1–2 ของสูตร
+  (`main-ingredient-positions`), ตรงน้อย = วัตถุดิบลำดับหลัง / ชื่อยาว; คำที่เป็นส่วนของวัตถุดิบอื่นไม่นับ (`include-exceptions`
+  ต่อคำ เช่น ฟักทอง ← เมล็ดฟักทอง, มะพร้าว ← น้ำมันมะพร้าว/น้ำตาลมะพร้าว, ปลา ← น้ำปลา, ไก่ ← ซุปก้อนรสไก่);
+  มีเมนูตรงมาก >= 3 ชื่อ (`strong-match-min`) → pool มีเฉพาะกลุ่มตรงมาก
+  (เหตุ: "อยากกินฟักทอง" เคยได้คุกกี้ธัญพืช/คอนเฟลกคาราเมล (เมล็ดฟักทอง) และบัวลอย/แกงป่า (ฟักทองเป็นวัตถุดิบรอง))
+- [ai-recommend-rules.yml menu-categories, ConditionParser, Conditions] — ตัดเครื่องดื่ม 40, ค็อกเทล 16, ซอส/น้ำจิ้ม 5,
+  เนย/ของทาขนมปัง 2, ผลไม้อบแห้ง 5, ขนมขบเคี้ยว 9 = 60 จาก 710 เมนู (บางเมนูอยู่ 2 ประเภท) ยกเว้นผู้ใช้พูดถึงเอง:
+  words = ขอประเภทนั้น ("ขอเครื่องดื่ม"), allow-words = ปลดล็อกอย่างเดียว ("ของหวาน"/"ของว่าง" → ผลไม้อบแห้ง+ขนมขบเคี้ยว;
+  "ค็อกเทล" ปลดล็อกเครื่องดื่มด้วยเพราะมี tag เครื่องดื่ม); "ไม่เอาเครื่องดื่ม" ไม่ปลดล็อก.
+  ระบุจาก tag ก่อน (เครื่องดื่ม/ค็อกเทล/คุกกี้) — ซอส ของทาขนมปัง ผลไม้อบแห้ง ขนมขบเคี้ยวไม่มี tag เลยใช้ regex กับชื่อเมนู (config)
+- [RotationPicker] — ตอนวนรอบส่งให้ LLM เลือกเฉพาะครึ่งที่เห็นนานที่สุด (ถ้าพอ): รอบทดสอบจริงพบว่า LLM เลือกเมนูที่ชอบซ้ำ
+  และ "แกงเลียงใส่ฟักทอง" ไม่ถูกวนกลับมาเลยใน 11 ครั้ง
+- เทสต์: `mvnw test` 212/212 (ใหม่: ConditionParserTest ประเภทเมนู, PoolBuilderTest 3, RotationPickerTest ตัวเลือกลำเอียง,
+  AiRecommendControllerTest ข้อมูลจริง: ไม่มีเมนูในประเภทที่ตัดหลุดมา, pool ฟักทองเป็นกลุ่มตรงมาก, ขอเครื่องดื่มได้แต่เครื่องดื่ม)
+- qwen3.5:9b จริง: "อยากกินฟักทอง" 18 ครั้ง → pool 9 สูตร / 7 จาน ทุกจานมีฟักทองเป็นวัตถุดิบหลัก; ครบ 7 แล้ววนรอบ แต่ละจาน 2–3 ครั้ง
+  ไม่ติดกัน; 23 คำตอบ เฉลี่ย 2.8 วิ, llm 23/23
+- ⚠️ ยังไม่มีผล: การกรองอาหารที่แพ้ (PoolBuilder ตัดเมนูที่มีสิ่งที่แพ้จาก users.allergies) — users.allergies ว่างทุกแถว
+  และยังไม่มี UI ให้กรอก จึงยังไม่เคยตัดอะไรจริง (ต้องทำ UI/endpoint กรอกสิ่งที่แพ้ก่อน)
+- พบระหว่างทาง (ยังไม่แก้): ชื่อสั้นของเมนูที่ขึ้นต้นด้วย "วิธีชง"/"แกะสูตร" กลายเป็น "วิธีชง"/"แกะสูตร" (name-prefixes ใน
+  application.yml ไม่มีคำนี้) → แสดงชื่อผิด และการกันชื่อซ้ำนับเมนูเหล่านี้เป็นจานเดียวกัน; ผู้ใช้เทสต์ @example.com จากชุดเทสต์ auth/
+  random/OTP เดิมค้างใน DB (283 คน, วันนี้ 22) — ไม่ได้ลบ
+
+## 2026-10-04 (ชื่อเมนู, ของหวานที่ติด tag เครื่องดื่ม, ล้างบัญชีทดสอบ)
+- [RecipePresentation, application.yml name-prefixes] — ตัดคำนำหน้าซ้ำจนหมด + ตัดตัวเลขนำเมื่อตามด้วยคำนำหน้า; เพิ่ม สูตรวิธีทำ แจกวิธีทำ
+  แกะสูตร วิธีชง แจก. ชื่อที่แก้: วิธีชง×3 (คาปูชิโน่, โอเลี้ยงยกล้อ, โอเลี้ยง), แกะสูตร×2 (ซอสเคลือบไก่, ไก่ทอดสไตล์อเมริกัน),
+  สูตรวิธีทำ×2 (ชาบูหม่าล่า, โรตีกรอบ), แจกวิธีทำ×2 (ปลาส้ม, หมูเค็มรสเด็ด), "แจก สูตร…" (บาร์บีคิวเสียบไม้),
+  "แจกสูตร วิธีทำ…" (ไก่ทอดหาดใหญ่), "5 สูตรพิซซ่า" (พิซซ่า) = 12 เมนู. RecipeShortNameDataTest ตรวจทุกเมนูใน DB จริง
+  (ไม่มีชื่อสั้นที่ขึ้นต้นด้วยคำนำหน้า/วิธี/แกะ/แจก หรือเป็นตัวเลขล้วน). ยังเหลือแบบอื่น (ไม่ใช่คำนำหน้า): "Butter Tteok" → "Butter"
+  (ชื่ออังกฤษ 2 คำ), ชื่อที่มีเครื่องหมายคำพูด “…” ติดมา
+- [ai-recommend-rules.yml drink_dessert, PoolBuilder] — ของหวานที่ติด tag เครื่องดื่ม 6 เมนู (ปังชา, ปังเย็นนมชมพู, เฉาก๊วยนมสด,
+  ไข่มุกบราวน์ชูการ์, สตรอเบอร์รี่โยเกิร์ต, อาซาอิ) ปลดล็อกเมื่อขอ "ของหวาน"/"ขนมหวาน" ด้วย (field `releases: [drink]` —
+  ประเภทที่ไม่ล็อกเอง แต่ปลดประเภทที่ระบุ); "ขอเครื่องดื่ม" ยังได้เมนูเหล่านี้ตามเดิม. นมเหนียวโกโก้/โอเลี้ยงยกล้อ (tag ของหวาน) ยังนับเป็นเครื่องดื่ม
+- [AiRecommendControllerTest] — เทสต์วนรอบเทียบด้วยชื่อจาน (รอบใหม่อาจได้อีกสูตรของจานเดิม ซึ่งถูกต้อง)
+- [backend tests: support/TestUsers + 7 controller tests + RandomSpinRollbackTest] — @AfterEach ลบผู้ใช้พร้อมตัวนับโควตา USER
+  (random_spin_usage, ai_chat_usage ไม่มี FK — เดิมค้าง) + OTP ตามอีเมล และ sweep ชื่อ prefix+6 หลักที่ค้างจากรอบที่ถูก kill;
+  แชต AI ลบตัวนับ GUEST ของ cookie ที่ได้; RandomSpinRollbackTest ลบแถวใน finally
+- [ชุดเทสต์ API/Playwright 26 สคริปต์ ใน scratchpad + test_cleanup.py] — track(R): ลบบัญชี (ชื่อมี R, สร้างหลังเริ่มรอบ, อีเมล
+  example.com/.org หรือไม่มี) + ตัวนับโควตา + OTP + ประวัติ guest ที่เกิดในรอบ ตอนจบทุกกรณี (exception/assert/Ctrl+C/SIGTERM);
+  ถูก kill แบบ hard → รอบถัดไปลบให้จาก ledger. ทดสอบตัวเอง 5/5 (exception, kill, ไม่แตะบัญชีอีเมลอื่น)
+  (ต้นเหตุบัญชีค้าง: ชุด api_random, api_spin2, api_test3, ui_test3, ui_random, ui_spin2, ui_guest429 ไม่ลบเลย และชุดอื่นลบตอนท้ายสคริปต์เท่านั้น)
+- รันครบ 1 รอบ: `mvnw test` 213/213; Playwright/API 17 ชุดผ่านทั้งหมด (ui_analysis 1 ข้อ timing flake รอบแรก → รันซ้ำ 55/55;
+  api_test3 ต้องเปิด Mailpit แบบไม่ใช้ --rm เพราะชุดนี้ stop/start Mailpit เอง และต้องตั้ง ip-max-requests=100 ให้ backend เทสต์ → 49/49);
+  บัญชี @example.com ก่อน 283 → หลัง 283 (ไม่เพิ่ม), ledger ว่าง
+- บัญชี @example.com ที่ค้าง 283 บัญชี: pg_dump แล้ว (database/backup/mealrec_before_example_cleanup_2026-10-04_0745.dump),
+  ทดลองลบใน transaction + ROLLBACK แล้ว — รออนุมัติ (ยังไม่ลบ)
+- [test_cleanup.py] — เพิ่ม: ตัวนับโควตา USER ที่ไม่มีเจ้าของและถูกใช้ในรอบนี้ก็ลบด้วย (สคริปต์ที่ลบผู้ใช้เองก่อนจบทำให้ตัวนับค้าง — พบ 1 แถวจากรอบรัน)
+  ทดสอบตัวเองเพิ่ม 2/2; การทดลองลบบัญชีค้างรวมตัวนับ USER ที่ไม่มีเจ้าของ (ai_chat_usage 29 แถว) ด้วย — รออนุมัติ
+
+## 2026-10-04 (ลบบัญชี @example.com, ชื่อสั้นอังกฤษ/เครื่องหมายคำพูด)
+- [DB] — ลบบัญชี @example.com 283 บัญชีตามที่อนุมัติ (pg_dump ก่อน: database/backup/mealrec_before_example_delete_2026-10-04_0818.dump):
+  users 283, refresh_tokens 381, random_spin_history 367, password_reset_otp 141, random_spin_usage 104, user_recipe_likes 77,
+  password_reset_token 38, ai_chat_usage 29 (ตัวนับ USER ไม่มีเจ้าของ); ข้อมูลเมนู/eating_analysis ไม่เปลี่ยน (ตรงกับที่ทดลอง).
+  เหลือ 26 บัญชี (example.com = 0); baba, kumo, nana, test888 ยังอยู่
+- บัญชีทดสอบไม่มีอีเมล 22 บัญชี (noemail×9, uitest×6, John4751/John01x4751/John3477/John01x3477, Ui3094, Ui5567, testuser3672):
+  pg_dump แล้ว (database/backup/mealrec_before_noemail_cleanup_2026-10-04_0819.dump), ทดลอง + ROLLBACK → users 22, refresh_tokens 37
+  ตารางอื่น 0 — รออนุมัติ
+- [RecipePresentation] — ชื่อสั้น: ชื่อในเครื่องหมายคำพูดใช้ข้อความข้างใน (“สังขยาฟักทอง” → สังขยาฟักทอง, 14 เมนู) และตัดเครื่องหมาย
+  ที่ขอบชื่อเสมอ; ชื่ออังกฤษหลายคำใช้คำอังกฤษที่ติดกันจนถึงคำไทย (Butter Tteok, Blue Margarita, Jalapeno Grapefruit Margarita,
+  Margarita Basic, Watermelon Margarita; B-52, Ratatouille เหมือนเดิม). RecipeShortNameDataTest ตรวจทุกเมนูเพิ่ม 2 กรณีนี้
+  (ไม่มีเครื่องหมายคำพูดที่ขอบชื่อ, ไม่ตัดกลางชื่ออังกฤษ). `mvnw test` 213/213
+- [DB] — ลบบัญชีทดสอบไม่มีอีเมล 22 บัญชีตามที่อนุมัติ (pg_dump ก่อน: database/backup/mealrec_before_noemail_delete_2026-10-04_0826.dump):
+  users 22, refresh_tokens 37, ตารางอื่น 0 (ตรงกับที่ทดลอง). เหลือ 4 บัญชี: baba, kumo, nana, test888; ข้อมูลเมนูไม่เปลี่ยน
