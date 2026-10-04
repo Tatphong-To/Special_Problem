@@ -1,13 +1,20 @@
 package com.food.backend.api.auth.dto;
 
-/** ผลลัพธ์ของ register / login / refresh. expiresIn = อายุ access token (วินาที). */
+import java.util.UUID;
+
+/** ผลลัพธ์ของ register / login / refresh. expiresIn = อายุ access token (วินาที). ไม่มี password hash. */
 public record TokenResponse(
         String accessToken,
         String refreshToken,
         String tokenType,
-        long expiresIn
+        long expiresIn,
+        UserInfo user
 ) {
-    public static TokenResponse bearer(String accessToken, String refreshToken, long expiresIn) {
-        return new TokenResponse(accessToken, refreshToken, "Bearer", expiresIn);
+    /** avatarUrl (V11) = รูปโปรไฟล์ใน navbar; null = ใช้ตัวอักษรแรกของ username */
+    public record UserInfo(UUID id, String username, String email, String displayName, String avatarUrl) {
+    }
+
+    public static TokenResponse bearer(String accessToken, String refreshToken, long expiresIn, UserInfo user) {
+        return new TokenResponse(accessToken, refreshToken, "Bearer", expiresIn, user);
     }
 }

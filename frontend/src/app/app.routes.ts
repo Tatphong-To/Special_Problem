@@ -1,31 +1,56 @@
 import { Routes } from '@angular/router';
 import { KinraiComponent } from './pages/kinrai/kinrai.component';
-import { Step3BudgetComponent } from './pages/preference/step3-budget/step3-budget.component';
-import { Step2FoodtypeComponent } from './pages/preference/step2-foodtype/step2-foodtype.component';
-import { Step1TasteComponent } from './pages/preference/step1-taste/step1-taste.component';
+import { RandomModeComponent } from './pages/recommend/random-mode/random-mode.component';
+import { MenuDetailComponent } from './pages/menu/menu-detail/menu-detail.component';
 import { HomeComponent } from './pages/homes/home/home.component';
-import { RandomComponent } from './pages/homes/random/random.component';
-import { ReccommendComponent } from './pages/homes/reccommend/reccommend.component';
-import { HistoryComponent } from './pages/homes/history/history.component';
+import { AiChatComponent } from './pages/recommend/ai-chat/ai-chat.component';
 import { AnalysisComponent } from './pages/homes/analysis/analysis.component';
+import { HistoryComponent } from './pages/homes/history/history.component';
+import { LikedRecipesComponent } from './pages/homes/history/liked/liked-recipes.component';
+import { AnalysisReviewComponent } from './pages/analysis/review/analysis-review.component';
+import { AnalysisProcessingComponent } from './pages/analysis/processing/analysis-processing.component';
+import { AnalysisResultComponent } from './pages/analysis/result/analysis-result.component';
 import { LoginComponent } from './pages/homes/login/login.component';
 import { RegisterComponent } from './pages/homes/register/register.component';
+import { ProfileLayoutComponent } from './pages/profile/profile-layout.component';
+import { AccountComponent } from './pages/profile/account/account.component';
+import { ProfileDashboardComponent } from './pages/profile/profile-dashboard.component';
+import { authGuard, unsavedChangesGuard } from './auth.guard';
 
 export const routes: Routes = [
   { path: '', component: KinraiComponent },
-  {
-    path: 'preference', loadComponent: () =>
-      import('./pages/preference/step1-taste/step1-taste.component').then(
-        m => m.Step1TasteComponent)
-  },
-  { path: 'onboarding/step1', component: Step1TasteComponent },
-  { path: 'onboarding/step2', component: Step2FoodtypeComponent },
-  { path: 'onboarding/step3', component: Step3BudgetComponent },
   { path: 'home', component: HomeComponent },
-  { path: 'random-menu', component: RandomComponent },
-  { path: 'ask-ai', component: ReccommendComponent},
-  {path: 'history', component: HistoryComponent},
-  {path: 'analysis', component: AnalysisComponent},
+  // โหมดสุ่มเมนู (แท็บ "แนะนำ" active เพราะอยู่ใต้ /recommend)
+  { path: 'recommend/random', component: RandomModeComponent },
+  { path: 'random-menu', redirectTo: 'recommend/random' },
+  // รายละเอียดเมนู (public) — การ์ดเมนูหน้า home และปุ่มถูกใจในหน้าผลสุ่มลิงก์มาที่นี่
+  { path: 'menu/:id', component: MenuDetailComponent },
+  // แนะนำเมนูด้วย AI แบบแชต (login + guest) — แท็บ "แนะนำ" (/recommend) และ /ask-ai เดิมพามาที่นี่
+  { path: 'recommend/ai', component: AiChatComponent },
+  { path: 'recommend', redirectTo: 'recommend/ai', pathMatch: 'full' },
+  { path: 'ask-ai', redirectTo: 'recommend/ai' },
+  // หน้าโปรไฟล์ (ต้อง login) — เมนู "ประวัติ" ใน sidebar ไปที่ /history
+  {
+    path: 'profile',
+    component: ProfileLayoutComponent,
+    canActivate: [authGuard],
+    children: [
+      { path: '', component: AccountComponent, canDeactivate: [unsavedChangesGuard] },
+      { path: 'dashboard', component: ProfileDashboardComponent },
+      { path: 'history', redirectTo: '/history' }
+    ]
+  },
+  // ประวัติการใช้งาน — ทุกคนเข้าได้ (ไม่ login เห็นหน้าชวนเข้าสู่ระบบ); เมนูที่ถูกใจทั้งหมดต้อง login
+  { path: 'history', component: HistoryComponent },
+  { path: 'history/liked', component: LikedRecipesComponent, canActivate: [authGuard] },
+  // วิเคราะห์พฤติกรรมการกิน — หน้าแรกทุกคนเข้าได้, หน้าอื่นต้อง login (แท็บ "วิเคราะห์" active ทุกหน้า)
+  { path: 'analysis', component: AnalysisComponent },
+  { path: 'analysis/review', component: AnalysisReviewComponent, canActivate: [authGuard] },
+  { path: 'analysis/processing/:id', component: AnalysisProcessingComponent, canActivate: [authGuard] },
+  { path: 'analysis/result/:id', component: AnalysisResultComponent, canActivate: [authGuard] },
   { path: 'login', component: LoginComponent },
-  { path: 'signup', component: RegisterComponent }
+  { path: 'register', component: RegisterComponent },
+  { path: 'signup', redirectTo: 'register' },
+  // หน้า forgot-password เดิมเปลี่ยนเป็น pop-up บนหน้า Login
+  { path: 'forgot-password', redirectTo: '/login?forgot=1' }
 ]; 

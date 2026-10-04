@@ -34,6 +34,10 @@ public class RefreshToken {
     @Column(nullable = false)
     private boolean revoked = false;
 
+    /** V6: ออกตอนติ๊ก "จำฉัน" → อายุยาว และ rotate แล้วยังยาวเหมือนเดิม */
+    @Column(name = "remember_me", nullable = false)
+    private boolean rememberMe = false;
+
     @Column(name = "created_at", nullable = false, updatable = false, insertable = false)
     private OffsetDateTime createdAt;
 }

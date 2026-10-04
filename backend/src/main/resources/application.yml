@@ -2,6 +2,10 @@ spring:
   application:
     name: backend
 
+  # กฎของฟีเจอร์วิเคราะห์พฤติกรรมการกิน (คะแนน / BMI / แบบสอบถาม / มื้อ) แยกไว้ไฟล์เดียว แก้ได้โดยไม่แก้โค้ด
+  config:
+    import: classpath:analysis-rules.yml, classpath:ai-recommend-rules.yml
+
   # เราใช้ JWT ล้วน ไม่มี form-login / basic-auth → ปิด default in-memory user
   # (ไม่งั้น log มี "Using generated security password" ทุกครั้งที่ start ทำให้สับสน)
   autoconfigure:
@@ -24,6 +28,31 @@ spring:
       hibernate:
         format_sql: true
 
+  # อัปโหลดรูปโปรไฟล์: ขีดจำกัดจริง 5MB ตรวจในโค้ด (ข้อความไทยรายช่อง); ที่นี่เผื่อไว้ 6MB ให้คำขอไปถึง controller
+  servlet:
+    multipart:
+      max-file-size: 6MB
+      max-request-size: 7MB
+
+  # SMTP สำหรับส่ง OTP ลืมรหัสผ่าน — ค่าจริงมาจาก .env (ดู .env.example: Gmail + App Password)
+  # default = SMTP ทดสอบในเครื่อง (เช่น Mailpit ที่ localhost:1025) ไม่ต้อง auth
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      "[mail.smtp.auth]": ${MAIL_SMTP_AUTH:false}
+      "[mail.smtp.starttls.enable]": ${MAIL_STARTTLS:false}
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
+
+  # devtools เปิดค่านี้เป็น true อัตโนมัติ → log "Resolved [MethodArgumentNotValidException ... rejected value [...]]"
+  # ซึ่งมีรหัสผ่าน/OTP ที่ผู้ใช้กรอกผิดอยู่ในนั้น — ปิดเสมอ (error ตอบ client ผ่าน GlobalExceptionHandler อยู่แล้ว)
+  mvc:
+    log-resolved-exception: false
+
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -38,3 +67,87 @@ jwt:
   secret: ${JWT_SECRET}
   access-token-ttl: 900        # วินาที = 15 นาที (access = JWT stateless)
   refresh-token-ttl: 1209600   # วินาที = 14 วัน (refresh = opaque, hash เก็บใน refresh_tokens)
+  refresh-token-ttl-remember: 2592000  # วินาที = 30 วัน — เมื่อติ๊ก "จำฉัน" (V6 refresh_tokens.remember_me)
+
+app:
+  # ลืมรหัสผ่านแบบ OTP 6 หลักทางอีเมล (วินาที)
+  password-reset:
+    otp-ttl: 300               # รหัสหมดอายุ 5 นาที
+    otp-max-attempts: 5        # ใส่ผิดครบ → ต้องขอรหัสใหม่
+    resend-cooldown: 60        # ขอรหัสซ้ำได้ทุก 60 วินาทีต่ออีเมล
+    max-requests-per-hour: 5   # โควตาขอรหัสต่ออีเมลต่อชั่วโมง
+    reset-token-ttl: 600       # token ตั้งรหัสใหม่ (หลังยืนยัน OTP) อายุ 10 นาที ใช้ครั้งเดียว
+    ip-max-requests: 10        # forgot-password ต่อ IP: ไม่เกิน 10 ครั้ง ...
+    ip-window: 600             # ... ใน 10 นาที (กันไล่เช็กว่าอีเมลไหนมีบัญชี)
+  mail:
+    from: ${MAIL_FROM:KinRai <no-reply@kinrai.local>}
+
+  # หน้า "บัญชีของฉัน" (/api/users/me)
+  account:
+    password-max-failures: 5   # ยืนยันรหัสผ่านปัจจุบันผิด (ทุกจุดที่ยืนยันรหัสผ่านในหน้าโปรไฟล์ นับรวมกัน) ...
+    password-failure-window: 900   # ... ภายใน 15 นาที ครบแล้ว → 429 จนพ้นช่วง (ต่อบัญชี, เก็บในหน่วยความจำ)
+    avatar-max-bytes: 5242880  # 5MB — JPEG / PNG / WebP (ตรวจ content-type + magic bytes)
+    email-change-ticket-ttl: 900   # เปลี่ยนอีเมล: ticket หลังยืนยันรหัสผ่าน ใช้ได้ 15 นาที (OTP ใช้ app.password-reset.*)
+
+  # Cloudinary (รูปโปรไฟล์) — ค่าเชื่อมต่ออยู่ใน .env เท่านั้น: CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>
+  # ไม่ตั้ง = แอปเปิดได้ปกติ แต่ POST /api/users/me/avatar ตอบ 503
+  cloudinary:
+    url: ${CLOUDINARY_URL:}
+    folder: kinrai/avatars
+    size: 400                  # ครอปจัตุรัส 400x400 จับใบหน้า (gravity face)
+
+  # สุ่มเมนู (V9) — นับ/ตัดโควตาที่ backend เท่านั้น
+  random:
+    zone: Asia/Bangkok         # วันรีเซ็ตเที่ยงคืนเวลาไทย (เวลา server)
+    user-daily-limit: 5        # ครั้ง/วัน/บัญชี
+    guest-daily-limit: 1       # ครั้ง/วัน/Anonymous ID (cookie kr_anon)
+    ip-daily-limit: 10         # เพดาน guest ต่อ IP ต่อวัน (เก็บใน DB — restart ไม่รีเซ็ต)
+    usage-retention-days: 7    # scheduled job ลบ random_spin_usage ที่เก่ากว่านี้
+    banner-size: 8             # จำนวนรูปแบนเนอร์หน้าโหมดสุ่ม
+    banner-min-size: 5         # ตรงความชอบน้อยกว่านี้ → เติมเมนูอื่นแบบสุ่ม
+    anon-cookie-name: kr_anon
+    anon-cookie-max-age-days: 365
+    anon-id-secret: ${ANON_ID_SECRET}   # ไม่มี default โดยตั้งใจ — ต้องมาจาก .env
+    ip-hash-secret: ${IP_HASH_SECRET}
+
+  # การเลือกเมนูตอนกดสุ่ม (RandomMenuPicker)
+  random-pick:
+    explore-rate: 0.2          # โอกาสสุ่มจากเมนูทั้งหมดโดยไม่สนคะแนน (ให้เจอเมนูใหม่ๆ)
+    recent-days: 7             # ไม่ให้ได้เมนูที่สุ่มได้ภายในกี่วันล่าสุด (ไม่พอ → ผ่อนกฎ)
+    exclude-desserts-unless-sweet: true   # ไม่ได้เลือก "รสหวาน" → ตัดเมนูกลุ่มของหวาน (tag ของ sweet)
+    guest-history-retention-days: 7       # cleanup ลบ random_spin_history ของ guest ที่เก่ากว่านี้
+
+  # เมนูที่ข้อมูล "น่าจะไม่ตรง" กับชื่อ (ผลตรวจ scraper/data/audit/recipe_data_audit.csv) — ระหว่างรอแก้ข้อมูล
+  recipe-quality:
+    exclude-suspects: true     # ซ่อนจากการสุ่ม + รูปแบนเนอร์ (หน้า /menu/:id ยังเปิดได้)
+    suspect-ids-file: classpath:recipe-quality/suspect-recipes.txt
+
+  # การแสดงผลเมนู (การ์ดผลสุ่ม + หน้ารายละเอียด) — ยังไม่มีโภชนาการรายเมนู → ป้ายอิงจาก tag
+  recipe-display:
+    max-chips: 3
+    name-prefixes: [รวมสูตรวิธีทำ, สูตรวิธีทำ, แจกวิธีทำ, แจกสูตร, แกะสูตร, วิธีทำ, วิธีชง, สูตร, แจก]   # ตัดซ้ำได้ (เรียงยาวก่อน)
+    description-prefixes: [วิธีทำ]   # ตัดออกจากต้นคำอธิบายตอนแสดงผล (ข้อมูลใน DB ไม่เปลี่ยน)
+    highlights:
+      - { label: สุขภาพดี, icon: heart, tags: [อาหารเพื่อสุขภาพ, เมนูอาหารคลีน, อาหารว่างเพื่อสุขภาพ, เมนูสุขภาพ, เมนูเพื่อสุขภาพ, เมนูดีต่อสุขภาพ] }
+      - { label: มังสวิรัติ, icon: leaf, tags: [อาหารมังสวิรัติ] }
+      - { label: โปรตีน, icon: protein, tags: [เมนูไก่, เมนูหมู, เมนูกุ้ง, เมนูปลา, เมนูเนื้อ, เมนูไข่, เมนูหมูสับ, เมนูสะโพกไก่, เมนูปลาหมึก, เมนูปู, เมนูเป็ด, เมนูปลาแซลมอน] }
+      - { label: ทำง่าย, icon: clock, tags: [เมนูทำง่าย, เมนูที่ทำง่าย] }
+      - { label: อาหารจานเดียว, icon: plate, tags: [อาหารจานเดียว] }
+
+  # โปรไฟล์ความชอบ = ค่าจาก pop-up + เมนูที่ถูกใจ (ไม่เก็บคะแนนลง DB คำนวณทุกครั้ง)
+  preference-profile:
+    popup-weight: 3            # คะแนนตั้งต้นต่อ tag จาก pop-up
+    like-weight: 1             # คะแนนต่อ tag ของเมนูที่ถูกใจ (วันที่กด)
+    like-half-life-days: 30    # like เก่า 30 วัน มีน้ำหนักเหลือครึ่งหนึ่ง
+
+  # LLM สำหรับเขียนคำแนะนำในหน้าผลวิเคราะห์ (คะแนนคำนวณด้วยโค้ด LLM เขียนแค่ข้อความ) — ค่าเชื่อมต่อมาจาก .env
+  #   provider: ollama | none (none = ใช้คำแนะนำสำรองจาก template เสมอ)
+  llm:
+    provider: ${LLM_PROVIDER:ollama}
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+    model: ${LLM_MODEL:qwen3.5:9b}       # สลับเป็น qwen2.5:7b ได้ด้วย LLM_MODEL ไม่ต้องแก้โค้ด
+    timeout: ${LLM_TIMEOUT:45s}         # รวมการลองใหม่ 1 ครั้ง (คำตอบว่าง / JSON ผิด) — หมดเวลา → template
+    keep-alive: ${LLM_KEEP_ALIVE:30m}   # ให้ Ollama เก็บโมเดลไว้ใน VRAM (ไม่ต้องโหลดใหม่ 6-30 วิ)
+    warmup-on-startup: ${LLM_WARMUP:true}   # โหลดโมเดลล่วงหน้าตอน backend เริ่ม (ทำเบื้องหลัง ไม่บล็อกแอป)
+    temperature: 0.3
+    num-predict: 400

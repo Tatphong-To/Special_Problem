@@ -48,6 +48,9 @@ public class SecurityConfig {
                         // Browse / Search API — public read-only (Phase 5.6)
                         .requestMatchers(org.springframework.http.HttpMethod.GET,
                                 "/api/recipes/**", "/api/ingredients/**", "/api/tags", "/api/categories/**").permitAll()
+                        // สุ่มเมนู — guest ใช้ได้ (นับโควตาด้วย cookie kr_anon); มี JWT → นับเป็นบัญชี
+                        .requestMatchers("/api/recommend/random/**").permitAll()
+                        .requestMatchers("/api/recommend/ai/**").permitAll()
                         // /error ต้อง permit ไม่งั้น error dispatch (404/500) ทุกอันบน path ที่ต้อง auth
                         // จะกลายเป็น 401 บัง status จริง
                         .requestMatchers("/error").permitAll()

@@ -1,59 +1,73 @@
-<div class="login-page">
+<app-auth-layout>
 
-  <button class="close-btn" routerLink="/home" aria-label="ยกเลิก กลับหน้าหลัก">✕</button>
+  <h1 id="login-title" class="auth-title">Welcome to<br>KinRai</h1>
+  <p class="auth-subtitle">
+    ขอบคุณที่สนใจมาเป็นส่วนหนึ่งของเรา<br>
+    หวังว่าท่านจะได้รับประสบการณ์ดีๆ
+  </p>
 
-  <!-- ---------- Left: illustration panel ---------- -->
-  <div class="illustration-panel">
-    <img src="images/main/login.png" alt="KinRai" class="illustration-img">
-  </div>
+  <form (ngSubmit)="submit()" class="auth-form" novalidate>
 
-  <!-- ---------- Right: form panel ---------- -->
-  <div class="form-panel">
-    <h1 class="title">Welcome to<br>KinRai</h1>
-    <p class="subtitle">
-      ขอบคุณที่สนใจมาเป็นส่วนหนึ่งของเรา<br>
-      หวังว่าท่านจะได้รับประสบการณ์ดีๆ
-    </p>
+    @if (flashMessage) {
+      <p class="auth-success" role="status">{{ flashMessage }}</p>
+    }
 
-    <form (ngSubmit)="submit()" class="login-form">
-
-      <div class="field">
-        <label for="username">Username</label>
-        <input
-          id="username"
-          type="text"
-          name="username"
-          [(ngModel)]="username"
-          autocomplete="username">
+    <div class="auth-field">
+      <label for="login-username">Username</label>
+      <div class="auth-input" [class.invalid]="errors.username">
+        <input id="login-username" type="text" name="username" autocomplete="username"
+               placeholder="Username หรืออีเมล" maxlength="255"
+               [(ngModel)]="username" (ngModelChange)="onInput()"
+               [attr.aria-invalid]="!!errors.username" aria-describedby="login-username-error">
       </div>
+      @if (errors.username) {
+        <p class="auth-error" id="login-username-error">{{ errors.username }}</p>
+      }
+    </div>
 
-      <div class="field">
-        <label for="password">Password</label>
-        <input
-          id="password"
-          type="password"
-          name="password"
-          [(ngModel)]="password"
-          autocomplete="current-password">
+    <div class="auth-field">
+      <label for="login-password">Password</label>
+      <div class="auth-input" [class.invalid]="errors.password">
+        <input id="login-password" type="password" name="password" autocomplete="current-password"
+               [(ngModel)]="password" (ngModelChange)="onInput()"
+               [attr.aria-invalid]="!!errors.password" aria-describedby="login-password-error">
       </div>
+      @if (errors.password) {
+        <p class="auth-error" id="login-password-error">{{ errors.password }}</p>
+      }
+    </div>
 
-      <p class="error-text" *ngIf="errorMessage">{{ errorMessage }}</p>
+    <div class="auth-row">
+      <label class="auth-remember">
+        <input type="checkbox" name="remember" [(ngModel)]="remember">
+        <span>จำฉัน</span>
+      </label>
+      <button #forgotLink type="button" class="auth-link" (click)="openForgot()"
+              aria-haspopup="dialog">ลืมรหัสผ่าน?</button>
+    </div>
 
-      <div class="row-between">
-        <label class="remember">
-          <input type="checkbox" name="remember" [(ngModel)]="remember">
-          <span>Remember</span>
-        </label>
-        <a routerLink="/forgot-password" class="forget-link">Forget Password ?</a>
-      </div>
+    @if (errorMessage) {
+      <p class="auth-form-error" role="alert">{{ errorMessage }}</p>
+    }
 
-      <button type="submit" class="login-btn" [disabled]="isSubmitting">
-        {{ isSubmitting ? 'กำลังเข้าสู่ระบบ...' : 'Login' }}
-      </button>
+    <button type="submit" class="auth-submit" [disabled]="isSubmitting" [attr.aria-busy]="isSubmitting">
+      @if (isSubmitting) {
+        <span class="auth-spinner" aria-hidden="true"></span>
+        <span>กำลังเข้าสู่ระบบ...</span>
+      } @else {
+        <span>เข้าสู่ระบบ</span>
+      }
+    </button>
 
-      <a routerLink="/signup" class="signup-link">Sign up</a>
+    <div class="auth-footer">
+      ยังไม่มีบัญชี?
+      <button type="button" class="auth-link" (click)="goToRegister()">ลงทะเบียน</button>
+    </div>
 
-    </form>
-  </div>
+  </form>
 
-</div>
+</app-auth-layout>
+
+@if (forgotOpen) {
+  <app-forgot-password-dialog (closed)="onForgotClosed($event)"></app-forgot-password-dialog>
+}

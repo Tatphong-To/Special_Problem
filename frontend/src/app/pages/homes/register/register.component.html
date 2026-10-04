@@ -1,1 +1,88 @@
-<p>register works!</p>
+<app-auth-layout>
+
+  <h1 id="register-title" class="auth-title">Welcome to<br>KinRai</h1>
+  <p class="auth-subtitle">
+    ขอบคุณที่สนใจมาเป็นส่วนหนึ่งของเรา<br>
+    หวังว่าท่านจะได้รับประสบการณ์ดีๆ
+  </p>
+
+  <form (ngSubmit)="submit()" class="auth-form" novalidate>
+
+    <div class="auth-field">
+      <label for="reg-username">Username</label>
+      <div class="auth-input" [class.invalid]="errors.username">
+        <input id="reg-username" type="text" name="username" autocomplete="username" maxlength="50"
+               [(ngModel)]="username" (ngModelChange)="onInput()"
+               [attr.aria-invalid]="!!errors.username" aria-describedby="reg-username-error">
+      </div>
+      @if (errors.username) {
+        <p class="auth-error" id="reg-username-error">{{ errors.username }}</p>
+      }
+    </div>
+
+    <div class="auth-field">
+      <label for="reg-email">Email</label>
+      <div class="auth-input" [class.invalid]="errors.email">
+        <input id="reg-email" type="email" name="email" autocomplete="email" inputmode="email" maxlength="254"
+               [(ngModel)]="email" (ngModelChange)="onInput()"
+               [attr.aria-invalid]="!!errors.email" aria-describedby="reg-email-error">
+      </div>
+      @if (errors.email) {
+        <p class="auth-error" id="reg-email-error">{{ errors.email }}</p>
+      }
+    </div>
+
+    <div class="auth-field">
+      <label for="reg-password">Password</label>
+      <div class="auth-input" [class.invalid]="errors.password">
+        <input id="reg-password" type="password" name="password" autocomplete="new-password"
+               [(ngModel)]="password" (ngModelChange)="onInput()"
+               [attr.aria-invalid]="!!errors.password" aria-describedby="reg-password-error">
+      </div>
+      @if (errors.password) {
+        <p class="auth-error" id="reg-password-error">{{ errors.password }}</p>
+      }
+    </div>
+
+    <div class="auth-field">
+      <label for="reg-confirm">Confirm Password</label>
+      <div class="auth-input" [class.invalid]="errors.confirmPassword">
+        <input id="reg-confirm" type="password" name="confirmPassword" autocomplete="new-password"
+               [(ngModel)]="confirmPassword" (ngModelChange)="onInput()"
+               [attr.aria-invalid]="!!errors.confirmPassword" aria-describedby="reg-confirm-error">
+      </div>
+      @if (errors.confirmPassword) {
+        <p class="auth-error" id="reg-confirm-error">{{ errors.confirmPassword }}</p>
+      }
+    </div>
+
+    <div class="auth-row">
+      <label class="auth-remember">
+        <input type="checkbox" name="remember" [(ngModel)]="remember">
+        <span>จำฉัน</span>
+      </label>
+    </div>
+
+    @if (formError) {
+      <p class="auth-form-error" role="alert">{{ formError }}</p>
+    }
+    @if (successMessage) {
+      <p class="auth-success inline" role="status">{{ successMessage }}</p>
+    }
+
+    <button type="submit" class="auth-submit" [disabled]="isSubmitting" [attr.aria-busy]="isSubmitting">
+      @if (isSubmitting) {
+        <span class="auth-spinner" aria-hidden="true"></span>
+        <span>กำลังลงทะเบียน...</span>
+      } @else {
+        <span>ลงทะเบียน</span>
+      }
+    </button>
+
+    <div class="auth-footer">
+      <button type="button" class="auth-link" (click)="goToLogin()">เข้าสู่ระบบ</button>
+    </div>
+
+  </form>
+
+</app-auth-layout>

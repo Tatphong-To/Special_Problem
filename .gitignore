@@ -26,3 +26,8 @@ backend/.env
 
 # NOTE: scraper/data/ และ database/excel/food_database.xlsx ตั้งใจ commit เข้า repo
 # (ข้อมูลดิบ/ข้อมูล clean มีค่า ใช้เวลา scrape นาน — AGENTS.md §4.6)
+
+# Local-only (ไฟล์เฉพาะเครื่อง / backup — ห้าม commit)
+docker-compose.override.yml
+database/backup/
+scraper/data/raw/recipe/backup/

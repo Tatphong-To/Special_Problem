@@ -4,18 +4,21 @@ import com.food.backend.api.auth.dto.LoginRequest;
 import com.food.backend.api.auth.dto.RegisterRequest;
 import com.food.backend.api.auth.dto.TokenResponse;
 import com.food.backend.domain.user.User;
-import com.food.backend.exception.EmailAlreadyExistsException;
 import com.food.backend.exception.InvalidCredentialsException;
+import com.food.backend.exception.DuplicateAccountException;
 import com.food.backend.repository.UserRepository;
 import com.food.backend.security.JwtService;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.UUID;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
 
 /**
- * register / login / refresh / logout. login key = email. access token = JWT (stateless),
+ * register / login / refresh / logout. login key = username (ไม่สนตัวพิมพ์; มี "@" ลอง email ด้วย — V4). access token = JWT (stateless),
  * refresh token = opaque + rotate ทุกครั้ง (ดู {@link RefreshTokenService}).
  */
 @Service
@@ -25,6 +28,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
+    private final String dummyHash;
 
     public AuthService(UserRepository users, PasswordEncoder passwordEncoder,
                        JwtService jwtService, RefreshTokenService refreshTokenService) {
@@ -32,41 +36,55 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
+        this.dummyHash = passwordEncoder.encode("timing-equalizer-not-a-real-password");
     }
 
     @Transactional
     public TokenResponse register(RegisterRequest req) {
-        String email = req.email().trim().toLowerCase();
-        if (users.findByEmail(email).isPresent()) {
-            throw new EmailAlreadyExistsException(email);
+        String username = req.username(); // trim แล้วใน RegisterRequest
+        String email = req.email();       // trim + lower-case แล้วใน RegisterRequest
+        Map<String, String> taken = new LinkedHashMap<>();
+        if (users.existsByUsernameIgnoreCase(username)) {
+            taken.put("username", DuplicateAccountException.USERNAME_TAKEN);
+        }
+        if (users.existsByEmailIgnoreCase(email)) {
+            taken.put("email", DuplicateAccountException.EMAIL_TAKEN);
+        }
+        if (!taken.isEmpty()) {
+            throw new DuplicateAccountException(taken);
         }
         User user = new User();
+        user.setUsername(username);
         user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(req.password()));
-        if (req.displayName() != null && !req.displayName().isBlank()) {
-            user.setDisplayName(req.displayName().trim());
+        try {
+            // flush ทันที: สมัครพร้อมกัน 2 คนจะชน unique index lower(username)/lower(email) ตรงนี้ → 409 แทน 500
+            users.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            throw new DuplicateAccountException(duplicateFieldOf(e));
         }
-        users.save(user);
-        return issueTokens(user.getId(), user.getEmail());
+        return issueTokens(user, req.rememberMe());
     }
 
     @Transactional
     public TokenResponse login(LoginRequest req) {
-        User user = users.findByEmail(req.email().trim().toLowerCase())
-                .orElseThrow(InvalidCredentialsException::new);
-        if (!passwordEncoder.matches(req.password(), user.getPasswordHash())) {
+        String id = req.username(); // trim แล้วใน LoginRequest
+        Optional<User> user = users.findByUsernameIgnoreCase(id)
+                .or(() -> id.contains("@") ? users.findFirstByEmailIgnoreCase(id) : Optional.empty());
+        // ไม่พบ user ก็ยังเทียบ BCrypt กับ hash หลอก → เวลาตอบใกล้กัน เดาไม่ได้ว่า username มีในระบบไหม
+        String hash = user.map(User::getPasswordHash).orElse(dummyHash);
+        boolean ok = passwordEncoder.matches(req.password(), hash);
+        if (user.isEmpty() || !ok) {
             throw new InvalidCredentialsException();
         }
-        return issueTokens(user.getId(), user.getEmail());
+        return issueTokens(user.get(), req.rememberMe());
     }
 
     @Transactional
     public TokenResponse refresh(String refreshToken) {
-        UUID userId = refreshTokenService.rotate(refreshToken);
-        String email = users.findById(userId)
-                .orElseThrow(InvalidCredentialsException::new)
-                .getEmail();
-        return issueTokens(userId, email);
+        RefreshTokenService.Rotated rotated = refreshTokenService.rotate(refreshToken);
+        User user = users.findById(rotated.userId()).orElseThrow(InvalidCredentialsException::new);
+        return issueTokens(user, rotated.rememberMe());
     }
 
     @Transactional
@@ -74,9 +92,20 @@ public class AuthService {
         refreshTokenService.revoke(refreshToken);
     }
 
-    private TokenResponse issueTokens(UUID userId, String email) {
-        String access = jwtService.generateAccessToken(userId, email);
-        String refresh = refreshTokenService.issue(userId);
-        return TokenResponse.bearer(access, refresh, jwtService.getAccessTokenTtlSeconds());
+    /** แยกช่องที่ชนจากชื่อ unique index (V4 ux_users_username_lower, V8 ux_users_email_lower, V1 users_email_key) */
+    private static Map<String, String> duplicateFieldOf(DataIntegrityViolationException e) {
+        String msg = String.valueOf(e.getMostSpecificCause().getMessage());
+        if (msg.contains("email")) {
+            return Map.of("email", DuplicateAccountException.EMAIL_TAKEN);
+        }
+        return Map.of("username", DuplicateAccountException.USERNAME_TAKEN);
+    }
+
+    private TokenResponse issueTokens(User user, boolean rememberMe) {
+        String access = jwtService.generateAccessToken(user.getId(), user.getEmail());
+        String refresh = refreshTokenService.issue(user.getId(), rememberMe);
+        var info = new TokenResponse.UserInfo(user.getId(), user.getUsername(), user.getEmail(), user.getDisplayName(),
+                user.getAvatarUrl());
+        return TokenResponse.bearer(access, refresh, jwtService.getAccessTokenTtlSeconds(), info);
     }
 }
