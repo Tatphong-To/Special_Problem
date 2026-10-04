@@ -1,0 +1,620 @@
+{
+ "Chinese five spice powder": {
+  "kind": "herb",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "Light corn syrup": {
+  "kind": "water",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "Sour mi": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.75,
+  "model": "qwen3.5:9b"
+ },
+ "Topping ตกแต่ง": {
+  "kind": "non_food",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "กลีบบัว": {
+  "kind": "herb",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "กันโดโมกิ": {
+  "kind": "food",
+  "groups": [
+   "protein"
+  ],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ก้านต้นบอนอ่อน": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ฃนมพาสเจอไรซ์": {
+  "kind": "food",
+  "groups": [
+   "protein"
+  ],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "งิ้วแห้ง": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "จิงจูฉ่าย": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "จิ๊กโฉ่ว": {
+  "kind": "herb",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ชะเอม หยิมมือ": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ชุนฉ่าย": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ซัตสึมะอาเกะ": {
+  "kind": "food",
+  "groups": [
+   "protein"
+  ],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ซัลเฟอร์ไดออกไซด์": {
+  "kind": "non_food",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ดราย เวอร์มุธ": {
+  "kind": "herb",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ดอกไม้กวาด": {
+  "kind": "non_food",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ดอกไม้จีน": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ตังกุย": {
+  "kind": "herb",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ตั้งฉ่าย": {
+  "kind": "food",
+  "groups": [
+   "protein"
+  ],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ตาลมะพร้าวแท้": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.75,
+  "model": "qwen3.5:9b"
+ },
+ "ทองคำเปลวตัดเป็นแผ่นเล็ก": {
+  "kind": "non_food",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ทาร์รากอนสับละเอียด": {
+  "kind": "herb",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "น้ำด่าง": {
+  "kind": "water",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "น้ำหวานเข้มข้นสีแดง": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.65,
+  "model": "qwen3.5:9b"
+ },
+ "น้ำอัดลม รสโคล่า": {
+  "kind": "water",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "น้ำอ้อยป่น": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "น้ำเกรฟฟรุตคั้นสด": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "น้ำเลม่อน": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "น้ำเลม่อนสด": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "น้ำแดงอุ่น": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.7,
+  "model": "qwen3.5:9b"
+ },
+ "น้ำแดงเฮลล์บลูบอย": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.7,
+  "model": "qwen3.5:9b"
+ },
+ "น้ำโซดา": {
+  "kind": "water",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "บลูคอลอสโซ่": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "บ๊วย": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "บ๊วยดอง": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "บ๊วยสด": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ปลาย่าง": {
+  "kind": "food",
+  "groups": [
+   "protein"
+  ],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ปาท่องโก๋จิ๋ว": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ฝอยทอง": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "มะกอกดอง": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "มะขามอ่อน": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "มะพร้าวคั่ว": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "มะพร้าวคั่วเหลืองกรอบ": {
+  "kind": "food",
+  "groups": [
+   "protein"
+  ],
+  "confidence": 0.7,
+  "model": "qwen3.5:9b"
+ },
+ "มะพร้าวซอย": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "มะอึก": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.6,
+  "model": "qwen3.5:9b"
+ },
+ "รถด่วน": {
+  "kind": "non_food",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "วุ้นบุกก้อน": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "สาร SP": {
+  "kind": "herb",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "หญ้าฝรั่น หยิบมือ": {
+  "kind": "herb",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "หญ้าเฉาก๊วย": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "หัวไชโป้หวานหั่นละเอียด": {
+  "kind": "food",
+  "groups": [
+   "protein"
+  ],
+  "confidence": 0.75,
+  "model": "qwen3.5:9b"
+ },
+ "อัลมอด์สไลด์": {
+  "kind": "food",
+  "groups": [
+   "protein"
+  ],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "อื่น": {
+  "kind": "non_food",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "อเมริกาโน่ ช็อต": {
+  "kind": "water",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "อ้อยตัดเป็นแท่งเล็ก แท่ง": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ฮันเปน": {
+  "kind": "food",
+  "groups": [
+   "protein"
+  ],
+  "confidence": 0.7,
+  "model": "qwen3.5:9b"
+ },
+ "ฮือก้วยลวกสุก แท่ง": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ฮือก๊วย": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ฮ่วยซัว": {
+  "kind": "food",
+  "groups": [
+   "protein"
+  ],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "เก๋ากี้": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "เครื่องเคียง": {
+  "kind": "non_food",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "เครื่องเคียงตามชอบ": {
+  "kind": "non_food",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "เครื่องแนม": {
+  "kind": "non_food",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "เคเปอร์สับละเอียด": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.75,
+  "model": "qwen3.5:9b"
+ },
+ "เง็กเต็ก": {
+  "kind": "food",
+  "groups": [
+   "protein"
+  ],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "เฉาก๊วย หั่นเต๋า": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "เซี่ยงจี๊": {
+  "kind": "food",
+  "groups": [
+   "protein"
+  ],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "เนื้อมะขาม": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.7,
+  "model": "qwen3.5:9b"
+ },
+ "เปราะหอม": {
+  "kind": "herb",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "เปลือกส้ม": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "เมล็ดงา": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "เม็ดบัวเชื่อม": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "เม็ดบัวแช่น้ำพอนุ่มต้มสุก": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "แครนเบอรี่อบแห้ง": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "แคลเซียมคลอไรด์": {
+  "kind": "non_food",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "แปะก๊วย": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.7,
+  "model": "qwen3.5:9b"
+ },
+ "แปะก๊วยต้มสุก": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "แปะก๊วยเชื่อม": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "แผ่นทองคำเปลว": {
+  "kind": "non_food",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "แผ่นทาโก้สำเร็จรูป": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "โกโบมากิ": {
+  "kind": "food",
+  "groups": [
+   "protein"
+  ],
+  "confidence": 0.75,
+  "model": "qwen3.5:9b"
+ },
+ "โซดา": {
+  "kind": "water",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "โซเดียมไฮดรอกไซด์ Food Grade": {
+  "kind": "non_food",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "โมจิคินจาคุ": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ใบขี้เหล็กต้ม": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ใบบัว": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ใบสาระเหน่": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ใบเหลียง": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ไชโป๊วสับ รส": {
+  "kind": "food",
+  "groups": [
+   "protein"
+  ],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ไชโป๊วเค็ม": {
+  "kind": "food",
+  "groups": [
+   "protein"
+  ],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ไชโป๊หวาน": {
+  "kind": "food",
+  "groups": [
+   "protein"
+  ],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ไส้คอลลาเจน": {
+  "kind": "food",
+  "groups": [
+   "protein"
+  ],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ไส้สังขยา": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ไส้แห้ง": {
+  "kind": "food",
+  "groups": [
+   "protein"
+  ],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ไอซิ่ง": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ },
+ "ไอศกรีม": {
+  "kind": "unknown",
+  "groups": [],
+  "confidence": 0.8,
+  "model": "qwen3.5:9b"
+ }
+}

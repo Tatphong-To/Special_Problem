@@ -362,6 +362,73 @@ def update_categories(commit: bool) -> int:
         conn.close()
 
 
+FOOD_GROUPS = ("protein", "carb", "mineral", "vitamin", "fat")
+
+
+def load_food_groups(commit: bool, exclude_llm: bool, ddl_file: str | None) -> int:
+    """แทนที่ ingredient_food_group ทั้งตารางด้วย ingredient_food_group.csv (idempotent: DELETE แล้ว INSERT).
+    match ด้วย name (UNIQUE). --ddl-file = รัน DDL ในทรานแซกชันเดียวกันก่อน (ใช้ทดลองตอนตารางยังไม่มี — dry-run เท่านั้น)"""
+    if ddl_file and commit:
+        print("ABORT: --ddl-file ใช้กับ dry-run เท่านั้น — ตารางจริงต้องสร้างด้วย Flyway migration")
+        return 2
+    df = _read(MATCH_DIR / "ingredient_food_group.csv")
+    conn = psycopg2.connect(DSN)
+    conn.autocommit = False
+    try:
+        with conn.cursor() as cur:
+            if ddl_file:
+                with open(ddl_file, encoding="utf-8") as f:
+                    cur.execute(f.read())
+            cur.execute("SELECT id, name FROM ingredient_master")
+            name_to_uuid = {name: str(uid) for uid, name in cur.fetchall()}
+
+            rows, missing, skipped_llm = [], [], 0
+            for r in df.itertuples():
+                groups = [g for g in _s(r.food_groups).split("|") if g in FOOD_GROUPS] if _s(r.food_groups) else []
+                if not groups:
+                    continue
+                if exclude_llm and r.source == "llm":
+                    skipped_llm += 1
+                    continue
+                uuid = name_to_uuid.get(_s(r.name, 150))
+                if uuid is None:
+                    missing.append(r.name)
+                    continue
+                conf = _num(r.confidence)
+                rows.extend((uuid, g, r.source, conf) for g in groups)
+
+            cur.execute("SELECT count(*) FROM ingredient_food_group")
+            before = cur.fetchone()[0]
+            cur.execute("DELETE FROM ingredient_food_group")
+            execute_values(cur, "INSERT INTO ingredient_food_group (ingredient_id, food_group, source, confidence) "
+                                "VALUES %s", rows, page_size=500)
+            cur.execute("SELECT food_group, source, count(*) FROM ingredient_food_group GROUP BY 1, 2 ORDER BY 1, 2")
+            dist = cur.fetchall()
+            cur.execute("SELECT count(DISTINCT ingredient_id) FROM ingredient_food_group")
+            ingredients = cur.fetchone()[0]
+            cur.execute("""SELECT count(*) FROM recipe r WHERE NOT EXISTS (
+                             SELECT 1 FROM recipe_ingredient ri JOIN ingredient_food_group g ON g.ingredient_id = ri.ingredient_id
+                             WHERE ri.menu_id = r.menu_id)""")
+            recipes_without = cur.fetchone()[0]
+
+        verb = "COMMITTED" if commit else "DRY-RUN"
+        print(f"{verb}: ingredient_food_group {before} -> {len(rows)} rows ({ingredients} ingredients; "
+              f"{skipped_llm} llm rows skipped; {len(missing)} csv names not in DB)")
+        if missing:
+            print(f"  csv names not in DB (first 5): {missing[:5]}")
+        for g, src, n in dist:
+            print(f"  {g:8} {src:6} {n}")
+        print(f"recipes with no food group: {recipes_without}")
+        if commit:
+            conn.commit()
+        else:
+            conn.rollback()
+            print("rolled back (dry-run).")
+        return 0
+    finally:
+        conn.close()
+
+
 # --- orchestration ----------------------------------------------------------------
 
 def run(commit: bool, allow_nonempty: bool) -> int:
@@ -430,7 +497,13 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--allow-nonempty", action="store_true", help="load even if target tables already have rows")
     parser.add_argument("--update-categories", action="store_true",
                         help="เฉพาะ backfill ingredient_master.category จาก ingredient_resolution.csv (ไม่โหลดอื่น)")
+    parser.add_argument("--food-groups", action="store_true",
+                        help="เฉพาะแทนที่ ingredient_food_group จาก ingredient_food_group.csv (ไม่โหลดอื่น)")
+    parser.add_argument("--exclude-llm", action="store_true", help="--food-groups: ไม่โหลดแถวที่ LLM จัด")
+    parser.add_argument("--ddl-file", help="--food-groups dry-run: รัน DDL (ร่าง migration) ก่อนในทรานแซกชันเดียวกัน")
     args = parser.parse_args(argv)
+    if args.food_groups:
+        raise SystemExit(load_food_groups(commit=args.commit, exclude_llm=args.exclude_llm, ddl_file=args.ddl_file))
     if args.update_categories:
         raise SystemExit(update_categories(commit=args.commit))
     raise SystemExit(run(commit=args.commit, allow_nonempty=args.allow_nonempty))
