@@ -15,7 +15,7 @@ import { RegisterComponent } from './pages/homes/register/register.component';
 import { ProfileLayoutComponent } from './pages/profile/profile-layout.component';
 import { AccountComponent } from './pages/profile/account/account.component';
 import { ProfileDashboardComponent } from './pages/profile/profile-dashboard.component';
-import { authGuard, unsavedChangesGuard } from './auth.guard';
+import { authGuard, loginOrGuestPage, unsavedChangesGuard } from './auth.guard';
 
 export const routes: Routes = [
   { path: '', component: KinraiComponent },
@@ -45,9 +45,10 @@ export const routes: Routes = [
   { path: 'history/liked', component: LikedRecipesComponent, canActivate: [authGuard] },
   // วิเคราะห์พฤติกรรมการกิน — หน้าแรกทุกคนเข้าได้, หน้าอื่นต้อง login (แท็บ "วิเคราะห์" active ทุกหน้า)
   { path: 'analysis', component: AnalysisComponent },
-  { path: 'analysis/review', component: AnalysisReviewComponent, canActivate: [authGuard] },
-  { path: 'analysis/processing/:id', component: AnalysisProcessingComponent, canActivate: [authGuard] },
-  { path: 'analysis/result/:id', component: AnalysisResultComponent, canActivate: [authGuard] },
+  // หน้าย่อยวิเคราะห์: ไม่ login → /analysis (หน้าชวนเข้าสู่ระบบ) พร้อม returnUrl
+  { path: 'analysis/review', component: AnalysisReviewComponent, canActivate: [loginOrGuestPage('/analysis')] },
+  { path: 'analysis/processing/:id', component: AnalysisProcessingComponent, canActivate: [loginOrGuestPage('/analysis')] },
+  { path: 'analysis/result/:id', component: AnalysisResultComponent, canActivate: [loginOrGuestPage('/analysis')] },
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
   { path: 'signup', redirectTo: 'register' },

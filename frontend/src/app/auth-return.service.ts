@@ -5,6 +5,11 @@ import { filter } from 'rxjs';
 /** หน้า auth — ปุ่ม X ต้องไม่พากลับมาที่หน้าเหล่านี้ */
 const AUTH_PATHS = ['/login', '/register', '/signup', '/forgot-password'];
 
+/** ?returnUrl= ที่รับได้: เฉพาะ path ภายในเว็บนี้ (กัน open redirect เช่น //evil.com, /\evil.com) — ไม่ผ่าน → fallback */
+export function safeReturnUrl(url: string | null | undefined, fallback = '/home'): string {
+  return url && url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/\\') ? url : fallback;
+}
+
 export function isAuthUrl(url: string): boolean {
   const path = url.split(/[?#]/)[0];
   return AUTH_PATHS.includes(path);

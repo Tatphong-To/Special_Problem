@@ -1,8 +1,9 @@
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../auth.service';
+import { safeReturnUrl } from '../../../auth-return.service';
 import {
   FieldErrors, collectErrors, confirmPasswordError, emailError, hasErrors, passwordError, usernameError
 } from '../../../auth.validators';
@@ -38,8 +39,14 @@ export class RegisterComponent {
 
   constructor(
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute
   ) {}
+
+  /** ?returnUrl= (เช่น /analysis จากหน้าชวนเข้าสู่ระบบ) — ไม่มี/ไม่ปลอดภัย → null (ไปหน้าหลักตามเดิม) */
+  private get returnUrl(): string | null {
+    return safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'), '') || null;
+  }
 
   onInput(): void {
     if (this.submitted) {
@@ -59,8 +66,9 @@ export class RegisterComponent {
     this.authService.register(this.username, this.email, this.password, this.confirmPassword, this.remember).subscribe({
       next: (res) => {
         this.authService.saveSession(res, this.remember); // navbar อ่าน isLoggedIn() → เปลี่ยนเป็นสถานะล็อกอิน
-        this.successMessage = 'ลงทะเบียนสำเร็จ! กำลังพาไปหน้าหลัก...';
-        setTimeout(() => this.router.navigate(['/home']), 700);
+        const back = this.returnUrl;
+        this.successMessage = back ? 'ลงทะเบียนสำเร็จ! กำลังพากลับไปหน้าเดิม...' : 'ลงทะเบียนสำเร็จ! กำลังพาไปหน้าหลัก...';
+        setTimeout(() => this.router.navigateByUrl(back ?? '/home'), 700);
       },
       error: (err: HttpErrorResponse) => {
         this.isSubmitting = false;
@@ -72,7 +80,8 @@ export class RegisterComponent {
   }
 
   goToLogin(): void {
-    this.router.navigate(['/login']);
+    const back = this.returnUrl;
+    this.router.navigate(['/login'], back ? { queryParams: { returnUrl: back } } : {});
   }
 
   private validate(): FieldErrors<Field> {

@@ -1,20 +1,25 @@
 import { Component, OnDestroy, computed, effect, inject, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { NavbarComponent } from '../../../shared/navbar/navbar.component';
 import { ArtImageComponent } from '../../../shared/art-image/art-image.component';
 import { AuthService } from '../../../auth.service';
 import { AnalysisService, LatestSummary } from '../../../analysis.service';
+import { safeReturnUrl } from '../../../auth-return.service';
+import { GuestEmptyStateComponent } from '../../../shared/guest-empty-state/guest-empty-state.component';
 
 /**
  * หน้าแรกวิเคราะห์พฤติกรรมการกิน (/analysis) — ทุกคนเข้าได้.
- * "เริ่มต้นตรวจสอบ" → /analysis/review (ไม่ login → authGuard พาไป Login พร้อม returnUrl แล้วกลับมา).
- * การ์ดสรุป (คะแนนล่าสุด + ผลต่างจากครั้งก่อน, เมนูที่บันทึกวันนี้) แสดงเฉพาะผู้ใช้ที่ login — ไม่มีผล → ข้อความว่าง (ไม่แต่งตัวเลข)
+ * ไม่ login → หน้าชวนเข้าสู่ระบบ (GuestEmptyState) และไม่เรียก API; หน้าย่อย /analysis/* ตอนไม่ login ถูกส่งมาที่นี่
+ * พร้อม ?returnUrl=<หน้าเดิม> → ปุ่ม "เข้าสู่ระบบ"/"สมัครสมาชิก" พากลับไปหน้านั้น (ไม่มี → /analysis).
+ * login → แถบรูป 5 หมู่ + "เริ่มต้นตรวจสอบ" (→ /analysis/review) + การ์ดสรุป (คะแนนล่าสุด + ผลต่างจากครั้งก่อน,
+ * เมนูที่บันทึกวันนี้) — ไม่มีผล → ข้อความว่าง (ไม่แต่งตัวเลข)
  */
 @Component({
   selector: 'app-analysis',
   standalone: true,
-  imports: [NavbarComponent, RouterLink, ArtImageComponent],
+  imports: [NavbarComponent, RouterLink, ArtImageComponent, GuestEmptyStateComponent],
   templateUrl: './analysis.component.html',
   styleUrl: './analysis.component.css'
 })
@@ -25,6 +30,12 @@ export class AnalysisComponent implements OnDestroy {
   private sub?: Subscription;
 
   readonly loggedIn = computed(() => !!this.auth.currentUser());
+  private readonly query = toSignal(inject(ActivatedRoute).queryParamMap);
+  /** หลัง login กลับไป: returnUrl ที่เป็นหน้าในส่วนวิเคราะห์เท่านั้น ไม่งั้น /analysis */
+  readonly guestReturnUrl = computed(() => {
+    const url = safeReturnUrl(this.query()?.get('returnUrl'), '/analysis');
+    return url === '/analysis' || url.startsWith('/analysis/') || url.startsWith('/analysis?') ? url : '/analysis';
+  });
   readonly groupImages = [
     { key: 'protein', alt: 'หมู่ 1 เนื้อสัตว์ ไข่ นม ถั่ว' },
     { key: 'carb', alt: 'หมู่ 2 ข้าว แป้ง' },

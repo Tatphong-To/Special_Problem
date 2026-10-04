@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../auth.service';
+import { safeReturnUrl } from '../../../auth-return.service';
 import { FieldErrors, collectErrors, hasErrors, loginIdentifierError, loginPasswordError } from '../../../auth.validators';
 import { AuthLayoutComponent } from '../../../shared/auth-layout/auth-layout.component';
 import { ForgotPasswordDialogComponent } from './forgot-password-dialog/forgot-password-dialog.component';
@@ -85,12 +86,13 @@ export class LoginComponent implements OnInit {
 
   /** ?returnUrl=/recommend/random (เช่น guest ใช้สิทธิ์สุ่มครบแล้วกดเข้าสู่ระบบ) — รับเฉพาะ path ภายในเว็บนี้ */
   private safeReturnUrl(): string {
-    const url = this.route.snapshot.queryParamMap.get('returnUrl');
-    return url && url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/\\') ? url : '/home';
+    return safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
   }
 
+  /** สลับไปหน้าสมัคร — พา returnUrl ไปด้วย (สมัครเสร็จกลับหน้าเดิม) */
   goToRegister(): void {
-    this.router.navigate(['/register']);
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    this.router.navigate(['/register'], returnUrl ? { queryParams: { returnUrl } } : {});
   }
 
   openForgot(): void {

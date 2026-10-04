@@ -9,17 +9,10 @@
   <main class="content">
     @if (!loggedIn()) {
 
-      <!-- ---------- ไม่ login (ภาพที่ 2) ---------- -->
-      <section class="guest" aria-labelledby="guest-title">
-        @if (!missingArt.has('brain')) {
-          <img class="guest-art" src="images/history/brain.png" alt="" (error)="missingArt.add('brain')">
-        } @else {
-          <div class="art-ph guest-art" aria-hidden="true">images/history/brain.png</div>
-        }
-        <h1 id="guest-title">ไม่มีประวัติการใช้งานค่ะ</h1>
-        <p>กรุณาสมัครสมาชิก เพื่อรับบริการวิเคราะห์ข้อมูลโภชนาการของเรา</p>
-        <button type="button" class="guest-login" (click)="goLogin()">เข้าสู่ระบบ</button>
-      </section>
+      <!-- ---------- ไม่ login (ภาพที่ 2) — แถบ breadcrumb ของหน้านี้วาดไว้ข้างบนแล้ว ---------- -->
+      <app-guest-empty-state title="ไม่มีประวัติการใช้งานค่ะ"
+                             subtitle="กรุณาสมัครสมาชิก เพื่อรับบริการวิเคราะห์ข้อมูลโภชนาการของเรา"
+                             returnUrl="/history" [showRegister]="true"></app-guest-empty-state>
 
     } @else {
 

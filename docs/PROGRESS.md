@@ -1296,3 +1296,18 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   (ไม่มีเครื่องหมายคำพูดที่ขอบชื่อ, ไม่ตัดกลางชื่ออังกฤษ). `mvnw test` 213/213
 - [DB] — ลบบัญชีทดสอบไม่มีอีเมล 22 บัญชีตามที่อนุมัติ (pg_dump ก่อน: database/backup/mealrec_before_noemail_delete_2026-10-04_0826.dump):
   users 22, refresh_tokens 37, ตารางอื่น 0 (ตรงกับที่ทดลอง). เหลือ 4 บัญชี: baba, kumo, nana, test888; ข้อมูลเมนูไม่เปลี่ยน
+
+## 2026-10-04 (หน้าวิเคราะห์ตอนไม่ login → หน้าชวนเข้าสู่ระบบ ร่วมกับหน้าประวัติ)
+- [shared/guest-empty-state] — component ใหม่ (input: title, subtitle, returnUrl, breadcrumb, showRegister): ภาพสมอง
+  images/history/brain.png (ไม่มีไฟล์ → กรอบบอก path), หัวข้อ, คำรอง, ปุ่ม "เข้าสู่ระบบ" (→ /login?returnUrl=…),
+  ลิงก์ "ยังไม่มีบัญชี? สมัครสมาชิก" (→ /register?returnUrl=…); breadcrumb ใส่เมื่อเป็นเนื้อหาหลักของหน้า
+- [pages/homes/analysis] — ไม่ login: แถบ "วิเคราะห์" + "ไม่สามารถวิเคราะห์ได้" แทนหน้าแรก (ไม่มีแถบ 5 หมู่/ปุ่มเริ่ม/การ์ดสรุป,
+  ไม่เรียก /api/analyses); returnUrl รับเฉพาะ /analysis… ไม่งั้น /analysis. login แล้วเหมือนเดิม
+- [auth.guard loginOrGuestPage, app.routes] — /analysis/review|processing/:id|result/:id ไม่ login → /analysis?returnUrl=<หน้าเดิม>
+  (เดิม → /login)
+- [pages/homes/history] — ใช้ guest-empty-state (+ ลิงก์สมัคร) ลบ template/CSS/goLogin เดิมที่ซ้ำ; หน้าตาเหมือนเดิม
+- [auth-return.service safeReturnUrl, login, register] — ตรวจ returnUrl จุดเดียว (path ภายในเว็บเท่านั้น); register รับ ?returnUrl=
+  (สมัครเสร็จกลับหน้าเดิม ไม่มี → หน้าหลักตามเดิม) และสลับ Login ↔ Register พา returnUrl ไปด้วย
+- เทสต์: ui_analysis 68/68 (ส่วน guest เขียนใหม่ตามสเปก: หน้า A, สี/ขนาด, 390px ไม่ล้น, login/สมัครกลับ /analysis,
+  /analysis/review|processing|result ตรง ๆ → หน้า A → login → กลับหน้าเดิม, ไม่มี request /api/analyses; แก้ flaky ที่รอ "กำลังโหลด...")
+  ui_history 52/52 (+ ใช้ component ร่วม, ลิงก์สมัคร); ชุดเดิมทั้ง 17 ชุดผ่าน; ng build ผ่าน; บัญชีก่อน/หลังรัน 4 = 4

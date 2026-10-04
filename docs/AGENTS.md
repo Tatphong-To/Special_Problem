@@ -105,7 +105,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
   frontend/            # Angular 19 (standalone components)
     src/app/pages/
       homes/{analysis, history, home, login, reccommend, register}/
-        # analysis/ = /analysis หน้าแรกวิเคราะห์ (ทุกคนเข้าได้)
+        # analysis/ = /analysis หน้าแรกวิเคราะห์ (ไม่ login → หน้าชวนเข้าสู่ระบบ guest-empty-state; /analysis/* ตอนไม่ login ถูกส่งมาที่นี่พร้อม returnUrl)
         # history/ = /history (ทุกคนเข้าได้) + liked-card + liked/ (/history/liked ต้อง login)
       kinrai/
       recommend/random-mode/    # โหมดสุ่มเมนู (/recommend/random)
@@ -113,7 +113,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       menu/menu-detail/         # หน้ารายละเอียดเมนู (/menu/:id)
       analysis/{review/ (+ analysis-dialog), processing/, result/, analysis-shared.css}   # /analysis/review|processing/:id|result/:id — ต้อง login
       profile/{profile-layout, account/, profile-dashboard}   # /profile (บัญชีของฉัน), /profile/dashboard (?range=7d) — ต้อง login; /profile/history → redirect /history
-    src/app/shared/{auth-layout, navbar, food-preference-dialog, user-avatar, confirm-dialog, otp-input, art-image, auth-form.css}
+    src/app/shared/{auth-layout, navbar, food-preference-dialog, user-avatar, confirm-dialog, otp-input, art-image, guest-empty-state, auth-form.css}
     src/app/{auth.service.ts, auth.interceptor.ts, auth.validators.ts, auth-return.service.ts,
              food-preference.service.ts, random-spin.service.ts, recipe.service.ts,
              account.service.ts, profile.validators.ts, auth.guard.ts, logout.service.ts, history.service.ts, analysis.service.ts, dashboard.service.ts, ai-recommend.service.ts,

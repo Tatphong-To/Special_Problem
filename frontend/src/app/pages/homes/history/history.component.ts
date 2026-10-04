@@ -1,5 +1,5 @@
 import { Component, OnDestroy, computed, effect, inject, untracked } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { NavbarComponent } from '../../../shared/navbar/navbar.component';
 import { AuthService } from '../../../auth.service';
@@ -7,6 +7,7 @@ import {
   AnalysisEntry, HISTORY_RANGES, HistoryRange, HistoryService, HistorySummary, LikedRecipe, Page, formatThaiDate
 } from '../../../history.service';
 import { LikedCardComponent } from './liked-card.component';
+import { GuestEmptyStateComponent } from '../../../shared/guest-empty-state/guest-empty-state.component';
 
 const LIKED_PREVIEW = 5;
 
@@ -18,7 +19,7 @@ const LIKED_PREVIEW = 5;
 @Component({
   selector: 'app-history',
   standalone: true,
-  imports: [NavbarComponent, RouterLink, LikedCardComponent],
+  imports: [NavbarComponent, RouterLink, LikedCardComponent, GuestEmptyStateComponent],
   templateUrl: './history.component.html',
   styleUrls: ['./history.component.css', './history-sections.css']
 })
@@ -26,7 +27,6 @@ export class HistoryComponent implements OnDestroy {
 
   private auth = inject(AuthService);
   private history = inject(HistoryService);
-  private router = inject(Router);
   private route = inject(ActivatedRoute);
 
   readonly loggedIn = computed(() => !!this.auth.currentUser());
@@ -63,10 +63,6 @@ export class HistoryComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.subs.unsubscribe();
-  }
-
-  goLogin(): void {
-    this.router.navigate(['/login'], { queryParams: { returnUrl: '/history' } });
   }
 
   onRangeChange(value: string): void {

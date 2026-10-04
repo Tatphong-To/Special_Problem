@@ -2,23 +2,28 @@
 
   <app-navbar></app-navbar>
 
-  <main>
-    <section class="band" aria-labelledby="an-title">
-      <ul class="groups" aria-label="อาหารหลัก 5 หมู่">
-        @for (g of groupImages; track g.key) {
-          <li><app-art-image class="g-img" [src]="'images/analysis/groups/' + g.key + '.png'" [alt]="g.alt"></app-art-image></li>
-        }
-      </ul>
+  @if (!loggedIn()) {
+    <!-- ไม่ login: หน้าชวนเข้าสู่ระบบ (ไม่เรียก API วิเคราะห์) — ใช้ร่วมกับหน้าประวัติ -->
+    <app-guest-empty-state breadcrumb="วิเคราะห์" title="ไม่สามารถวิเคราะห์ได้"
+                           subtitle="กรุณาสมัครสมาชิก เพื่อรับบริการวิเคราะห์ข้อมูลโภชนาการของเรา"
+                           [returnUrl]="guestReturnUrl()" [showRegister]="true"></app-guest-empty-state>
+  } @else {
+    <main>
+      <section class="band" aria-labelledby="an-title">
+        <ul class="groups" aria-label="อาหารหลัก 5 หมู่">
+          @for (g of groupImages; track g.key) {
+            <li><app-art-image class="g-img" [src]="'images/analysis/groups/' + g.key + '.png'" [alt]="g.alt"></app-art-image></li>
+          }
+        </ul>
 
-      <h1 id="an-title">มาดูว่าคุณบริโภคอาหารยังไง??</h1>
-      <p class="sub">วิเคราะห์พฤติกรรมการกินของคุณด้วย AI เพื่อสุขภาพที่ดีและยั่งยืน</p>
-      <a routerLink="/analysis/review" class="start-btn">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M6.5 15l3-3.5 2.5 2.5 2.5-3 3 4M7 8h3"/></svg>
-        เริ่มต้นตรวจสอบ
-      </a>
-    </section>
+        <h1 id="an-title">มาดูว่าคุณบริโภคอาหารยังไง??</h1>
+        <p class="sub">วิเคราะห์พฤติกรรมการกินของคุณด้วย AI เพื่อสุขภาพที่ดีและยั่งยืน</p>
+        <a routerLink="/analysis/review" class="start-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M6.5 15l3-3.5 2.5 2.5 2.5-3 3 4M7 8h3"/></svg>
+          เริ่มต้นตรวจสอบ
+        </a>
+      </section>
 
-    @if (loggedIn()) {
       <section class="cards" aria-label="สรุปผลการวิเคราะห์ของคุณ" aria-live="polite">
         <article class="card score-card">
           <h2 class="card-title">
@@ -79,8 +84,8 @@
           </div>
         </article>
       </section>
-    }
-  </main>
+    </main>
+  }
 
   <footer class="footer-bar" aria-hidden="true"></footer>
 </div>
