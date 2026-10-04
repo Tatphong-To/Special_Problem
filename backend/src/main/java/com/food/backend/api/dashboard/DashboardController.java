@@ -1,0 +1,28 @@
+package com.food.backend.api.dashboard;
+
+import com.food.backend.api.dashboard.dto.DashboardDtos.Dashboard;
+import com.food.backend.security.AuthPrincipal;
+import com.food.backend.service.dashboard.DashboardService;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** หน้า Dashboard — ต้อง login, คืนเฉพาะข้อมูลของผู้ใช้ใน token. range = 1d | 7d (ไม่ส่ง = 1d, ค่าอื่น = 400) */
+@RestController
+@Tag(name = "Dashboard", description = "สรุปผลโภชนาการจากผลวิเคราะห์ (ราย วัน / 7 วัน)")
+public class DashboardController {
+
+    private final DashboardService service;
+
+    public DashboardController(DashboardService service) {
+        this.service = service;
+    }
+
+    @GetMapping("/api/users/me/dashboard")
+    public Dashboard dashboard(@AuthenticationPrincipal AuthPrincipal principal,
+                               @RequestParam(required = false) String range) {
+        return service.dashboard(principal.userId(), DashboardService.Range.parse(range));
+    }
+}
