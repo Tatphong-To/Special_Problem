@@ -1,0 +1,2 @@
+# deps ของ POC นี้เท่านั้น (แยกจาก scraper/requirements.txt)
+requests>=2.31,<3
