@@ -1,0 +1,72 @@
+/* โหมดแก้ไขข้อมูลส่วนตัว — แยกไฟล์จาก account.component.css เพราะ budget CSS ต่อ component */
+
+/* ปุ่มมุมขวา: ความกว้างคงที่ → เปลี่ยนข้อความแล้วตำแหน่งไม่กระโดด */
+.state-btn{
+  min-width:200px; padding:9px 16px;
+  border:1.5px solid var(--navy); border-radius:12px;
+  background:transparent; color:var(--navy);
+  font:inherit; font-size:14px; font-weight:600; cursor:pointer;
+  transition:background-color .2s ease, border-color .2s ease, color .2s ease, opacity .2s ease;
+}
+.state-btn.save{ background:#9DBDEB; border-color:#9DBDEB; color:#1F2D4D; }
+.state-btn.save:hover:not(:disabled){ background:#86ABE3; border-color:#86ABE3; }
+.state-btn:hover:not(:disabled):not(.save){ background:rgba(31,45,77,.06); }
+.state-btn:disabled{ opacity:.5; cursor:not-allowed; }
+.state-btn .fade{ display:inline-block; animation:label-fade .18s ease-out; }
+@keyframes label-fade{ from{ opacity:0; } }
+
+.edit-grid{
+  display:grid; grid-template-columns:1fr 1fr; column-gap:clamp(16px, 3vw, 48px); row-gap:16px;
+  margin-top:22px; padding:0 clamp(0px, 4vw, 60px);
+}
+.field{ display:grid; grid-template-columns:minmax(100px, 34%) 1fr; align-items:start; gap:10px; }
+.field.full{ grid-column:1 / -1; grid-template-columns:minmax(100px, 17%) 1fr; }
+.field > label, .field > .label{
+  display:flex; align-items:center; gap:10px; min-height:46px;
+  font-size:17px; color:var(--navy);
+}
+.field > label svg, .field > .label svg{ width:26px; height:26px; flex:none; fill:none; stroke:var(--navy); stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+.control{ min-width:0; }
+
+.input-box{
+  display:flex; align-items:center;
+  min-height:46px; border-radius:6px;
+  background:#F7E3C2; border:1.5px solid transparent;
+  transition:border-color .15s ease, box-shadow .15s ease;
+}
+.input-box:focus-within{ border-color:var(--navy); box-shadow:0 0 0 3px rgba(157,189,235,.45); }
+.input-box.invalid{ border-color:#C62828; }
+.input-box input{
+  flex:1; min-width:0; border:none; background:transparent; outline:none;
+  padding:10px 14px; font:inherit; font-size:17px; color:var(--navy); text-align:center;
+}
+.input-box.short{ max-width:180px; }
+.counter{ padding-right:14px; font-size:13px; color:#444; }
+.unit-in{ padding-right:12px; font-size:13px; color:#555; }
+
+.radios{ display:flex; align-items:center; flex-wrap:wrap; gap:6px 26px; min-height:46px; }
+.radio{ display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:17px; }
+.radio input{ width:16px; height:16px; margin:0; accent-color:#6E1E1E; cursor:pointer; }
+.clear-gender{ border:none; background:none; padding:2px 0; font:inherit; font-size:12.5px; color:#555; text-decoration:underline; cursor:pointer; }
+.radios .email-readonly{ display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; min-height:46px; }
+.email-value{ flex:1 1 220px; min-width:0; padding:10px 14px; border-radius:6px; background:#EFE7DA;
+  font-size:17px; text-align:center; overflow-wrap:anywhere; }
+.email-value.muted{ color:#9a9a9a; font-size:15px; }
+
+.field-error{ flex-basis:100%; }
+
+.field-error{ margin:5px 2px 0; font-size:12.5px; line-height:1.4; color:#C62828; }
+.field-hint{ margin:5px 2px 0; font-size:12px; color:#6b6b6b; }
+.form-error{ margin:4px 0 0; font-size:13px; color:#C62828; }
+.full{ grid-column:1 / -1; }
+
+button:focus-visible, .radio input:focus-visible{ outline:3px solid #A9C6F0; outline-offset:2px; }
+
+@media (max-width:900px){
+  .edit-grid{ grid-template-columns:1fr; padding:0; }
+  .field, .field.full{ grid-template-columns:1fr; gap:4px; }
+  .field > label, .field > .label{ min-height:auto; }
+  .input-box.short{ max-width:none; }
+  .state-btn{ min-width:0; width:auto; padding:8px 12px; font-size:13px; }
+}
+@media (prefers-reduced-motion: reduce){ .state-btn .fade{ animation:none; } .state-btn{ transition:none; } }
