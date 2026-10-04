@@ -1,0 +1,455 @@
+import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../../auth.service';
+import { FoodPreferenceKey, FoodPreferenceService } from '../../../food-preference.service';
+import { BannerItem, RandomSpinService, RecipeCard, SpinQuota, SpinResult } from '../../../random-spin.service';
+import { NavbarComponent } from '../../../shared/navbar/navbar.component';
+import { FoodPreferenceDialogComponent } from '../../../shared/food-preference-dialog/food-preference-dialog.component';
+
+const SLIDE_INTERVAL_MS = 3000;
+/** ตู้สุ่ม: เปลี่ยนรูปทุก 80ms อย่างน้อย 1.5 วิ แล้วชะลอตามลำดับนี้ก่อนหยุดที่รูปจริง */
+const ROLL_FAST_MS = 80;
+const ROLL_MIN_MS = 1500;
+const ROLL_SLOWDOWN_MS = [110, 150, 200, 260, 330, 420];
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** ผลการสุ่มที่กำลังแสดง */
+interface ShownResult {
+  spinId: string | null;
+  recipe: RecipeCard;
+  liked: boolean;
+}
+
+/**
+ * หน้าโหมดการสุ่มอาหาร (/recommend/random) — 2 สถานะในหน้าเดียว (URL ไม่เปลี่ยน):
+ * ก่อนสุ่ม (การ์ด "สุ่มเมนูอร่อย") และผลการสุ่ม (การ์ดเมนู + ถูกใจ / สุ่มใหม่).
+ * - ต้องมีความชอบก่อน: login → DB, guest → หน่วยความจำ. ไม่มี → pop-up; ปิดโดยไม่เลือก → home
+ * - จำนวนครั้งที่เหลือมาจาก backend เสมอ; ปุ่มสุ่มส่ง request ทุกครั้ง ให้ backend ตัดสินโควตา
+ * - ผลล่าสุดของวันนี้ดึงจาก GET latest → รีเฟรช / ย้อนกลับจากหน้ารายละเอียด เห็นเมนูเดิม
+ * - ?like=<recipeId> (guest ที่ login เพื่อถูกใจ) → ถูกใจให้อัตโนมัติแล้วไปหน้ารายละเอียด
+ */
+@Component({
+  selector: 'app-random-mode',
+  standalone: true,
+  imports: [RouterLink, NavbarComponent, FoodPreferenceDialogComponent],
+  templateUrl: './random-mode.component.html',
+  // หน้าผลการสุ่มแยกไฟล์ (budget CSS ต่อไฟล์ 8kB)
+  styleUrls: ['./random-mode.component.css', './random-result.css']
+})
+export class RandomModeComponent implements OnInit, OnDestroy {
+
+  readonly loginReturnUrl = '/recommend/random';
+
+  loggedIn = false;
+  preferences: FoodPreferenceKey[] | null = null;
+  view: 'pre' | 'result' = 'pre';
+  result: ShownResult | null = null;
+  /** ข้อความสำหรับ screen reader (aria-live) */
+  announcement = '';
+  /** ป้าย "เมนูแนะนำสำหรับคุณ" — โผล่หลังรูปหยุด */
+  showBubble = false;
+
+  // pop-up ความชอบ
+  dialogOpen = false;
+  adjusting = false;
+  dialogInitial: FoodPreferenceKey[] | null = null;
+  dialogBusy = false;
+  dialogError = '';
+
+  // โควตา (จาก backend เท่านั้น)
+  quota: SpinQuota | null = null;
+  quotaError = '';
+  /** request สุ่มกำลังรอ response */
+  spinning = false;
+  spinError = '';
+  /** backend ตอบ 429 ตอนกด "สุ่มใหม่" */
+  limitReached = false;
+
+  // ถูกใจ
+  likeBusy = false;
+  likeError = '';
+  guestLikePrompt = false;
+
+  // แบนเนอร์ + ตู้สุ่ม
+  slides: BannerItem[] = [];
+  current = 0;
+  loaded = new Set<string>();
+  paused = false;
+  rolling = false;
+  rollSrc: string | null = null;
+  readonly reducedMotion =
+    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private rollTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(
+    private auth: AuthService,
+    private foodPreferences: FoodPreferenceService,
+    private api: RandomSpinService,
+    private router: Router,
+    private route: ActivatedRoute
+  ) {}
+
+  ngOnInit(): void {
+    this.loggedIn = this.auth.isLoggedIn();
+    const pendingLike = this.route.snapshot.queryParamMap.get('like');
+    if (pendingLike !== null) {
+      // ใช้ครั้งเดียว — ลบออกจาก URL ทันที (รีเฟรช/ย้อนกลับจะไม่ถูกใจซ้ำ)
+      this.router.navigate([], { relativeTo: this.route, queryParams: { like: null },
+        queryParamsHandling: 'merge', replaceUrl: true });
+      if (this.loggedIn && UUID_RE.test(pendingLike)) {
+        this.autoLikeAfterLogin(pendingLike);
+        return;
+      }
+    }
+    this.init();
+  }
+
+  ngOnDestroy(): void {
+    this.stopTimer();
+    this.stopRoll();
+  }
+
+  /** ปุ่มทุกปุ่มกดไม่ได้ระหว่างรอ/หมุน */
+  get busy(): boolean {
+    return this.spinning || this.rolling;
+  }
+
+  get exhausted(): boolean {
+    return this.quota !== null && this.quota.remaining <= 0;
+  }
+
+  // ---------- เริ่มต้น ----------
+
+  private init(): void {
+    if (!this.loggedIn) {
+      this.preferences = this.foodPreferences.getGuest();
+      this.preferences ? this.start() : this.openDialog(false);
+      return;
+    }
+    this.foodPreferences.loadForUser().subscribe({
+      next: (prefs) => {
+        this.preferences = prefs;
+        prefs ? this.start() : this.openDialog(false);
+      },
+      error: () => {
+        this.loggedIn = false;
+        this.preferences = this.foodPreferences.getGuest();
+        this.preferences ? this.start() : this.openDialog(false);
+      }
+    });
+  }
+
+  private start(): void {
+    this.loadQuota();
+    this.loadBanner();
+    this.loadLatest();
+  }
+
+  /** guest login เพื่อถูกใจเมนู → ถูกใจให้อัตโนมัติ (ไม่ตัดโควตา) → หน้ารายละเอียด; recipe ไม่มีจริง → ข้ามเงียบๆ */
+  private autoLikeAfterLogin(recipeId: string): void {
+    this.api.like(recipeId, null).subscribe({
+      next: () => this.router.navigate(['/menu', recipeId], { state: { likedToast: true } }),
+      error: () => this.init()
+    });
+  }
+
+  private loadQuota(): void {
+    this.quotaError = '';
+    this.api.quota().subscribe({
+      next: (q) => (this.quota = q),
+      error: () => (this.quotaError = 'โหลดจำนวนสิทธิ์ไม่สำเร็จ กรุณารีเฟรชหน้า')
+    });
+  }
+
+  /** มีผลของวันนี้ → แสดงหน้าผลทันที (ไม่เล่น animation) */
+  private loadLatest(): void {
+    this.api.latest().subscribe({
+      next: (latest) => {
+        if (latest && !this.result) {
+          this.showResult({ spinId: latest.spinId, recipe: latest.recipe, liked: latest.liked }, false);
+        }
+      },
+      error: () => {}
+    });
+  }
+
+  // ---------- pop-up ความชอบ ----------
+
+  openAdjust(): void {
+    if (!this.busy) this.openDialog(true);
+  }
+
+  private openDialog(adjusting: boolean): void {
+    this.adjusting = adjusting;
+    this.dialogInitial = adjusting && this.loggedIn ? this.preferences : null;
+    this.dialogError = '';
+    this.dialogOpen = true;
+  }
+
+  onDialogConfirmed(keys: FoodPreferenceKey[]): void {
+    if (!this.loggedIn) {
+      this.foodPreferences.setGuest(keys);
+      this.applyPreferences(keys);
+      return;
+    }
+    this.dialogBusy = true;
+    this.foodPreferences.saveForUser(keys).subscribe({
+      next: (saved) => {
+        this.dialogBusy = false;
+        this.applyPreferences(saved);
+      },
+      error: () => {
+        this.dialogBusy = false;
+        this.dialogError = 'บันทึกความชอบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
+      }
+    });
+  }
+
+  onDialogDismissed(): void {
+    this.dialogOpen = false;
+    if (!this.adjusting && !this.preferences) {
+      this.router.navigate(['/home']);
+    }
+  }
+
+  private applyPreferences(keys: FoodPreferenceKey[]): void {
+    const firstTime = !this.preferences;
+    this.preferences = keys;
+    this.dialogOpen = false;
+    firstTime ? this.start() : this.loadBanner();
+  }
+
+  // ---------- สุ่ม ----------
+
+  /** "กดเลย" (ก่อนสุ่ม) และ "สุ่มใหม่" (หน้าผล) — ส่ง request ทุกครั้ง ให้ backend ตัดสินโควตา */
+  spin(): void {
+    if (this.busy) return;
+    this.spinning = true;
+    this.spinError = '';
+    this.limitReached = false;
+    this.likeError = '';
+
+    // N ล่าสุดจาก backend เป็น 0 → ยังส่ง request แต่ไม่หมุนจนกว่าจะรู้ผล (ส่วนใหญ่ได้ 429 = ไม่หมุนเลย)
+    const rollNow = !this.reducedMotion && !this.exhausted;
+    const roll = rollNow ? this.startRoll() : null;
+
+    this.api.spin(this.loggedIn ? null : this.preferences).subscribe({
+      next: (res: SpinResult) => {
+        this.spinning = false;
+        this.quota = { remaining: res.remaining, limit: res.limit, resetsAt: res.resetsAt };
+        const shown = { spinId: res.spinId, recipe: res.recipe, liked: res.liked };
+        if (this.reducedMotion) {
+          this.showResult(shown, true);
+        } else {
+          (roll ?? this.startRoll()).finish(shown);
+        }
+      },
+      error: (err: HttpErrorResponse) => {
+        this.spinning = false;
+        roll?.cancel();
+        if (err.status === 429) {
+          const body = err.error ?? {};
+          this.quota = { remaining: 0, limit: this.quota?.limit ?? 0, resetsAt: body.resetsAt ?? this.quota?.resetsAt ?? '' };
+          this.limitReached = this.view === 'result';
+        } else {
+          this.spinError = 'สุ่มไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
+        }
+      }
+    });
+  }
+
+  /**
+   * เริ่มหมุน: เปลี่ยนรูปจากชุดแบนเนอร์ทุก 80ms; finish(result) = ได้ผลแล้ว → หมุนให้ครบ 1.5 วิ แล้วชะลอ
+   * จนหยุดที่รูปเมนูจริง (preload ทันที); cancel() = error → กลับไปแสดงรูปเดิม
+   */
+  private startRoll(): { finish: (r: ShownResult) => void; cancel: () => void } {
+    this.stopTimer();
+    this.showBubble = false;
+    this.rolling = true;
+    // ชุดรูปคำนวณใหม่ทุกเฟรม — รูปแบนเนอร์ที่โหลดเสร็จระหว่างหมุนจะเข้ามาร่วมด้วย
+    const pool = (): string[] => {
+      const urls = this.slides.filter(s => this.loaded.has(s.id)).map(s => s.imageUrl);
+      return urls.length || !this.result ? urls : [this.result.recipe.imageUrl];
+    };
+    const startedAt = Date.now();
+    let i = 0;
+    let pending: ShownResult | null = null;
+    let slowStep = -1;
+
+    const tick = () => {
+      const urls = pool();
+      if (urls.length) {
+        i = (i + 1) % urls.length;
+        this.rollSrc = urls[i];
+      }
+      if (pending && slowStep < 0 && Date.now() - startedAt >= ROLL_MIN_MS) {
+        slowStep = 0;
+      }
+      if (slowStep >= ROLL_SLOWDOWN_MS.length) {
+        const done = pending!;
+        this.stopRoll();
+        this.showResult(done, true);
+        return;
+      }
+      const delay = slowStep >= 0 ? ROLL_SLOWDOWN_MS[slowStep++] : ROLL_FAST_MS;
+      this.rollTimer = setTimeout(tick, delay);
+    };
+    this.rollTimer = setTimeout(tick, ROLL_FAST_MS);
+
+    return {
+      finish: (r) => {
+        pending = r;
+        new Image().src = r.recipe.imageUrl; // preload รูปสุดท้ายทันที
+      },
+      cancel: () => {
+        this.stopRoll();
+        if (this.view === 'result') {
+          this.showBubble = true;
+        } else {
+          this.restartBannerTimer();
+        }
+      }
+    };
+  }
+
+  private stopRoll(): void {
+    if (this.rollTimer) {
+      clearTimeout(this.rollTimer);
+      this.rollTimer = null;
+    }
+    this.rolling = false;
+    this.rollSrc = null;
+  }
+
+  private showResult(r: ShownResult, animate: boolean): void {
+    this.stopTimer();
+    this.result = r;
+    this.view = 'result';
+    this.limitReached = false;
+    this.announcement = `เมนูแนะนำสำหรับคุณ: ${r.recipe.name}`;
+    this.showBubble = !animate;
+    if (animate) {
+      setTimeout(() => (this.showBubble = true), 60);
+    }
+  }
+
+  // ---------- ถูกใจ ----------
+
+  /**
+   * login: ยังไม่ถูกใจ → บันทึก (spinId + snapshot + source ที่ backend) → หน้ารายละเอียด + toast;
+   *        ถูกใจแล้ว → ไปหน้ารายละเอียด. guest → pop-up ชวน login
+   */
+  onLike(): void {
+    if (!this.result || this.likeBusy || this.busy) return;
+    const recipeId = this.result.recipe.id;
+    if (this.result.liked) {
+      this.router.navigate(['/menu', recipeId]);
+      return;
+    }
+    if (!this.loggedIn) {
+      this.guestLikePrompt = true;
+      setTimeout(() => document.querySelector<HTMLElement>('.mini-primary')?.focus());
+      return;
+    }
+    this.likeBusy = true;
+    this.likeError = '';
+    this.api.like(recipeId, this.result.spinId).subscribe({
+      next: () => {
+        this.likeBusy = false;
+        if (this.result) this.result = { ...this.result, liked: true };
+        this.router.navigate(['/menu', recipeId], { state: { likedToast: true } });
+      },
+      error: () => {
+        this.likeBusy = false;
+        this.likeError = 'บันทึกเมนูที่ชอบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
+      }
+    });
+  }
+
+  guestLogin(): void {
+    const id = this.result?.recipe.id;
+    this.guestLikePrompt = false;
+    this.router.navigate(['/login'], { queryParams: { returnUrl: `/recommend/random?like=${id}` } });
+  }
+
+  @HostListener('document:keydown.escape')
+  closeGuestPrompt(): void {
+    if (!this.guestLikePrompt) return;
+    this.guestLikePrompt = false;
+    setTimeout(() => document.querySelector<HTMLElement>('.like-btn')?.focus());
+  }
+
+  // ---------- แบนเนอร์ ----------
+
+  private loadBanner(): void {
+    this.stopTimer();
+    this.api.banner(this.loggedIn ? null : this.preferences).subscribe({
+      next: (items) => {
+        this.slides = items.filter(i => !!i.imageUrl);
+        this.current = 0;
+        this.loaded.clear();
+        // preload ทุกรูป — ตู้สุ่มใช้ชุดนี้ ต้องลื่น
+        this.slides.forEach((_, idx) => this.preload(idx));
+        this.restartBannerTimer();
+      },
+      error: () => (this.slides = [])
+    });
+  }
+
+  private restartBannerTimer(): void {
+    this.stopTimer();
+    if (this.slides.length && this.view === 'pre') {
+      this.timer = setInterval(() => this.tick(), SLIDE_INTERVAL_MS);
+    }
+  }
+
+  onBannerEnter(): void {
+    this.paused = true;
+  }
+
+  onBannerLeave(): void {
+    this.paused = false;
+  }
+
+  private tick(): void {
+    if (this.paused || document.hidden || this.slides.length < 2 || this.rolling) return;
+    const next = (this.current + 1) % this.slides.length;
+    if (this.loaded.has(this.slides[next].id)) {
+      this.current = next;
+    } else {
+      this.preload(next);
+    }
+  }
+
+  private preload(index: number): void {
+    const item = this.slides[index];
+    if (!item || this.loaded.has(item.id)) return;
+    const img = new Image();
+    img.onload = () => this.loaded.add(item.id);
+    img.onerror = () => this.dropSlide(item);
+    img.src = item.imageUrl;
+  }
+
+  dropSlide(item: BannerItem): void {
+    const idx = this.slides.indexOf(item);
+    if (idx < 0) return;
+    const currentItem = this.slides[this.current];
+    this.slides = this.slides.filter(s => s !== item);
+    this.loaded.delete(item.id);
+    if (!this.slides.length) {
+      this.stopTimer();
+      return;
+    }
+    const keep = currentItem === item ? -1 : this.slides.indexOf(currentItem);
+    this.current = keep >= 0 ? keep : idx % this.slides.length;
+  }
+
+  private stopTimer(): void {
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+  }
+}

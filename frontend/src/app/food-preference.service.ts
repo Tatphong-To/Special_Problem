@@ -1,0 +1,73 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
+import { AuthService } from './auth.service';
+
+/** key ที่ backend รู้จัก (FoodPreference.java) */
+export type FoodPreferenceKey =
+  'spicy' | 'sour' | 'sweet' | 'salty' | 'clean' | 'stir_fry' | 'fried' | 'soup_curry' | 'noodle';
+
+export interface FoodPreferenceOption {
+  key: FoodPreferenceKey;
+  label: string;
+  /** รูปไอคอนจริง — ถ้าโหลดไม่ได้ใช้ emoji แทน (ดู fallback) */
+  image: string;
+  fallback: string;
+}
+
+/**
+ * ตัวเลือกใน pop-up — รูปรสชาติยังไม่มีใน assets: วางไฟล์จริงที่ public/images/preferences/{key}.png
+ * (ระหว่างนี้แสดง emoji). ประเภทอาหารใช้รูปเดิมใน public/images/food-types/.
+ */
+export const FOOD_PREFERENCE_OPTIONS: FoodPreferenceOption[] = [
+  { key: 'spicy', label: 'รสเผ็ด', image: 'images/preferences/spicy.png', fallback: '🌶️' },
+  { key: 'sour', label: 'รสเปรี้ยว', image: 'images/preferences/sour.png', fallback: '🍋' },
+  { key: 'sweet', label: 'รสหวาน', image: 'images/preferences/sweet.png', fallback: '🍯' },
+  { key: 'salty', label: 'รสเค็ม', image: 'images/preferences/salty.png', fallback: '🧂' },
+  { key: 'clean', label: 'อาหารคลีน', image: 'images/food-types/clean.jpg', fallback: '🥗' },
+  { key: 'stir_fry', label: 'อาหารผัด', image: 'images/food-types/stirfry.jpg', fallback: '🍳' },
+  { key: 'fried', label: 'อาหารทอด', image: 'images/food-types/fried.jpg', fallback: '🍗' },
+  { key: 'soup_curry', label: 'อาหารต้ม/แกง', image: 'images/food-types/soup.jpg', fallback: '🍲' },
+  { key: 'noodle', label: 'ก๋วยเตี๋ยว', image: 'images/food-types/noodle.jpg', fallback: '🍜' },
+];
+
+/**
+ * ความชอบด้านอาหารสำหรับโหมดสุ่ม
+ * - login: เก็บที่ backend (users.food_preferences) ผ่าน GET/PUT /api/users/me/food-preferences
+ * - guest: เก็บแค่ในตัวแปรของ service นี้ (หน่วยความจำ) — ไม่ลง localStorage/sessionStorage/cookie;
+ *   รีเฟรช / เข้า URL ตรง → หาย → ต้องเลือกใหม่
+ */
+@Injectable({ providedIn: 'root' })
+export class FoodPreferenceService {
+
+  private guestPreferences: FoodPreferenceKey[] | null = null;
+
+  constructor(private http: HttpClient, private auth: AuthService) {}
+
+  /** login: ค่าจาก DB (null = ยังไม่เคยตั้ง) */
+  loadForUser(): Observable<FoodPreferenceKey[] | null> {
+    return this.http.get<{ preferences: FoodPreferenceKey[] | null }>('/api/users/me/food-preferences')
+      .pipe(map(r => r.preferences && r.preferences.length ? r.preferences : null));
+  }
+
+  saveForUser(keys: FoodPreferenceKey[]): Observable<FoodPreferenceKey[]> {
+    return this.http.put<{ preferences: FoodPreferenceKey[] }>('/api/users/me/food-preferences', { preferences: keys })
+      .pipe(map(r => r.preferences));
+  }
+
+  getGuest(): FoodPreferenceKey[] | null {
+    return this.guestPreferences;
+  }
+
+  setGuest(keys: FoodPreferenceKey[]): void {
+    this.guestPreferences = [...keys];
+  }
+
+  clearGuest(): void {
+    this.guestPreferences = null;
+  }
+
+  isLoggedIn(): boolean {
+    return this.auth.isLoggedIn();
+  }
+}

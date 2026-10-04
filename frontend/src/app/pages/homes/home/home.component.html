@@ -1,65 +1,89 @@
 <div class="page">
 
-  <!-- ---------- Navbar (floating cream pill) ---------- -->
-  <nav class="navbar">
-    <a routerLink="/home" class="brand">
-      <img src="images/main/logo.png" alt="โลโก้" class="brand-logo">
-    </a>
+  <!-- ---------- Navbar (shared) ---------- -->
+  <app-navbar></app-navbar>
 
-    <div class="nav-links">
-      <a routerLink="/home" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}" class="nav-link">แนะนำเมนู</a>
-      <a routerLink="/analysis" routerLinkActive="active" class="nav-link">วิเคราะห์</a>
-      <a routerLink="/history" routerLinkActive="active" class="nav-link">ประวัติ</a>
+  <!-- ---------- Hero (ภาพเต็มความกว้าง + ข้อความทับบนภาพ) ---------- -->
+  <section class="hero">
+    <img src="images/main/bg.png" alt="อาหารแนะนำ" class="hero-img">
+    <div class="hero-overlay">
+      <h1 class="hero-title">มื้อนี้กินไรดี?....</h1>
+      <p class="hero-subtitle">เลือกโหมดที่คุณอยากลอง เปิดประสบการณ์ใหม่ๆ ไปพร้อมกับเรา!!!</p>
     </div>
+  </section>
 
-    <div class="profile-area" (click)="$event.stopPropagation()">
-      <button class="profile-btn" (click)="toggleDropdown($event)">
-        <span>Profile</span>
-        <span class="avatar">👤</span>
-      </button>
-
-      <div class="dropdown" *ngIf="dropdownOpen">
-        <ng-container *ngIf="authService.isLoggedIn(); else guestMenu">
-          <button class="dropdown-item" (click)="goToProfile()">โปรไฟล์ของฉัน</button>
-          <button class="dropdown-item" routerLink="/history">ประวัติการสั่ง</button>
-          <div class="dropdown-divider"></div>
-          <button class="dropdown-item danger" (click)="logout()">ออกจากระบบ</button>
-        </ng-container>
-        <ng-template #guestMenu>
-        <span class="dropdown-disabled">คุณยังไม่ได้เข้าสู่ระบบ</span>
-          <button class="dropdown-item" (click)="goToLogin()">เข้าสู่ระบบ</button>
-        </ng-template>
+  <!-- ---------- Feature cards (แนวนอน: ไอคอนซ้าย ข้อความ+ปุ่มขวา) ---------- -->
+  <section class="feature-section">
+    <div class="feature-card">
+      <div class="feature-icon-circle">
+        <img src="images/main/random.png" alt="สุ่มเมนู" class="feature-img">
+      </div>
+      <div class="feature-content">
+        <p class="feature-desc">ลูกเล่นที่น่าลอง<br>สุ่มจากความชอบของคุณ</p>
+        <button class="feature-btn" (click)="goToRandomMenu()" [disabled]="checkingPreference">
+          เริ่มสุ่มเมนู <span class="play-icon">▶</span>
+        </button>
       </div>
     </div>
-  </nav>
 
-  <!-- ---------- Hero ---------- -->
-  <section class="hero">
-    <img src="images/main/main.png" alt="อาหารแนะนำ" class="hero-img">
-    <h1 class="hero-title">มื้อนี้กินไรดี?</h1>
-    <p class="hero-subtitle">
-      คิดไม่ออกใช่ไหม ลองใช้พวกเราดูสิ<br>
-      เลือกโหมดที่คุณอยากลอง เปิดประสบการณ์ใหม่ๆ ไปพร้อมกับเรา!!!
+    <div class="feature-card">
+      <div class="feature-icon-circle">
+        <img src="images/main/ai.png" alt="แนะนำด้วย AI" class="feature-img">
+      </div>
+      <div class="feature-content">
+        <p class="feature-desc">บอกความต้องการเอง<br>ให้ AI เลือกให้ตรงใจ</p>
+        <button class="feature-btn" (click)="goToAskAi()">
+          เริ่มการแนะนำ <span class="play-icon">▶</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- Recommended menu ---------- -->
+  <section class="recommend-section">
+    <h2 class="recommend-title">เมนูแนะนำน่าลอง</h2>
+
+    <div class="filter-tags">
+      <button
+        *ngFor="let tag of filterTags"
+        class="filter-tag"
+        [class.active]="activeFilter === tag.key"
+        (click)="setFilter(tag.key)">
+        {{ tag.label }}
+      </button>
+    </div>
+
+    <div class="menu-grid" *ngIf="!isLoadingMenu && menuItems.length > 0">
+      <button
+        *ngFor="let item of menuItems"
+        class="menu-card"
+        (click)="goToMenuItem(item)">
+        <img [src]="item.imageUrl" [alt]="item.name" class="menu-img">
+        <div class="menu-info">
+          <div class="menu-text">
+            <p class="menu-name">{{ item.name }}</p>
+            <p class="menu-cal">{{ item.calories }} กิโลแคลอรี่</p>
+          </div>
+          <span class="menu-arrow">➜</span>
+        </div>
+      </button>
+    </div>
+
+    <p class="menu-loading" *ngIf="isLoadingMenu">กำลังโหลดเมนู...</p>
+    <p class="menu-empty" *ngIf="!isLoadingMenu && menuItems.length === 0 && !loadError">
+      ยังไม่มีเมนูแนะนำในหมวดนี้
+    </p>
+    <p class="menu-empty" *ngIf="loadError">
+      โหลดเมนูไม่สำเร็จ ลองใหม่อีกครั้ง
     </p>
   </section>
 
-  <!-- ---------- Feature cards ---------- -->
-  <section class="feature-section">
-    <button class="feature-card" (click)="goToRandomMenu()">
-      <div class="feature-img-box">
-        <img src="images/main/random.png" alt="สุ่มเมนู" class="feature-img">
-      </div>
-      <p class="feature-desc">ลูกเล่นที่น่าลอง<br>สุ่มจากความชอบของคุณ</p>
-      <span class="feature-link">สุ่มเมนู <span class="arrow">➜</span></span>
-    </button>
+  <footer class="footer-bar"></footer>
 
-    <button class="feature-card" (click)="goToAskAi()">
-      <div class="feature-img-box">
-        <img src="images/main/ai.png" alt="แนะนำด้วย AI" class="feature-img">
-      </div>
-      <p class="feature-desc">บอกความต้องการเอง<br>ให้ AI เลือกให้ตรงใจ</p>
-      <span class="feature-link">แนะนำด้วย AI <span class="arrow">➜</span></span>
-    </button>
-  </section>
 
+  @if (preferenceDialogOpen) {
+    <app-food-preference-dialog [busy]="preferenceSaving" [errorMessage]="preferenceError"
+                                (confirmed)="onPreferenceConfirmed($event)"
+                                (dismissed)="onPreferenceDismissed()"></app-food-preference-dialog>
+  }
 </div>

@@ -38,7 +38,7 @@ export class KinraiComponent {
 
   constructor(private router: Router) { }
 
-  goToPreference(): void {
-    this.router.navigate(['/preference']);
+  goToHome(): void {
+    this.router.navigate(['/home']);
   }
 }

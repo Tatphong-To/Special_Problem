@@ -1,7 +1,7 @@
 /* ---------- Host ทั้งหมด ---------- */
 :host{
   --maroon-deep:#670300;
-  --maroon:#5A1414;
+  --maroon:#6E1E1E;
   --maroon-light:#670300;
   --cream:#F7E8C4;
   --cream-dim:#FFEBAC;
@@ -15,19 +15,13 @@
   width:100%;
   overflow:hidden;
   justify-content:space-between;
-  background:
-    radial-gradient(ellipse 120% 60% at 50% -10%, var(--maroon-light) 0%, transparent 55%),
-    linear-gradient(180deg, var(--maroon-deep) 0%, var(--ink) 100%);
-  font-family:'Prompt', sans-serif;
+  background:var(--maroon);
+  font-family:'Inter', sans-serif;
   color:var(--cream);
   -webkit-font-smoothing:antialiased;
 }
 
 *{ box-sizing:border-box; }
-
-@media (prefers-reduced-motion: reduce){
-  *{ animation-duration:.01ms !important; animation-iteration-count:1 !important; }
-}
 
 /* ---------- หัวเรื่อง ชื่อแอบ ---------- */
 .hero{

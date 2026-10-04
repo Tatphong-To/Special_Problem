@@ -1,0 +1,58 @@
+<div class="fpd-backdrop" (mousedown)="onBackdropMouseDown($event)" (click)="onBackdropClick($event)">
+  <div #dialog class="fpd-dialog" role="dialog" aria-modal="true" aria-labelledby="fpd-title" aria-describedby="fpd-lead">
+
+    <div class="fpd-banner">
+      @if (!bannerBroken) {
+        <!-- รูปจริง: วางไฟล์ที่ public/images/preferences/banner.jpg -->
+        <img src="images/preferences/banner.jpg" alt="" (error)="bannerBroken = true">
+      } @else {
+        <div class="fpd-collage" aria-hidden="true">
+          @for (name of collage; track name) {
+            <img [src]="'images/food-types/' + name + '.jpg'" alt="">
+          }
+        </div>
+      }
+      <button type="button" class="fpd-close" (click)="close()" aria-label="ปิด" [disabled]="busy">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="fpd-body">
+      <p id="fpd-lead" class="fpd-lead">ก่อนที่เราจะไปขั้นตอนถัดไป เราขอถามอะไรคุณเล็กน้อยก่อนได้ไหม......</p>
+      <h2 id="fpd-title" class="fpd-title">บอกเราหน่อย คุณชอบอาหารแบบไหน</h2>
+
+      <div class="fpd-grid" role="group" aria-label="เลือกความชอบได้หลายข้อ">
+        @for (o of options; track o.key) {
+          <button type="button" class="fpd-card" [class.selected]="isSelected(o.key)"
+                  [attr.aria-pressed]="isSelected(o.key)" [attr.data-key]="o.key" (click)="toggle(o.key)">
+            <span class="fpd-icon">
+              @if (brokenIcons.has(o.key)) {
+                <span class="fpd-emoji" aria-hidden="true">{{ o.fallback }}</span>
+              } @else {
+                <img [src]="o.image" alt="" (error)="onIconError(o)">
+              }
+            </span>
+            <span class="fpd-label">{{ o.label }}</span>
+            <span class="fpd-check" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+            </span>
+          </button>
+        }
+      </div>
+
+      @if (errorMessage) {
+        <p class="fpd-error" role="alert">{{ errorMessage }}</p>
+      }
+
+      <button type="button" class="fpd-submit" (click)="submit()"
+              [disabled]="selected.size === 0 || busy" [attr.aria-busy]="busy">
+        @if (busy) {
+          <span class="fpd-spinner" aria-hidden="true"></span><span>กำลังบันทึก...</span>
+        } @else {
+          ไปกันต่อ
+        }
+      </button>
+    </div>
+
+  </div>
+</div>
