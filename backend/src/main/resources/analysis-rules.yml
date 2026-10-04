@@ -1,0 +1,150 @@
+# กฎของฟีเจอร์ "วิเคราะห์พฤติกรรมการกิน" — แก้ไฟล์นี้ได้โดยไม่ต้องแก้โค้ด (โหลดผ่าน spring.config.import ใน application.yml)
+# คะแนน / หมู่อาหาร / BMI คำนวณด้วยโค้ดจากกฎนี้ (ข้อมูลเท่าเดิม → ผลเท่าเดิมเสมอ); LLM เขียนแค่คำแนะนำ
+# คะแนน 4 ด้าน (ค่าเริ่มต้น — รอตรวจกับอาจารย์) ด้านละ 0..max-per-category รวม 100
+app:
+  analysis:
+    daily-limit: 10                 # วิเคราะห์ได้ไม่เกินกี่ครั้งต่อวันต่อผู้ใช้ (นับตามวันไทย) → เกิน = 429
+    review-days: 7                  # เลือกวันย้อนหลังได้ไม่เกินกี่วัน (รวมวันนี้)
+    recommendation-count: 8
+    stale-after-seconds: 120        # งานที่ค้างไม่จบนานกว่านี้ (เช่น server restart) → FAILED / ลองใหม่ได้
+
+    # อาหารหลัก 5 หมู่ของไทย — key ใช้ทั้งระบบ (ingredient_food_group.food_group); example = ตัวอย่างอาหารในข้อความแจ้งเตือน
+    food-groups:
+      - { key: protein, label: เนื้อสัตว์, example: "เนื้อสัตว์ ไข่ นม ถั่ว" }
+      - { key: carb,    label: ข้าว-แป้ง,  example: "ข้าว แป้ง" }
+      - { key: mineral, label: เกลือแร่,   example: "ผัก" }
+      - { key: vitamin, label: วิตามิน,    example: "ผลไม้" }
+      - { key: fat,     label: ไขมัน,      example: "น้ำมัน ไขมัน" }
+
+    # ชื่อมื้อตามเวลาที่กดถูกใจ (เวลาไทย, ช่วงรวมปลายทั้งสองข้าง) — นอกทุกช่วง = default-meal-slot
+    meal-slots:
+      - { key: breakfast, label: มื้อเช้า,     from: "05:00", to: "10:59" }
+      - { key: lunch,     label: มื้อกลางวัน, from: "11:00", to: "14:59" }
+      - { key: dinner,    label: มื้อเย็น,     from: "15:00", to: "20:59" }
+    default-meal-slot: { key: late, label: มื้อดึก }
+
+    # BMI = กก. / ม.² ปัดทศนิยม 1 ตำแหน่งก่อนจัดระดับ (เกณฑ์คนเอเชีย) — ระดับแรกที่ bmi < below
+    bmi-categories:
+      - { below: 18.5, label: น้ำหนักน้อย }
+      - { below: 23.0, label: ปกติ }
+      - { below: 25.0, label: น้ำหนักเกิน }
+      - { below: 30.0, label: อ้วนระดับ 1 }
+      - { label: อ้วนระดับ 2 }
+
+    scoring:
+      max-per-category: 25
+      beneficial:                   # 🥗 อาหารที่มีประโยชน์: หมู่ที่มี หมู่ละ per-group + มีทั้งผักและผลไม้
+        per-group: 4
+        veg-and-fruit-bonus: 5
+      limit:                        # 🍟 อาหารที่ควรจำกัด: เริ่มเต็ม หักเมนูทอด / เมนูที่มีวัตถุดิบแปรรูป / ขนม (แบบสอบถาม)
+        per-fried-menu: 5
+        per-processed-menu: 4
+        fried-tags: [เมนูทอด, เมนูไก่ทอด]
+        processed-keywords: [ไส้กรอก, แฮม, เบคอน, หมูยอ, ลูกชิ้น, กุนเชียง, แหนม, ปูอัด, โบโลน่า, เปปเปอโรนี, ซาลามี,
+                             หมูหยอง, ไก่หยอง, หมูแผ่น, ไส้อั่ว, หมูแดง, คอร์นบีฟ, มีทบอล, ทูน่ากระป๋อง, ปลากระป๋อง, ซูริมิ]
+      sweet-fat-salt:               # 🧂 หวาน มัน เค็ม: เริ่มเต็ม หักเครื่องดื่มหวาน / เครื่องปรุง (แบบสอบถาม) / เมนูของหวาน
+        per-dessert-menu: 3         # เมนูของหวาน = tag ของตัวเลือก "รสหวาน" (FoodPreference.SWEET)
+      pattern:                      # 🍽️ รูปแบบการกิน: เริ่ม 0 บวกจากแบบสอบถาม + มีบันทึกอย่างน้อย min-meals มื้อ
+        min-meals: 2
+        min-meals-points: 4
+      avoid-fried-below: 15         # คะแนนด้าน "ควรจำกัด" ต่ำกว่านี้ → เมนูแนะนำเลี่ยงเมนูทอด
+
+    # ระดับคะแนนรวม (ระดับแรกที่ total >= min) — tone ใช้สีป้าย/หน้ายิ้ม/สถานะในหน้าประวัติ (good/warn/bad)
+    levels:
+      - { code: EXCELLENT, min: 80, label: ทำได้ดีมาก,   tone: good }
+      - { code: GOOD,      min: 60, label: ดี,           tone: good }
+      - { code: FAIR,      min: 40, label: พอใช้,        tone: warn }
+      - { code: IMPROVE,   min: 0,  label: ควรปรับปรุง, tone: bad }
+
+    # แบบสอบถามขั้นที่ 2 (หน้าเว็บวาดตามนี้) — category = ด้านที่คำตอบมีผล, points = บวก/หักคะแนนของด้านนั้น
+    questions:
+      - key: snack
+        text: วันนี้กินขนมขบเคี้ยวหรือของกินเล่นไหม
+        category: limit
+        options:
+          - { value: none,     label: ไม่กิน,           points: 0 }
+          - { value: once,     label: 1 ครั้ง,          points: -4 }
+          - { value: two_plus, label: 2 ครั้งขึ้นไป,    points: -8 }
+      - key: sweet_drink
+        text: ดื่มเครื่องดื่มหวาน เช่น ชานม น้ำอัดลม กี่แก้ว
+        category: sweet-fat-salt
+        options:
+          - { value: "0",      label: "0",              points: 0 }
+          - { value: "1",      label: "1",              points: -5 }
+          - { value: two_plus, label: 2 ขึ้นไป,         points: -10 }
+      - key: extra_seasoning
+        text: เติมน้ำปลา ซีอิ๊ว หรือเครื่องปรุงเพิ่มบ่อยแค่ไหน
+        category: sweet-fat-salt
+        options:
+          - { value: never,     label: ไม่เติม,         points: 0 }
+          - { value: some,      label: บางมื้อ,         points: -4 }
+          - { value: every,     label: ทุกมื้อ,         points: -8 }
+      - key: breakfast
+        text: วันนี้กินอาหารเช้าไหม
+        category: pattern
+        options:
+          - { value: "yes",    label: กิน,              points: 8 }
+          - { value: "no",     label: ไม่กิน,           points: 0 }
+      - key: on_time
+        text: กินตรงเวลาไหม
+        category: pattern
+        options:
+          - { value: "yes",      label: ตรงเวลา,        points: 7 }
+          - { value: irregular,  label: ไม่แน่นอน,      points: 0 }
+      - key: grazing
+        text: กินจุบจิบระหว่างมื้อไหม
+        category: pattern
+        options:
+          - { value: "no",     label: ไม่,              points: 6 }
+          - { value: some,     label: บ้าง,             points: 3 }
+          - { value: often,    label: บ่อย,             points: 0 }
+
+    # คำแนะนำสำรองเมื่อ LLM ใช้ไม่ได้ — ประโยคตามหมู่ที่ขาด (ไม่เกิน 2) + ด้านที่คะแนนต่ำกว่า low-score (ไม่เกิน 2)
+    advice-templates:
+      low-score: 15
+      missing-group:
+        protein: วันนี้ยังขาดหมู่เนื้อสัตว์ ลองเพิ่มไข่ ปลา เต้าหู้ หรือถั่วในมื้อถัดไป
+        carb: วันนี้ยังขาดหมู่ข้าว-แป้ง ควรกินข้าวหรือแป้งในปริมาณพอเหมาะเพื่อให้มีพลังงานเพียงพอ
+        mineral: วันนี้ยังขาดผัก ลองเพิ่มผักใบเขียวหรือผักหลากสีอย่างน้อยหนึ่งมื้อ
+        vitamin: วันนี้ยังขาดผลไม้ ลองเพิ่มผลไม้สดเป็นของว่างแทนขนมหวาน
+        fat: วันนี้แทบไม่มีไขมันจากอาหาร ร่างกายยังต้องการไขมันดีในปริมาณเล็กน้อย เช่น จากถั่วหรือน้ำมันพืช
+      low-category:
+        beneficial: ลองจัดจานให้มีอาหารหลากหลายหมู่มากขึ้น โดยเฉพาะผักและผลไม้
+        limit: ลดของทอดและอาหารแปรรูป เช่น ไส้กรอก ลูกชิ้น และเลือกเมนูต้ม นึ่ง หรือย่างแทน
+        sweet-fat-salt: ลดเครื่องดื่มหวานและการเติมเครื่องปรุงเพิ่ม เพื่อลดน้ำตาลและโซเดียม
+        pattern: พยายามกินอาหารเช้าและกินให้ตรงเวลา ลดการกินจุบจิบระหว่างมื้อ
+      all-good: วันนี้คุณกินได้สมดุลดี รักษาพฤติกรรมนี้ต่อไป และดื่มน้ำเปล่าให้เพียงพอ
+
+    # ตรวจคำแนะนำจาก LLM ก่อนบันทึก: ข้อความต้องสรุปเรื่องหมู่อาหารตรงกับผลที่โค้ดคำนวณ
+    #   - อ้างว่าครบ 5 หมู่ แต่มีหมู่ที่ขาด (หรืออ้างว่าไม่ครบ แต่ครบจริง) → ใช้ template ทันที
+    #   - บอกว่าขาดหมู่ที่ผู้ใช้มีจริง / ไม่พูดถึงหมู่ที่ขาดเลย → ลองใหม่ 1 ครั้ง แล้วค่อย template
+    advice-check:
+      complete-phrases: [ครบ 5 หมู่, ครบทั้ง 5 หมู่, ครบห้าหมู่, ครบทั้งห้าหมู่, ครบทุกหมู่, หมู่อาหารครบ, ครบถ้วนทุกหมู่, อาหารครบหมู่]
+      incomplete-phrases: [ไม่ครบ 5 หมู่, ยังไม่ครบ, ไม่ครบทุกหมู่, ไม่ครบห้าหมู่, กินไม่ครบ, ทานไม่ครบ, หมู่อาหารไม่ครบ]
+      lack-words: [ขาด, ยังไม่มี, ไม่มี, ไม่ได้รับ, ไม่ได้กิน, ไม่ได้ทาน, ไม่เพียงพอ, ไม่พอ, น้อยเกินไป]
+      lack-window: 30                 # ดูคำหมู่อาหารหลังคำว่า "ขาด" ไม่เกินกี่ตัวอักษร (ตัดที่จุด/วรรคตอน)
+      ignore-words: [ขนม, ไม่ขาด]     # ตัดออกก่อนตรวจ (เช่น "ขนม" มีคำว่า "นม")
+      # ชื่อหมู่ + คำที่คนใช้จริง (key ตาม food-groups)
+      group-words:
+        protein: [เนื้อสัตว์, โปรตีน, เนื้อ, หมู่ 1, ไข่, นม, ถั่ว, ปลา]
+        carb: [ข้าว-แป้ง, ข้าว, แป้ง, คาร์โบไฮเดรต, หมู่ 2]
+        mineral: [เกลือแร่, แร่ธาตุ, ผัก, หมู่ 3]
+        vitamin: [วิตามิน, ผลไม้, หมู่ 4]
+        fat: [ไขมัน, น้ำมัน, หมู่ 5]
+
+    # หน้า Dashboard (/profile/dashboard)
+    dashboard:
+      # ป้าย "หมวดหมู่ที่รับประทาน" ตามจำนวนหมู่ (7 วัน = ค่าเฉลี่ยปัดเศษ) — ระดับแรกที่ count >= min
+      group-status:
+        - { min: 5, label: ครบถ้วน,  tone: good }
+        - { min: 3, label: พอใช้,    tone: warn }
+        - { min: 0, label: ควรระวัง, tone: bad }
+      # "ปริมาณสารอาหารที่ได้รับ" — ยังไม่มีปริมาณสารอาหารจริงต่อเมนู (ingredient_food_mapping ว่าง)
+      # จึงใช้สัดส่วนหมู่อาหาร: % = มื้อที่มีหมู่นั้น ÷ มื้อทั้งหมดในช่วง
+      nutrients:
+        order: [protein, carb, vitamin, mineral, fat]
+        labels: { protein: โปรตีน, carb: คาร์โบไฮเดรต, vitamin: วิตามิน, mineral: แร่ธาตุ, fat: ไขมัน }
+        enough-percent: 60
+        enough: { label: เพียงพอ, tone: good }
+        low: { label: ควรเพิ่ม, tone: low }
+        note: คำนวณจากหมู่อาหารในเมนูที่บันทึก ยังไม่ใช่ปริมาณสารอาหารจริง
