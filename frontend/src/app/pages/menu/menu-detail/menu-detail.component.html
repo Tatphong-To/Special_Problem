@@ -1,0 +1,132 @@
+<div class="page">
+
+  <app-navbar></app-navbar>
+
+  <nav class="breadcrumb" aria-label="breadcrumb">
+    <span>แนะนำ</span>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">รายละเอียดเมนู</span>
+  </nav>
+
+  @if (toast) {
+    <div class="toast" role="status">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      {{ toast }}
+    </div>
+  }
+
+  <main class="content">
+    @if (loading) {
+      <p class="state-msg" aria-live="polite">กำลังโหลด...</p>
+    } @else if (notFound) {
+      <section class="not-found">
+        <h1>ไม่พบเมนูนี้</h1>
+        <p>เมนูที่คุณกำลังหาอาจถูกลบไปแล้ว หรือลิงก์ไม่ถูกต้อง</p>
+        <a routerLink="/home" class="home-btn">กลับหน้าหลัก</a>
+      </section>
+    } @else if (loadError) {
+      <p class="state-msg" role="alert">โหลดข้อมูลเมนูไม่สำเร็จ กรุณาลองใหม่อีกครั้ง</p>
+    } @else if (recipe) {
+
+      <!-- ---------- รูป + ป้าย ---------- -->
+      <section class="hero" [class.no-chips]="!hasChips">
+        @if (recipe.imageUrl && !heroBroken) {
+          <div class="hero-img">
+            <img [src]="recipe.imageUrl" [alt]="recipe.menuName" referrerpolicy="no-referrer" (error)="heroBroken = true">
+          </div>
+        }
+        @if (hasChips) {
+          <ul class="hero-chips" aria-label="จุดเด่นของเมนู">
+            @if (recipe.calories) {
+              <li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3 4 4.5 4 9a4 4 0 01-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z"/></svg>{{ recipe.calories }}</li>
+            }
+            @for (h of recipe.highlights.slice(0, recipe.calories ? 2 : 3); track h.label) {
+              <li class="chip">
+                @switch (h.icon) {
+                  @case ('heart') { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg> }
+                  @case ('protein') { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15c2-6 6-9 10-9 2 0 3 1 3 3s-2 3-4 3c-2 0-3 1-3 3s-2 3-4 3-2-1-2-3z"/></svg> }
+                  @case ('clock') { <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg> }
+                  @case ('plate') { <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg> }
+                  @default { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l7-7"/></svg> }
+                }
+                {{ h.label }}
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <h1 class="name">{{ recipe.displayName }}</h1>
+      @if (recipe.description) {
+        <p class="desc">{{ recipe.description }}</p>
+      }
+
+      @if (nutritionItems.length) {
+        <ul class="nutrition" aria-label="โภชนาการ">
+          @for (n of nutritionItems; track n.label) {
+            <li><span class="n-dot" aria-hidden="true"></span>{{ n.value }}g <span>{{ n.label }}</span></li>
+          }
+        </ul>
+      }
+
+      <!-- ---------- ส่วนประกอบ ---------- -->
+      @if (recipe.ingredients.length) {
+        <section class="block" aria-labelledby="ing-title">
+          <h2 id="ing-title" class="block-title">ส่วนประกอบ</h2>
+          <ul class="ingredients">
+            @for (ing of recipe.ingredients; track $index) {
+              <li>
+                @if (link(ing); as href) {
+                  <a class="ing ing-link" [href]="href" target="_blank" rel="noopener noreferrer"
+                     [attr.aria-label]="'ดูข้อมูล ' + ing.name + ' (เปิดในแท็บใหม่)'">
+                    @if (image(ing); as src) {
+                      <img [src]="src" alt="" class="ing-img" loading="lazy" referrerpolicy="no-referrer" (error)="onImageError(ing)">
+                    }
+                    <span class="ing-name">{{ ing.name }}
+                      <svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>
+                    </span>
+                    @if (ing.quantityText) {
+                      <span class="ing-qty">{{ ing.quantityText }}</span>
+                    }
+                  </a>
+                } @else {
+                  <div class="ing">
+                    @if (image(ing); as src) {
+                      <img [src]="src" alt="" class="ing-img" loading="lazy" referrerpolicy="no-referrer" (error)="onImageError(ing)">
+                    }
+                    <span class="ing-name">{{ ing.name }}</span>
+                    @if (ing.quantityText) {
+                      <span class="ing-qty">{{ ing.quantityText }}</span>
+                    }
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <!-- ---------- วิธีทำ ---------- -->
+      @if (recipe.steps.length) {
+        <section class="block" aria-labelledby="step-title">
+          <h2 id="step-title" class="block-title">วิธีทำ</h2>
+          <ol class="steps">
+            @for (st of recipe.steps; track $index; let i = $index) {
+              <li class="step">
+                <span class="step-no" aria-hidden="true">{{ i + 1 }}</span>
+                <div class="step-body">
+                  @if (st.heading) {
+                    <span class="step-heading">{{ st.heading }}</span>
+                  }
+                  <p class="step-text"><span class="sr-only">ขั้นที่ {{ i + 1 }}: </span>{{ st.text }}</p>
+                </div>
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    }
+  </main>
+
+  <footer class="footer-bar" aria-hidden="true"></footer>
+</div>

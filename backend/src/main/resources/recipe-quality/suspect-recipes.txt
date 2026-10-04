@@ -1,0 +1,4 @@
+# เมนูที่ข้อมูลไม่ตรง/ไม่ครบ — ซ่อนจากการสุ่ม/แบนเนอร์เมื่อ app.recipe-quality.exclude-suspects=true
+# ตรวจด้วย scraper.processing.profiling.recipe_consistency — 1 บรรทัด = 1 menu_id
+# 2026-10-03: ดึงใหม่ + โหลด 53 เมนูแล้ว (recipe_refresh) — เหลือเฉพาะเมนูที่ต้นทางไม่มีสูตรจริง
+eb452e02-d25b-4fa7-b5e4-484488109854  # 5 สูตรพิซซ่า — บทความรวมลิงก์ ไม่มีวัตถุดิบ/วิธีทำในหน้า (https://aroifin.com/recipes/pizza-recipe-ideas/)

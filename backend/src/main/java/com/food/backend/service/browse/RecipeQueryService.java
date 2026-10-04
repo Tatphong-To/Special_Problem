@@ -6,15 +6,21 @@ import com.food.backend.api.common.PageResponse;
 import com.food.backend.domain.recipe.Recipe;
 import com.food.backend.domain.recipe.RecipeIngredient;
 import com.food.backend.exception.NotFoundException;
+import com.food.backend.repository.ProductRepository;
 import com.food.backend.repository.RecipeIngredientRepository;
 import com.food.backend.repository.RecipeRepository;
 import com.food.backend.repository.RecipeStepRepository;
+import com.food.backend.service.recipe.RecipePresentation;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -24,13 +30,19 @@ public class RecipeQueryService {
     private final RecipeRepository recipes;
     private final RecipeIngredientRepository recipeIngredients;
     private final RecipeStepRepository recipeSteps;
+    private final ProductRepository products;
+    private final RecipePresentation presentation;
 
     public RecipeQueryService(RecipeRepository recipes,
                               RecipeIngredientRepository recipeIngredients,
-                              RecipeStepRepository recipeSteps) {
+                              RecipeStepRepository recipeSteps,
+                              ProductRepository products,
+                              RecipePresentation presentation) {
         this.recipes = recipes;
         this.recipeIngredients = recipeIngredients;
         this.recipeSteps = recipeSteps;
+        this.products = products;
+        this.presentation = presentation;
     }
 
     public PageResponse<RecipeSummary> browse(String search, String tagsCsv, boolean tagsAny, Pageable pageable) {
@@ -46,22 +58,35 @@ public class RecipeQueryService {
     public RecipeDetail detail(UUID id) {
         Recipe r = recipes.findById(id).orElseThrow(() -> new NotFoundException("recipe " + id));
 
-        List<RecipeDetail.Ingredient> ings = recipeIngredients.findByRecipeMenuIdOrderByPosition(id).stream()
-                .map(this::toIngredient).toList();
+        List<RecipeIngredient> rows = recipeIngredients.findByRecipeMenuIdOrderByPosition(id);
+        Map<UUID, ProductRepository.IngredientMedia> media = new HashMap<>();
+        Set<UUID> ingredientIds = new HashSet<>();
+        rows.forEach(ri -> ingredientIds.add(ri.getIngredient().getId()));
+        if (!ingredientIds.isEmpty()) {
+            products.findMediaForIngredients(ingredientIds).forEach(m -> media.put(m.getIngredientId(), m));
+        }
+        List<RecipeDetail.Ingredient> ings = rows.stream()
+                .map(ri -> toIngredient(ri, media.get(ri.getIngredient().getId()))).toList();
         List<RecipeDetail.Step> steps = recipeSteps.findByRecipeMenuIdOrderByStepNumber(id).stream()
-                .map(s -> new RecipeDetail.Step(s.getStepNumber(), s.getInstruction())).toList();
+                .map(st -> new RecipeDetail.Step(st.getStepNumber(), st.getInstruction(), null,
+                        presentation.stepText(st.getInstruction())))
+                .filter(st -> st.text() != null)
+                .toList();
 
         return new RecipeDetail(
                 r.getMenuId(), r.getMenuName(), r.getTags(), r.getImageUrl(), r.getServings(),
                 r.getPrepTimeMinutes(), r.getCookTimeMinutes(), r.getSource(), r.getSourceUrl(),
-                r.getDescription(), ings, steps
+                presentation.description(r.getDescription()), ings, steps,
+                presentation.shortName(r.getMenuName()), null, presentation.highlights(r.getTags(), false), null
         );
     }
 
-    private RecipeDetail.Ingredient toIngredient(RecipeIngredient ri) {
+    private RecipeDetail.Ingredient toIngredient(RecipeIngredient ri, ProductRepository.IngredientMedia m) {
         return new RecipeDetail.Ingredient(
                 ri.getIngredient().getId(), ri.getIngredient().getName(),
-                ri.getQuantity(), ri.getUnit(), ri.getQuantityText(), ri.getPosition()
+                ri.getQuantity(), ri.getUnit(), blankToNull(ri.getQuantityText()), ri.getPosition(),
+                m == null ? null : RecipePresentation.safeHttpUrl(m.getImageUrl()),
+                m == null ? null : RecipePresentation.safeHttpUrl(m.getSourceUrl())
         );
     }
 

@@ -1,0 +1,61 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { RecipeChip } from './random-spin.service';
+
+export interface RecipeIngredientView {
+  ingredientId: string;
+  name: string;
+  quantityText: string | null;
+  /** รูปจากสินค้าที่จับคู่ได้ — ไม่มี → null */
+  imageUrl: string | null;
+  /** ลิงก์สินค้า http/https (backend กรองแล้ว) — ไม่มี → null */
+  linkUrl: string | null;
+}
+
+export interface RecipeStepView {
+  stepNumber: number;
+  /** หัวข้อสั้น — ข้อมูลยังไม่มีแยก → null */
+  heading: string | null;
+  text: string;
+}
+
+export interface RecipeNutrition {
+  proteinG: number | null;
+  carbohydrateG: number | null;
+  fatG: number | null;
+}
+
+/** GET /api/recipes/{id} — เฉพาะฟิลด์ที่หน้ารายละเอียดใช้ */
+export interface RecipeDetailView {
+  id: string;
+  menuName: string;
+  displayName: string;
+  description: string | null;
+  imageUrl: string | null;
+  calories: string | null;
+  highlights: RecipeChip[];
+  nutrition: RecipeNutrition | null;
+  ingredients: RecipeIngredientView[];
+  steps: RecipeStepView[];
+}
+
+@Injectable({ providedIn: 'root' })
+export class RecipeService {
+
+  constructor(private http: HttpClient) {}
+
+  detail(id: string) {
+    return this.http.get<RecipeDetailView>(`/api/recipes/${encodeURIComponent(id)}`);
+  }
+}
+
+/** ลิงก์ภายนอกเปิดได้เฉพาะ http/https (กัน javascript: ที่อาจฝังมากับข้อมูล) — backend กรองแล้ว ตรวจซ้ำอีกชั้น */
+export function safeExternalUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null;
+  } catch {
+    return null;
+  }
+}

@@ -1,0 +1,154 @@
+/* ส่วนประกอบ + วิธีทำ (แยกไฟล์ — budget CSS ต่อไฟล์ 8kB) */
+:host{
+  --maroon:#7A1D1D;
+  --navy:#1F2D4D;
+}
+
+.sr-only{
+  position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+  overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;
+}
+
+.block{ margin-top:44px; }
+.block-title{
+  margin:0 0 14px;
+  font-size:22px;
+  font-weight:700;
+  color:var(--navy);
+}
+
+/* ---------- ส่วนประกอบ ---------- */
+.ingredients{
+  list-style:none;
+  margin:0;
+  padding:22px 18px;
+  border:1.5px solid var(--maroon);
+  border-radius:18px;
+  display:grid;
+  grid-template-columns:repeat(6, minmax(0, 1fr));
+  grid-auto-rows:1fr;            /* ทุกแถวสูงเท่ากัน แม้บางรายการไม่มีรูป */
+  gap:18px 14px;
+}
+.ingredients li{ min-width:0; display:flex; }
+.ing{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;      /* ไม่มีรูป → ชื่อกึ่งกลางในความสูงเดียวกัน */
+  gap:8px;
+  padding:6px 4px;
+  border-radius:12px;
+  text-align:center;
+  color:var(--navy);
+  text-decoration:none;
+}
+.ing-img{
+  width:100%;
+  max-width:112px;
+  aspect-ratio:1 / 1;
+  border-radius:50%;
+  object-fit:cover;
+  background:#f5f1ea;
+  border:1px solid #eee5dc;
+  box-shadow:0 2px 8px rgba(0,0,0,.08);
+}
+.ing-name{
+  font-size:15px;
+  font-weight:500;
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+.ing-qty{ font-size:12px; color:#7a6a6a; }
+.ing-link{ cursor:pointer; transition:background .15s ease, transform .15s ease; }
+.ing-link:hover{ background:#FFF3F2; transform:translateY(-2px); }
+.ing-link:hover .ing-name{ text-decoration:underline; text-underline-offset:3px; }
+.ing-link:focus-visible{ outline:3px solid #A9C6F0; outline-offset:2px; }
+.ext{
+  display:inline-block;
+  width:12px;
+  height:12px;
+  margin-left:3px;
+  vertical-align:-1px;
+  fill:none;
+  stroke:var(--maroon);
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+/* ---------- วิธีทำ (timeline) ---------- */
+.steps{
+  list-style:none;
+  margin:0;
+  padding:4px 0 0 18px;
+  position:relative;
+}
+.steps::before{
+  content:'';
+  position:absolute;
+  left:31px;
+  top:0;
+  bottom:0;
+  width:1.5px;
+  background:var(--maroon);
+}
+.step{
+  position:relative;
+  display:flex;
+  align-items:flex-start;
+  gap:18px;
+  padding:14px 0;
+}
+.step-no{
+  position:relative;
+  z-index:1;
+  flex:none;
+  width:28px;
+  height:28px;
+  margin-top:1px;
+  border-radius:50%;
+  background:var(--maroon);
+  color:#fff;
+  font-size:13px;
+  font-weight:700;
+  display:grid;
+  place-items:center;
+  box-shadow:0 0 0 4px #FFFDF7;
+}
+.step-body{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:6px 14px;
+  min-width:0;
+}
+.step-heading{
+  flex:none;
+  padding:2px 12px;
+  border:1.5px solid #222;
+  border-radius:4px;
+  font-weight:700;
+  font-size:14px;
+  color:var(--navy);
+}
+.step-text{
+  margin:0;
+  flex:1 1 280px;
+  font-size:15px;
+  line-height:1.65;
+  color:#2A3550;
+  overflow-wrap:anywhere;
+}
+
+@media (max-width:1023.98px){
+  .ingredients{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width:599.98px){
+  .ingredients{ grid-template-columns:repeat(3, minmax(0, 1fr)); padding:16px 10px; gap:14px 8px; }
+  .ing-name{ font-size:13px; }
+  .steps{ padding-left:4px; }
+  .steps::before{ left:17px; }
+  .step{ gap:12px; }
+  .step-text{ font-size:14px; }
+}
