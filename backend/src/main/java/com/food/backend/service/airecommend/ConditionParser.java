@@ -27,8 +27,11 @@ public class ConditionParser {
     private static final Pattern CLAUSE_END = Pattern.compile("[\\s,.;:!?…()\\[\\]\"'“”]");
     private static final String DELIM = "\\s,.;:!?…()\\[\\]\"'“”/";
 
-    /** คำมื้อ 1 คำ: pattern (เว้นวรรคแทรกได้ / ยืนเดี่ยว) → key มื้อ */
-    private record MealPattern(Pattern pattern, List<String> meals, int length) {
+    /**
+     * คำมื้อ 1 คำ: pattern (เว้นวรรคแทรกได้ / ยืนเดี่ยว) → key มื้อ;
+     * ignoreRepeated = คำใน meal-repeat-ignore-words — ถ้ามี ๆ ต่อท้ายไม่นับเป็นมื้อ ("เย็นๆ")
+     */
+    private record MealPattern(Pattern pattern, List<String> meals, int length, boolean ignoreRepeated) {
     }
     private static final int NEGATION_WINDOW = 24;
 
@@ -46,14 +49,16 @@ public class ConditionParser {
 
     public ConditionParser(AiRecommendProperties p, Collection<String> extraVocabulary) {
         this.p = p;
+        Set<String> repeatIgnore = new HashSet<>();
+        p.mealRepeatIgnoreWords().forEach(w -> repeatIgnore.add(norm(w).replace(" ", "")));
         List<MealPattern> mp = new ArrayList<>();
-        p.mealTimes().forEach((key, mt) -> mt.words().forEach(w -> mp.add(spaced(w, List.of(key)))));
+        p.mealTimes().forEach((key, mt) -> mt.words().forEach(w -> mp.add(spaced(w, List.of(key), repeatIgnore))));
         p.mealStandaloneWords().forEach(sw -> mp.add(new MealPattern(Pattern.compile(
                 "(?<![^" + DELIM + "])" + Pattern.quote(norm(sw.word())) + "(?![^" + DELIM + "])"), List.of(sw.meal()),
-                sw.word().length())));
+                sw.word().length(), repeatIgnore.contains(norm(sw.word())))));
         mp.sort(Comparator.comparingInt(MealPattern::length).reversed());
         this.mealPatterns = mp;
-        this.allDayPatterns = p.mealAllDayWords().stream().map(w -> spaced(w, p.mealAllDay()))
+        this.allDayPatterns = p.mealAllDayWords().stream().map(w -> spaced(w, p.mealAllDay(), Set.of()))
                 .sorted(Comparator.comparingInt(MealPattern::length).reversed()).toList();
         Set<String> vocab = new LinkedHashSet<>(p.includeWords());
         vocab.addAll(extraVocabulary);
@@ -294,21 +299,29 @@ public class ConditionParser {
             List<int[]> spans = new ArrayList<>();
             while (m.find()) spans.add(new int[]{m.start(), m.end()});
             for (int[] s : spans) {
-                out.merge(s[0], mp.meals(), (a, b) -> { List<String> x = new ArrayList<>(a); x.addAll(b); return x; });
+                // คำใน meal-repeat-ignore-words ที่มี ๆ ต่อท้าย ("เครื่องดื่มเย็นๆ") → ไม่นับ (ลบช่วงนั้นทิ้ง กันคำสั้นกว่ามาจับซ้ำ)
+                if (!(mp.ignoreRepeated() && repeated(t, s[1]))) out.merge(s[0], mp.meals(), (a, b) -> { List<String> x = new ArrayList<>(a); x.addAll(b); return x; });
                 blank(t, s[0], s[1]);
             }
         }
     }
 
+    /** ตำแหน่ง end ตามด้วย "ๆ" (มีเว้นวรรคคั่นได้) */
+    private static boolean repeated(StringBuilder t, int end) {
+        int i = end;
+        while (i < t.length() && t.charAt(i) == ' ') i++;
+        return i < t.length() && t.charAt(i) == 'ๆ';
+    }
+
     /** คำมื้อที่มีเว้นวรรคแทรกได้: "กลางวัน" ตรงกับ "กลาง วัน" */
-    private static MealPattern spaced(String word, List<String> meals) {
+    private static MealPattern spaced(String word, List<String> meals, Set<String> repeatIgnore) {
         String w = norm(word).replace(" ", "");
         StringBuilder re = new StringBuilder();
         w.codePoints().forEach(cp -> {
             if (!re.isEmpty()) re.append("\\s*");
             re.append(Pattern.quote(new String(Character.toChars(cp))));
         });
-        return new MealPattern(Pattern.compile(re.toString()), meals, w.length());
+        return new MealPattern(Pattern.compile(re.toString()), meals, w.length(), repeatIgnore.contains(w));
     }
 
     /** norm + แก้คำสะกดผิดที่พบบ่อย (typo-fixes) */

@@ -223,6 +223,25 @@ class ConditionParserTest {
     }
 
     @Test
+    void mealWordFollowedByRepeatMarkIsNotAMeal() {
+        Conditions cold = c("ขอเครื่องดื่มเย็นๆ");
+        assertThat(cold.meals()).isEmpty();                                   // เย็นๆ = เย็น (อุณหภูมิ) ไม่ใช่มื้อเย็น
+        assertThat(cold.categories()).containsExactly("drink");
+        assertThat(c("อยากได้ของหวานเย็น ๆ").meals()).isEmpty();
+        // ไม่กระทบคำมื้อปกติ
+        assertThat(c("ขอเมนูเย็น").meals()).containsExactly("dinner");
+        assertThat(c("ขอเมนุ เช้า กลาง วันเย็น").meals()).containsExactly("breakfast", "lunch", "dinner");
+        assertThat(c("ขอเมนูมื้อเย็น").meals()).containsExactly("dinner");
+        assertThat(c("เช้ากับเย็นกินอะไรดี").meals()).containsExactly("breakfast", "dinner");
+        assertThat(c("ขอเครื่องดื่มเย็นๆ กับเมนูมื้อเย็น").meals()).containsExactly("dinner");
+        assertThat(c("ขอเครื่องดื่มเย็น ๆ").categories()).containsExactly("drink");
+        // เฉพาะคำใน meal-repeat-ignore-words (เย็น) — ค่ำๆ / เช้าๆ ยังหมายถึงช่วงเวลา
+        assertThat(PROPS.mealRepeatIgnoreWords()).containsExactly("เย็น");
+        assertThat(c("ตอนค่ำๆ กินอะไรดี").meals()).containsExactly("dinner");
+        assertThat(c("ตอนเช้าๆ กินอะไรดี").meals()).containsExactly("breakfast");
+    }
+
+    @Test
     void typosAndColloquial() {
         assertThat(c("มือเช้ากับมือเย็นกินไรดี").meals()).containsExactly("breakfast", "dinner");
         assertThat(c("เทียงนี้กินไรดี").meals()).containsExactly("lunch");
