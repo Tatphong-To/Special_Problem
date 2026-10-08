@@ -186,7 +186,7 @@ public class AiAnswerWriter {
             int i = reply.indexOf(w);
             while (i >= 0) {
                 String before = reply.substring(Math.max(0, i - 8), i);
-                if (NEGATIONS.stream().noneMatch(before::contains)) return "reply-mentions-excluded";
+                if (!negated(before)) return "reply-mentions-excluded";
                 i = reply.indexOf(w, i + 1);
             }
         }
@@ -231,6 +231,11 @@ public class AiAnswerWriter {
     }
 
     private static final int DISCLAIMER_WINDOW = 20;
+
+    /** ข้อความก่อนคำที่ไม่เอามีคำปฏิเสธ (NEGATIONS + reply-negation-words เช่น "เบื่อ") */
+    private boolean negated(String before) {
+        return NEGATIONS.stream().anyMatch(before::contains) || props.replyNegationWords().stream().anyMatch(before::contains);
+    }
 
     private static boolean mentionsAny(String reply, List<Menu> menus) {
         return menus.stream().map(Menu::shortName).filter(n -> n != null && n.length() >= 3).anyMatch(reply::contains);
@@ -397,7 +402,7 @@ public class AiAnswerWriter {
             int i = reply.indexOf(w);
             while (i >= 0) {
                 String before = reply.substring(Math.max(0, i - 8), i);
-                if (NEGATIONS.stream().noneMatch(before::contains)) return "reply-mentions-excluded";
+                if (!negated(before)) return "reply-mentions-excluded";
                 i = reply.indexOf(w, i + 1);
             }
         }

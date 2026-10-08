@@ -56,7 +56,8 @@ public record AiRecommendProperties(
         List<String> nutritionClaimWords,
         List<String> nutritionClaimDisclaimers,
         List<String> timingPhrasePatterns,
-        List<NegationNotAfter> negationNotAfter
+        List<NegationNotAfter> negationNotAfter,
+        List<String> replyNegationWords
 ) {
     public AiRecommendProperties {
         includeExceptions = includeExceptions == null ? List.of() : includeExceptions;
@@ -73,6 +74,7 @@ public record AiRecommendProperties(
         nutritionClaimDisclaimers = nutritionClaimDisclaimers == null ? List.of() : nutritionClaimDisclaimers;
         timingPhrasePatterns = timingPhrasePatterns == null ? List.of() : timingPhrasePatterns;
         negationNotAfter = negationNotAfter == null ? List.of() : negationNotAfter;
+        replyNegationWords = replyNegationWords == null ? List.of() : replyNegationWords;
         for (String regex : timingPhrasePatterns) {
             try {
                 Pattern.compile(regex);

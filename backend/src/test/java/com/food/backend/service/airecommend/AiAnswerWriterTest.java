@@ -100,6 +100,21 @@ class AiAnswerWriterTest {
     }
 
     @Test
+    void replyEchoingBoredOfIsNotMentioningExcluded() {
+        // ผู้ใช้ "เบื่อหมูแล้ว" → LLM ทวน "เบื่อหมู" = ไม่ใช่การเสนอหมู (reply-negation-words)
+        llmSays("{\"offTopic\":false,\"recipeIds\":[1],\"reply\":\"เบื่อหมูแล้วใช่ไหม ลองสลัดอกไก่ดูนะ\"}");
+        assertThat(writer(true).write("x", List.of(), cond("เบื่อหมูแล้ว ขอเมนูคลีน"), CANDS, Set.of(), 1).source()).isEqualTo("llm");
+        reset(llm);
+        llmSays("{\"offTopic\":false,\"recipeIds\":[1],\"reply\":\"สลัดอกไก่ใส่หมูกรอบด้วยนะ อร่อยมาก\"}");
+        assertThat(writer(true).write("x", List.of(), cond("เบื่อหมูแล้ว ขอเมนูคลีน"), CANDS, Set.of(), 1).rejected())
+                .contains("reply-mentions-excluded");
+        reset(llm);
+        llmSays("{\"reply\":\"เบื่อหมูแล้ว มื้อเช้าลองสลัดอกไก่ ส่วนมื้อเย็นยำวุ้นเส้นนะ\"}");
+        assertThat(writer(true).writeMulti("x", List.of(), cond("เบื่อหมูแล้ว ขอเมนูเช้ากับเย็น"), TWO, CANDS).source())
+                .isEqualTo("llm");
+    }
+
+    @Test
     void invalidJsonRetriesOnceThenFallback() {
         llmSays("not json", "{\"offTopic\":false}");
         Answer a = writer(true).write("x", List.of(), cond("ขอเมนูคลีน"), CANDS, Set.of(), 2);
