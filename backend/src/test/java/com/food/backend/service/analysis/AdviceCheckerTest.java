@@ -77,4 +77,40 @@ class AdviceCheckerTest {
         assertThat(r.verdict()).isEqualTo(Verdict.RETRY);
         assertThat(r.reason()).isEqualTo("missing-groups-not-mentioned");
     }
+
+    @Test
+    void foreignScriptIsRejected() {
+        // ข้อความจริงจากการเปรียบเทียบโมเดล (2026-10-08): qwen3.5:9b ใส่ "继续保持" กลางคำแนะนำ
+        var r = CHECKER.check("ยังขาดผักและผลไม้ ลองเพิ่มในมื้อถัดไป继续保持แบบนี้ไปเรื่อยๆ นะคะ", PRESENT, MISSING, List.of("ผัดกะเพรา"));
+        assertThat(r.verdict()).isEqualTo(Verdict.REJECT);
+        assertThat(r.reason()).isEqualTo("advice-foreign-script");
+        // ญี่ปุ่น / เกาหลี ก็ไม่ผ่าน
+        assertThat(CHECKER.check("ยังขาดผักและผลไม้ おいしい ลองเพิ่มนะ", PRESENT, MISSING, List.of()).reason()).isEqualTo("advice-foreign-script");
+        assertThat(CHECKER.check("ยังขาดผักและผลไม้ 맛있어 ลองเพิ่มนะ", PRESENT, MISSING, List.of()).reason()).isEqualTo("advice-foreign-script");
+    }
+
+    @Test
+    void thaiAdvicePassesForeignScriptCheck() {
+        var r = CHECKER.check("วันนี้คุณยังขาดผักและผลไม้ ลองเพิ่มผักใบเขียวในมื้อเย็น และกินผลไม้แทนขนมหวาน", PRESENT, MISSING, List.of("ผัดกะเพรา"));
+        assertThat(r.verdict()).isEqualTo(Verdict.OK);
+    }
+
+    @Test
+    void cjkFromTheEatenMenuNamesIsAllowed() {
+        // ชื่อเมนูจริงใน DB มีอักษรเกาหลี (จัมปง 짬뽕) — อ้างชื่อเมนูที่กินได้
+        var r = CHECKER.check("จัมปง (짬뽕) อร่อยดี แต่วันนี้ยังขาดผักและผลไม้ ลองเพิ่มในมื้อถัดไปนะ", PRESENT, MISSING, List.of("จัมปง (짬뽕)"));
+        assertThat(r.verdict()).isEqualTo(Verdict.OK);
+        // ตัวอักษรที่ไม่ได้อยู่ในชื่อเมนูยังไม่ผ่าน
+        assertThat(CHECKER.check("จัมปง (짬뽕) อร่อยมาก 맛있어 แต่ยังขาดผักและผลไม้", PRESENT, MISSING, List.of("จัมปง (짬뽕)")).reason())
+                .isEqualTo("advice-foreign-script");
+    }
+
+    @Test
+    void allAdviceTemplatesAreFreeOfCjk() {
+        var t = AnalysisRulesTest.RULES.props().adviceTemplates();
+        List<String> all = new java.util.ArrayList<>(t.missingGroup().values());
+        all.addAll(t.lowCategory().values());
+        all.add(t.allGood());
+        assertThat(all).isNotEmpty().allSatisfy(x -> assertThat(AdviceChecker.CJK.matcher(x).find()).as(x).isFalse());
+    }
 }

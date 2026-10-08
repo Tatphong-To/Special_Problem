@@ -24,6 +24,7 @@ import java.util.regex.Pattern;
  * คำแนะนำในผลวิเคราะห์: LLM เขียนจากผลที่โค้ดคำนวณแล้ว (ไม่ได้คำนวณเอง) — ส่งเฉพาะ อายุ เพศ BMI หมู่ที่มี/ขาด คะแนน 4 ด้าน
  * ชื่อเมนูที่กิน คำตอบแบบสอบถาม (ไม่มีชื่อผู้ใช้/อีเมล). บังคับ JSON {advice} ไทย 2–4 ประโยค และตรวจก่อนใช้.
  * คำตอบว่าง / JSON ผิด / error → ลองใหม่ทันที 1 ครั้ง ภายในเวลารวม app.llm.timeout → ไม่ได้ = template (งานไม่ FAILED)
+ * มีอักษรจีน/ญี่ปุ่น/เกาหลีที่ไม่ได้อยู่ในชื่อเมนูที่ส่งไป → template ทันที (AdviceChecker, reason=advice-foreign-script)
  */
 @Service
 public class AdviceService {
@@ -86,7 +87,7 @@ public class AdviceService {
                         rejected("invalid-json-length-or-language", attempt);
                         continue;
                     }
-                    AdviceChecker.Result r = checker.check(advice, ctx.presentKeys(), ctx.missingKeys());
+                    AdviceChecker.Result r = checker.check(advice, ctx.presentKeys(), ctx.missingKeys(), ctx.menuNames());
                     if (r.verdict() == AdviceChecker.Verdict.OK) return new Advice(advice, "llm", llm.model());
                     rejected(r.reason(), attempt);
                     if (r.verdict() == AdviceChecker.Verdict.REJECT) break;   // ขัดกับผลจากโค้ดชัดเจน → template ทันที

@@ -155,4 +155,26 @@ class AdviceServiceTest {
                 .contains("ต้องพูดถึงหมู่ที่ขาด").contains("ห้ามบอกว่ากินครบ 5 หมู่");
         assertThat(AdviceService.SYSTEM).contains("ห้ามบอกว่าขาดหมู่ที่อยู่ในรายการที่มี");
     }
+
+    @Test
+    void foreignScriptUsesTemplateWithoutRetryAndLogsReason() {
+        when(llm.completeJson(anyString(), anyString(), anyString(), any()))
+                .thenReturn(json("วันนี้ยังขาดผักและผลไม้ ลองเพิ่มผักใบเขียวในมื้อถัดไป继续保持แบบนี้ไปเรื่อยๆ นะคะ"));
+        long before = AdviceService.rejectedCount();
+        var a = service("ollama", Duration.ofSeconds(45)).write(ctx());
+        assertThat(a.source()).isEqualTo("template");
+        assertThat(AdviceChecker.CJK.matcher(a.text()).find()).isFalse();
+        assertThat(AdviceService.rejectedCount() - before).isEqualTo(1);
+        verify(llm, times(1)).completeJson(anyString(), anyString(), anyString(), any());
+    }
+
+    @Test
+    void cjkFromEatenMenuNameIsUsed() {
+        var c = ctx();
+        var withKorean = new AdviceService.Context(c.age(), c.genderLabel(), c.bmi(), c.bmiCategory(), c.presentGroups(), c.missingGroups(),
+                c.scores(), c.totalScore(), c.levelLabel(), List.of("จัมปง (짬뽕)"), c.answers(), c.presentKeys(), c.missingKeys());
+        when(llm.completeJson(anyString(), anyString(), anyString(), any()))
+                .thenReturn(json("จัมปง (짬뽕) ให้เนื้อสัตว์และข้าว-แป้งแล้ว แต่ยังขาดผักและผลไม้ ลองเพิ่มในมื้อถัดไปนะ"));
+        assertThat(service("ollama", Duration.ofSeconds(45)).write(withKorean).source()).isEqualTo("llm");
+    }
 }

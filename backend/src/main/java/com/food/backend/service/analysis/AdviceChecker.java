@@ -26,11 +26,34 @@ public class AdviceChecker {
     }
 
     private static final Pattern CLAUSE_END = Pattern.compile("[\\s,.;:!?…()\\[\\]\"'“”]");
+    /** อักษรจีน (Han), ญี่ปุ่น (Hiragana/Katakana), เกาหลี (Hangul) — รูปแบบเดียวกับแชต (AiAnswerWriter.CJK) */
+    static final Pattern CJK = Pattern.compile("[\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}\\p{IsHangul}]");
+    static final String FOREIGN_SCRIPT = "advice-foreign-script";
 
     private final AdviceCheck cfg;
 
     public AdviceChecker(AdviceCheck cfg) {
         this.cfg = cfg;
+    }
+
+    /**
+     * เหมือน {@link #check(String, Collection, Collection)} แต่ตรวจอักษร CJK ก่อน: LLM บางครั้งหลุดภาษาอื่น ("…继续保持แบบนี้…")
+     * → REJECT (ใช้ template ทันที). ยกเว้นตัวอักษรที่อยู่ในชื่อเมนูที่ส่งให้ LLM (เช่น "จัมปง (짬뽕)")
+     */
+    public Result check(String advice, Collection<String> present, Collection<String> missing, Collection<String> menuNames) {
+        if (hasForeignScript(advice, menuNames)) return new Result(Verdict.REJECT, FOREIGN_SCRIPT);
+        return check(advice, present, missing);
+    }
+
+    /** มีอักษร CJK ที่ไม่ได้มาจากชื่อเมนูที่ส่งไป */
+    static boolean hasForeignScript(String text, Collection<String> menuNames) {
+        var m = CJK.matcher(text);
+        if (!m.find()) return false;
+        String allowed = menuNames == null ? "" : String.join(" ", menuNames);
+        do {
+            if (!allowed.contains(m.group())) return true;
+        } while (m.find());
+        return false;
     }
 
     public Result check(String advice, Collection<String> present, Collection<String> missing) {
