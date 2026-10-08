@@ -1,12 +1,13 @@
 import { AfterViewChecked, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { NavbarComponent } from '../../../shared/navbar/navbar.component';
 import { UserAvatarComponent } from '../../../shared/user-avatar/user-avatar.component';
 import { AuthService } from '../../../auth.service';
-import { AiChatResponse, AiChatTurn, AiRecipe, AiRecommendService } from '../../../ai-recommend.service';
+import { AiChatResponse, AiChatTurn, AiMealGroup, AiRecipe, AiRecommendService } from '../../../ai-recommend.service';
 
 const DEFAULT_CHIPS = ['เมนูอาหารเย็น', 'ของทอด', 'อาหารเผ็ด', 'ขอ 3 เมนูคลีน'];
 const COUNTER_FROM = 250;
@@ -21,6 +22,10 @@ interface ChatMessage {
   limitHit?: boolean;
   error?: boolean;
   likeBusy?: Set<string>;
+  /** คำขอหลายมื้อ → การ์ดแยกตามมื้อ */
+  groups?: AiMealGroup[];
+  /** มื้อที่กำลัง "ขอเมนูอื่น" (ทีละมื้อ) */
+  groupBusy?: string;
 }
 
 /**
@@ -31,9 +36,9 @@ interface ChatMessage {
 @Component({
   selector: 'app-ai-chat',
   standalone: true,
-  imports: [NavbarComponent, UserAvatarComponent, FormsModule],
+  imports: [NavbarComponent, UserAvatarComponent, FormsModule, NgTemplateOutlet],
   templateUrl: './ai-chat.component.html',
-  styleUrls: ['./ai-chat.component.css', './ai-chat-messages.css']
+  styleUrls: ['./ai-chat.component.css', './ai-chat-messages.css', './ai-chat-meals.css']
 })
 export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
 
@@ -117,6 +122,35 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.request(this.api.more(msg.token, this.history()));
   }
 
+  /**
+   * "ขอเมนูอื่น" ของมื้อเดียว (คำขอหลายมื้อ): แทนที่เฉพาะการ์ดของมื้อนั้น — ส่งเมนูที่กำลังแสดงทุกมื้อไปด้วย (ไม่ซ้ำ)
+   * ทำได้ทีละมื้อ; ไม่นับโควตา
+   */
+  moreMeal(msg: ChatMessage, g: AiMealGroup): void {
+    if (this.busy || msg.groupBusy || !msg.token) return;
+    const showing = (msg.groups ?? []).flatMap(x => x.recipes.map(r => r.id));
+    msg.groupBusy = g.meal;
+    this.announcement = `กำลังหาเมนู${g.label}อื่นให้`;
+    this.subs.add(this.api.moreMeal(msg.token, g.meal, showing, this.history()).subscribe({
+      next: r => {
+        msg.groupBusy = undefined;
+        const fresh = r.groups?.find(x => x.meal === g.meal);
+        if (fresh) {
+          g.recipes = fresh.recipes;
+          g.notFound = fresh.notFound;
+          msg.recipes = (msg.groups ?? []).flatMap(x => x.recipes);
+        }
+        this.announcement = fresh?.recipes.length
+          ? `${g.label}: ${fresh.recipes.map(x => x.displayName).join(', ')}`
+          : `ไม่พบเมนู${g.label}อื่นตามเงื่อนไขแล้ว`;
+      },
+      error: () => {
+        msg.groupBusy = undefined;
+        this.announcement = 'ขอเมนูอื่นไม่สำเร็จ กรุณาลองใหม่';
+      }
+    }));
+  }
+
   private request(obs: ReturnType<AiRecommendService['ask']>): void {
     const loading: ChatMessage = { role: 'assistant', text: '', loading: true };
     this.messages.push(loading);
@@ -137,7 +171,11 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   private fromResponse(r: AiChatResponse): ChatMessage {
-    return { role: 'assistant', text: r.reply, recipes: r.recipes, notices: r.notices,
+    const groups = r.groups?.length ? r.groups : undefined;
+    // "ไม่พบเมนูสำหรับมื้อ…" แสดงในการ์ดของมื้อนั้นแล้ว → ไม่ซ้ำในรายการแจ้งเตือน
+    const notices = groups ? r.notices.filter(n => !groups.some(g => g.notFound && n.startsWith('ไม่พบเมนูสำหรับ' + g.label)))
+                           : r.notices;
+    return { role: 'assistant', text: r.reply, recipes: r.recipes, notices, groups,
              token: r.recipes.length ? r.conditionsToken : undefined, likeBusy: new Set() };
   }
 

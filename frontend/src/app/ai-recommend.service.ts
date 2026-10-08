@@ -13,6 +13,14 @@ export interface AiRecipe {
   liked: boolean;
 }
 
+/** คำขอหลายมื้อ: เมนูของแต่ละมื้อ (notFound = ไม่พบเมนูตามเงื่อนไข) */
+export interface AiMealGroup {
+  meal: string;
+  label: string;
+  recipes: AiRecipe[];
+  notFound: boolean;
+}
+
 export interface AiChatResponse {
   reply: string;
   notices: string[];
@@ -24,6 +32,8 @@ export interface AiChatResponse {
   offTopic: boolean;
   remaining: number;
   limit: number;
+  /** ว่าง = มื้อเดียว/ไม่ระบุมื้อ (แสดงแบบเดิม) */
+  groups?: AiMealGroup[];
 }
 
 export interface AiChatConfig { chips: string[]; maxLength: number; maxCount: number; remaining: number; limit: number; }
@@ -47,6 +57,12 @@ export class AiRecommendService {
   /** "ขอเมนูอื่น" — เงื่อนไขเดิมจาก token ที่ server sign (ไม่นับโควตา) */
   more(conditionsToken: string, history: AiChatTurn[]) {
     return this.http.post<AiChatResponse>('/api/recommend/ai/chat', { mode: 'more', conditionsToken, history }, { withCredentials: true });
+  }
+
+  /** "ขอเมนูอื่น" ของมื้อเดียวในคำตอบหลายมื้อ — excludeIds = เมนูที่กำลังแสดงในคำตอบนั้น (ไม่เลือกซ้ำ), ไม่นับโควตา */
+  moreMeal(conditionsToken: string, meal: string, excludeIds: string[], history: AiChatTurn[]) {
+    return this.http.post<AiChatResponse>('/api/recommend/ai/chat',
+      { mode: 'more', conditionsToken, meal, excludeIds, history }, { withCredentials: true });
   }
 
   like(recipeId: string) {
