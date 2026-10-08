@@ -1371,3 +1371,10 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   ที่โค้ดเลือกเอง (DB มี 4 เมนูที่ชื่อเต็มมีอักษรเกาหลี: โฮต๊อก 호떡, จิมดัก 찜닭, จัมปง 짬뽕, จับแช 잡채) หรือในข้อความผู้ใช้.
   ตรวจแล้ว template ทุกแบบไม่มี CJK. เทสต์ AiAnswerWriterTest +3, AiRecommendControllerTest +1 (log มีเหตุผล) · mvnw test 248/248
   (พบจากรอบยิงจริง: "อยากกินหวานๆ" → "...นุ่ม糯อร่อยมาก")
+- ขั้น 5.6 [docs/AGENTS.md §3.1] — known limitations ของแชตแนะนำเมนู AI (ความชอบจากชื่อสั้น/tag, รสชาติเป็น "ใกล้เคียงพอ",
+  กฎมื้อเช้า, โจ๊กเป็นมื้อเย็นได้, ของหวานติด tag เครื่องดื่ม, meal-repeat-ignore-words เฉพาะ "เย็น", ตัวกัน CJK, ui_spin2 flake)
+- ui_spin2 / ui_guest429 flake: ตรวจด้วย worktree baseline ed9e6ff (ก่อน Bug #1) — รอบที่ใช้ได้ 3 รอบ: baseline ล้ม ui_spin2 1/1,
+  current ผ่าน ui_spin2 2/2 แต่ล้ม ui_guest429 1/2 ด้วยสาเหตุเดียวกัน (สคริปต์เติมช่อง login ก่อนฟอร์มพร้อม → "กรุณากรอก Username")
+  = ปัญหาเดิมในสคริปต์ ไม่ใช่จาก Bug #1 (รอบ 4–5 ใช้ไม่ได้: รันซ้อนตอนลบ worktree). แก้สคริปต์ (scratchpad login_helper.fill_login:
+  รอช่อง visible/enabled + ตรวจค่า) → ui_spin2 5/5, ui_guest429 5/5; หลัง commit CJK ชุด Playwright/API ครบ 17/17 ผ่าน
+  (สคริปต์อยู่ใน scratchpad ของ agent ไม่อยู่ใน repo จึงไม่มี commit)
