@@ -52,7 +52,9 @@ public record AiRecommendProperties(
         List<TypoFix> typoFixes,
         Map<String, List<String>> preferenceNameWords,
         List<PreferenceNameException> preferenceNameExceptions,
-        List<String> mealRepeatIgnoreWords
+        List<String> mealRepeatIgnoreWords,
+        List<String> nutritionClaimWords,
+        List<String> nutritionClaimDisclaimers
 ) {
     public AiRecommendProperties {
         includeExceptions = includeExceptions == null ? List.of() : includeExceptions;
@@ -65,6 +67,8 @@ public record AiRecommendProperties(
         preferenceNameWords = preferenceNameWords == null ? Map.of() : preferenceNameWords;
         preferenceNameExceptions = preferenceNameExceptions == null ? List.of() : preferenceNameExceptions;
         mealRepeatIgnoreWords = mealRepeatIgnoreWords == null ? List.of() : mealRepeatIgnoreWords;
+        nutritionClaimWords = nutritionClaimWords == null ? List.of() : nutritionClaimWords;
+        nutritionClaimDisclaimers = nutritionClaimDisclaimers == null ? List.of() : nutritionClaimDisclaimers;
         // pattern ที่ compile ไม่ได้ = config ผิด → แอปล้มตอนโหลด (บอกหัวข้อและ pattern)
         if (unsupported != null) {
             unsupported.forEach((key, u) -> {

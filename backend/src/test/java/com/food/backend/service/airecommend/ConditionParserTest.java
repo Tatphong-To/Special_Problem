@@ -134,6 +134,18 @@ class ConditionParserTest {
     }
 
     @Test
+    void nutrientsAreUnsupported() {
+        assertThat(c("อยากกินเมนูที่มีแคลเซียมสูง").unsupported()).containsExactly("nutrients");   // ไม่ใช่ calories
+        assertThat(c("ขอเมนูโปรตีนสูงๆ").unsupported()).containsExactly("nutrients");
+        for (String text : List.of("อยากได้เมนูไฟเบอร์สูง", "ขอเมนูวิตามินซีเยอะๆ", "เมนูที่มีธาตุเหล็ก", "ขอเมนูสารอาหารครบ")) {
+            assertThat(c(text).unsupported()).as(text).containsExactly("nutrients");
+        }
+        assertThat(c("ขอเมนูแคลต่ำๆ").unsupported()).containsExactly("calories");
+        assertThat(c("อยากกินแคลเซียมสูง แคลต่ำ").unsupported()).containsExactlyInAnyOrder("nutrients", "calories");
+        assertThat(c("ขอเมนูเที่ยงกับเย็น ไม่เผ็ด").unsupported()).isEmpty();
+    }
+
+    @Test
     void historyFollowUps() {
         // ถามต่อ "ไม่เอาหมูนะ" → ใช้เงื่อนไขเดิม + ข้อห้ามใหม่
         Conditions f = P.parse("ไม่เอาหมูนะ", List.of("อยากกินเผ็ด มื้อเย็น"));

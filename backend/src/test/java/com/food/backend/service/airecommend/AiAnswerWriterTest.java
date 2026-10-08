@@ -158,8 +158,11 @@ class AiAnswerWriterTest {
                 .endsWith("ตอนนี้ยังไม่มีข้อมูลแคลอรี่ของเมนู");
         assertThat(writer(true).withUnsupported("ลองเมนูนี้ ยังไม่มีข้อมูลแคลอรี่นะ", calories))
                 .isEqualTo("ลองเมนูนี้ ยังไม่มีข้อมูลแคลอรี่นะ");
+        // "แคลเซียม" = หัวข้อสารอาหาร (ไม่ใช่แคลอรี่)
+        assertThat(writer(true).withUnsupported("ลองเมนูนี้", cond("อยากกินเมนูที่มีแคลเซียมสูง")))
+                .isEqualTo("ลองเมนูนี้ ตอนนี้ยังไม่มีข้อมูลสารอาหารของเมนู");
         // ข้อความที่ไม่มีเรื่องที่ทำไม่ได้ → ไม่เติมอะไร
-        assertThat(writer(true).withUnsupported("ลองเมนูนี้", cond("อยากกินเมนูที่มีแคลเซียมสูง"))).isEqualTo("ลองเมนูนี้");
+        assertThat(writer(true).withUnsupported("ลองเมนูนี้", cond("ขอเมนูเที่ยงหน่อย"))).isEqualTo("ลองเมนูนี้");
         assertThat(cond("ขอเมนูเที่ยง ประหยัดเวลา").unsupported()).doesNotContain("budget");
         // "ประหยัดเวลา" ในคำตอบไม่ใช่การบอกเรื่องงบ → ยังต้องเติม
         assertThat(writer(true).withUnsupported("เมนูนี้ทำง่ายประหยัดเวลาไม่ยุ่งยาก", cond("ขอเมนูเที่ยง งบเยอะหน่อย")))
@@ -291,5 +294,80 @@ class AiAnswerWriterTest {
                 w.withMissingMeals("ลองดู", List.of(meal("lunch", "มื้อกลางวัน")))));
         ConditionParserTest.PROPS.unsupported().values().forEach(u -> texts.add(u.reply()));
         assertThat(texts).noneMatch(t -> AiAnswerWriter.CJK.matcher(t).find());
+    }
+
+    // ---------------- อ้างข้อมูลที่ระบบไม่มี (สารอาหาร สรรพคุณ) ----------------
+
+    @Test
+    void nutritionClaimFallsBackToTemplate() {
+        llmSays("{\"offTopic\":false,\"recipeIds\":[2],\"reply\":\"ยำวุ้นเส้นนี่แหละครับที่มีแคลเซียมสูง\"}");
+        Answer calcium = writer(true).write("อยากกินเมนูที่มีแคลเซียมสูง", List.of(), cond("อยากกินเมนูที่มีแคลเซียมสูง"),
+                CANDS, Set.of(), 1);
+        assertThat(calcium.source()).isEqualTo("fallback");
+        assertThat(calcium.rejected()).contains("reply-unsupported-nutrition");
+        assertThat(calcium.picks()).containsExactly(CANDS.get(1).id());
+        assertThat(calcium.reply()).doesNotContain("แคลเซียมสูง").endsWith("ตอนนี้ยังไม่มีข้อมูลสารอาหารของเมนู");
+        reset(llm);
+        llmSays("{\"offTopic\":false,\"recipeIds\":[1],\"reply\":\"สลัดอกไก่ โปรตีนสูง อิ่มนาน\"}");
+        assertThat(writer(true).write("x", List.of(), cond("ขอเมนูคลีน"), CANDS, Set.of(), 1).rejected())
+                .contains("reply-unsupported-nutrition");
+        reset(llm);
+        llmSays("{\"reply\":\"มื้อเช้าสลัดอกไก่ ส่วนมื้อเย็นยำวุ้นเส้น ดีต่อสุขภาพทั้งคู่\"}");
+        Answer multi = writer(true).writeMulti("x", List.of(), cond("ขอเมนูเช้ากับเย็น"), TWO, CANDS);
+        assertThat(multi.source()).isEqualTo("fallback");
+        assertThat(multi.rejected()).contains("reply-unsupported-nutrition");
+        reset(llm);
+        llmSays("{\"offTopic\":true,\"recipeIds\":[],\"reply\":\"ขอโทษนะ ช่วยได้เฉพาะเมนูอาหาร แต่กินผักช่วยบำรุงร่างกายนะ\"}");
+        Answer off = writer(true).write("เล่าเรื่องตลก", List.of(), cond("เล่าเรื่องตลกให้ฟังหน่อย"), CANDS, Set.of(), 1);
+        assertThat(off.reply()).isEqualTo(AiAnswerWriter.OFF_TOPIC_TEMPLATE);
+        assertThat(off.rejected()).contains("reply-unsupported-nutrition");
+    }
+
+    @Test
+    void nutritionWordFromChosenMenuNameOrIngredientOrDisclaimerIsAllowed() {
+        Menu lowFat = new Menu(UUID.nameUUIDFromBytes("lowfat".getBytes()), "วิธีทำ อกไก่ย่าง สูตรคลีน อร่อยนุ่ม ไขมันต่ำ",
+                "อกไก่ย่าง", "https://x", Set.of("อาหารคลีน"), List.of("protein"), List.of("อกไก่"), "อกไก่ย่าง", "อกไก่ย่าง");
+        Menu tomato = new Menu(UUID.nameUUIDFromBytes("tomato".getBytes()), "มะเขือเทศผัดไข่", "มะเขือเทศผัดไข่", "https://x",
+                Set.of("เมนูไข่"), List.of("protein"), List.of("ไข่ไก่", "นมจืดไขมันต่ำ"), "มะเขือเทศผัดไข่", "มะเขือเทศผัดไข่");
+        llmSays("{\"offTopic\":false,\"recipeIds\":[1],\"reply\":\"ลองอกไก่ย่างสูตรคลีน ไขมันต่ำ นุ่มอร่อย\"}");
+        Answer named = writer(true).write("x", List.of(), cond("ขอเมนูคลีน"), List.of(lowFat, CANDS.get(1)), Set.of(), 1);
+        assertThat(named.source()).isEqualTo("llm");
+        reset(llm);
+        // ชื่อวัตถุดิบทั้งชื่อ = อธิบายวัตถุดิบ ไม่ใช่สรรพคุณ — แต่ "ไขมันต่ำ" ที่อื่นในคำตอบยังไม่ผ่าน
+        llmSays("{\"offTopic\":false,\"recipeIds\":[1],\"reply\":\"มะเขือเทศผัดไข่ใส่นมจืดไขมันต่ำ นุ่มละมุน\"}");
+        assertThat(writer(true).write("x", List.of(), cond("ขอเมนูไข่"), List.of(tomato), Set.of(), 1).source()).isEqualTo("llm");
+        AiAnswerWriter w = writer(true);
+        assertThat(w.nutritionClaim("มะเขือเทศผัดไข่ใส่นมจืดไขมันต่ำ เมนูไขมันต่ำ", List.of(tomato)))
+                .isEqualTo("reply-unsupported-nutrition");
+        // บอกผู้ใช้ว่าไม่มีข้อมูล = ไม่ใช่การอ้าง
+        assertThat(w.nutritionClaim("ลองยำวุ้นเส้นดูนะ ตอนนี้ยังไม่มีข้อมูลสารอาหารของเมนู", List.of(CANDS.get(1)))).isNull();
+        assertThat(w.nutritionClaim("ขอโทษนะ ยังบอกปริมาณโปรตีนไม่ได้ ลองยำวุ้นเส้นดู", List.of(CANDS.get(1))))
+                .isEqualTo("reply-unsupported-nutrition");   // "ไม่ได้" อยู่หลังคำ ไม่ใช่คำบอกว่าไม่มีข้อมูลที่นำหน้า
+        // ข้อความปกติผ่าน
+        assertThat(w.nutritionClaim("ลองยำวุ้นเส้นดูนะ สดชื่น เปรี้ยวหวานกำลังดี", List.of(CANDS.get(1)))).isNull();
+        reset(llm);
+        llmSays("{\"offTopic\":false,\"recipeIds\":[2],\"reply\":\"ลองยำวุ้นเส้นดูนะ สดชื่นและเบาท้องดี\"}");
+        assertThat(writer(true).write("ขอเมนูคลีน", List.of(), cond("ขอเมนูคลีน"), CANDS, Set.of(), 1).source()).isEqualTo("llm");
+    }
+
+    @Test
+    void analysisFeatureStillAcceptsProteinAsFoodGroupWord() {
+        // ตัวกันอยู่ฝั่งแชตเท่านั้น — ฟีเจอร์วิเคราะห์ (AdviceChecker) ยังใช้ "โปรตีน" เป็นชื่อหมู่อาหาร
+        var analysis = AnalysisRulesTest.loadProps().adviceCheck();
+        assertThat(analysis.groupWords().get("protein")).contains("โปรตีน");
+        var checker = new com.food.backend.service.analysis.AdviceChecker(analysis);
+        var ok = checker.check("วันนี้ได้โปรตีนจากเนื้อสัตว์แล้ว แต่ยังขาดผักและผลไม้ ลองเพิ่มในมื้อถัดไป",
+                List.of("protein", "carb", "fat"), List.of("mineral", "vitamin"));
+        assertThat(ok.verdict()).isEqualTo(com.food.backend.service.analysis.AdviceChecker.Verdict.OK);
+        var missing = checker.check("วันนี้ยังขาดโปรตีน ลองเพิ่มไข่หรือเนื้อสัตว์ในมื้อถัดไป",
+                List.of("carb", "mineral", "vitamin", "fat"), List.of("protein"));
+        assertThat(missing.verdict()).isEqualTo(com.food.backend.service.analysis.AdviceChecker.Verdict.OK);
+    }
+
+    @Test
+    void promptsForbidNutritionTalk() {
+        assertThat(AiAnswerWriter.SYSTEM).contains(AiAnswerWriter.NO_NUTRITION_RULE);
+        assertThat(AiAnswerWriter.MULTI_SYSTEM).contains(AiAnswerWriter.NO_NUTRITION_RULE);
+        assertThat(AiAnswerWriter.NO_NUTRITION_RULE).contains("ห้ามพูดถึงสารอาหาร").contains("สรรพคุณต่อสุขภาพ");
     }
 }
