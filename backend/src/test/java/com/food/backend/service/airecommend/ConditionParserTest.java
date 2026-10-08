@@ -157,4 +157,94 @@ class ConditionParserTest {
         assertThat(P.parse("ขออีก 2", List.of("ขอเครื่องดื่ม")).categories()).containsExactly("drink");
         assertThat(P.parse("อยากกินผัด", List.of("ขอเครื่องดื่ม")).allowedCategories()).isEmpty();
     }
+
+    // ---------------- หลายมื้อ ----------------
+
+    @Test
+    void multipleMealsInOrderWithExclusions() {
+        Conditions c = c("ขอเมนุ เช้า กลาง วันเย็น ไม่เอาของหวาน");     // เมนุ = เมนู, "กลาง วัน" เว้นวรรคแทรก, วันเย็น = เย็น
+        assertThat(c.meals()).containsExactly("breakfast", "lunch", "dinner");
+        assertThat(c.multiMeal()).isTrue();
+        assertThat(c.mealTime()).isNull();
+        assertThat(c.excludePreferenceKeys()).containsExactly("sweet");
+        assertThat(c.count()).isEqualTo(1);                               // 1 เมนูต่อมื้อ
+        assertThat(c.foodRelated()).isTrue();
+        assertThat(c.allowedCategories()).isEmpty();                      // "ไม่เอาของหวาน" ไม่ปลดล็อกคุกกี้/ผลไม้อบแห้ง
+        assertThat(c("ขอเมนูเที่ยงกับเย็น").meals()).containsExactly("lunch", "dinner");
+        assertThat(c("เย็นกับเช้าเอาอะไรดี").meals()).containsExactly("dinner", "breakfast");   // ตามลำดับที่พิมพ์
+        assertThat(c("เช้า กลาง เย็น").meals()).containsExactly("breakfast", "lunch", "dinner");
+        assertThat(c("มื้อ เช้า กับ มื้อ เย็น").meals()).containsExactly("breakfast", "dinner");
+        Conditions pork = c("ไม่เอาหมู ขอเมนูเช้ากับเย็น");
+        assertThat(pork.meals()).containsExactly("breakfast", "dinner");
+        assertThat(pork.excludeKeywords()).contains("หมู");
+    }
+
+    @Test
+    void singleMealUnchanged() {
+        Conditions c = c("ขอเมนูเช้า");
+        assertThat(c.meals()).containsExactly("breakfast");
+        assertThat(c.mealTime()).isEqualTo("breakfast");
+        assertThat(c.multiMeal()).isFalse();
+        assertThat(c.count()).isEqualTo(1);
+        assertThat(c("ขอ 5 เมนูมื้อเช้า").count()).isEqualTo(5);           // มื้อเดียว: เพดานเดิม 5
+        assertThat(c("อยากกินผัด").meals()).isEmpty();
+        assertThat(c("อยากกินผัด").mealTime()).isNull();
+        assertThat(c("ขอเมนูค่ำๆ หน่อย").mealTime()).isEqualTo("dinner");
+        assertThat(c("กลางคืนกินอะไรดี").mealTime()).isEqualTo("late");     // "กลางคืน" ไม่ใช่ "กลาง"
+    }
+
+    @Test
+    void allDayWords() {
+        for (String q : List.of("ขอเมนูทั้งวัน", "แนะนำทุกมื้อ", "ขอครบ 3 มื้อ", "ขอสามมื้อ")) {
+            Conditions c = c(q);
+            assertThat(c.meals()).as(q).containsExactly("breakfast", "lunch", "dinner");
+            assertThat(c.count()).as(q).isEqualTo(1);                       // "3 มื้อ" ไม่ใช่จำนวนเมนู
+        }
+    }
+
+    @Test
+    void countPerMealIsCapped() {
+        Conditions two = c("ขอ 2 เมนู เช้ากับเย็น");
+        assertThat(two.count()).isEqualTo(2);
+        assertThat(two.notices()).isEmpty();
+        Conditions five = c("ขอ 5 เมนู เช้ากับเย็น");
+        assertThat(five.meals()).containsExactly("breakfast", "dinner");
+        assertThat(five.count()).isEqualTo(3);
+        assertThat(five.notices()).containsExactly("แนะนำได้สูงสุดมื้อละ 3 เมนู");
+    }
+
+    @Test
+    void standaloneLunchWordOnly() {
+        assertThat(c("อาหารภาคกลาง").meals()).isEmpty();
+        assertThat(c("อยากกินอาหารภาคกลาง ขอมื้อเย็น").meals()).containsExactly("dinner");
+        assertThat(c("ขอเมนู กลาง กับเย็น").meals()).containsExactly("lunch", "dinner");
+        assertThat(c("ขอเมนูกลางวัน").meals()).containsExactly("lunch");          // ติดคำอื่นใช้ได้เฉพาะคำเต็ม
+        assertThat(c("กลางๆ").meals()).isEmpty();
+    }
+
+    @Test
+    void typosAndColloquial() {
+        assertThat(c("มือเช้ากับมือเย็นกินไรดี").meals()).containsExactly("breakfast", "dinner");
+        assertThat(c("เทียงนี้กินไรดี").meals()).containsExactly("lunch");
+        assertThat(c("ขอเมนิวมื้อกลางวน").meals()).containsExactly("lunch");
+        assertThat(c("ขอเมนุหน่อย").foodRelated()).isTrue();
+    }
+
+    @Test
+    void multiMealHistoryAndOldTokens() {
+        // ถามต่อโดยไม่มีเงื่อนไขบวก → ใช้มื้อเดิม + ข้อห้ามสะสม
+        Conditions follow = P.parse("ไม่เอาหมูนะ", List.of("ขอเมนูทั้งวัน"));
+        assertThat(follow.meals()).containsExactly("breakfast", "lunch", "dinner");
+        assertThat(follow.excludeKeywords()).contains("หมู");
+        // หัวข้อใหม่ → มื้อใหม่
+        assertThat(P.parse("ขอเมนูเย็น", List.of("ขอเมนูทั้งวัน")).meals()).containsExactly("dinner");
+        // token เก่ามีแต่ mealTime → meals ตาม; forMeal → มื้อเดียว
+        Conditions old = new Conditions(java.util.Set.of(), java.util.Set.of(), java.util.Set.of(), java.util.Set.of(), "lunch", 1,
+                List.of(), true, List.of(), null, null, null);
+        assertThat(old.meals()).containsExactly("lunch");
+        Conditions one = c("ขอเมนูทั้งวัน").forMeal("dinner");
+        assertThat(one.meals()).containsExactly("dinner");
+        assertThat(one.mealTime()).isEqualTo("dinner");
+        assertThat(one.multiMeal()).isFalse();
+    }
 }

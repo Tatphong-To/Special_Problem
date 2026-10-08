@@ -192,7 +192,8 @@ public class PoolBuilder {
 
     private static Conditions with(Conditions c, Set<String> prefs, Set<String> incl, String meal) {
         return new Conditions(Set.copyOf(prefs), Set.copyOf(incl), c.excludeKeywords(), c.excludePreferenceKeys(), meal,
-                c.count(), c.unsupported(), c.foodRelated(), c.notices(), c.categories(), c.allowedCategories());
+                c.count(), c.unsupported(), c.foodRelated(), c.notices(), c.categories(), c.allowedCategories(),
+                meal == null ? List.of() : List.of(meal));
     }
 
     private static Category compile(MenuCategory mc) {

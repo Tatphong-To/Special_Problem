@@ -1311,3 +1311,12 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - เทสต์: ui_analysis 68/68 (ส่วน guest เขียนใหม่ตามสเปก: หน้า A, สี/ขนาด, 390px ไม่ล้น, login/สมัครกลับ /analysis,
   /analysis/review|processing|result ตรง ๆ → หน้า A → login → กลับหน้าเดิม, ไม่มี request /api/analyses; แก้ flaky ที่รอ "กำลังโหลด...")
   ui_history 52/52 (+ ใช้ component ร่วม, ลิงก์สมัคร); ชุดเดิมทั้ง 17 ชุดผ่าน; ng build ผ่าน; บัญชีก่อน/หลังรัน 4 = 4
+
+## 2026-10-08 (แชต AI: ขอหลายมื้อในข้อความเดียว — Bug #1)
+- root cause: ConditionParser หยุดที่มื้อแรกที่เจอ (`break outer`) และ Conditions.mealTime เก็บได้มื้อเดียว + count = 1
+  → "ขอเมนุ เช้า กลาง วันเย็น ไม่เอาของหวาน" ได้ meal=breakfast requested=1 (log จริง); "ไม่เอาของหวาน" กรองจริง (exclude sweet)
+- ขั้น 1 [ConditionParser, Conditions, AiRecommendProperties, ai-recommend-rules.yml, PoolBuilder.with] — Conditions.meals
+  (ทุกมื้อตามลำดับที่พิมพ์; mealTime คงไว้ = มื้อเดียว, token เก่าอ่านได้), คำมื้อเว้นวรรคแทรกได้ ("กลาง วัน"), "กลาง" นับเมื่อ
+  ยืนเดี่ยว (meal-standalone-words — "อาหารภาคกลาง" ไม่ใช่มื้อ), ทั้งวัน/ทุกมื้อ/ครบ 3 มื้อ (meal-all-day-words, ไม่รวมมื้อดึก), ค่ำ = เย็น,
+  typo-fixes (เมนุ→เมนู, มือเช้า→มื้อเช้า, เทียง→เที่ยง ...); หลายมื้อ → count ต่อมื้อ สูงสุด 3 (max-count-per-meal) + แจ้ง;
+  มื้อเดียว/ไม่ระบุ = เหมือนเดิม. ConditionParserTest +7 (15 ข้อ) · mvnw test 220/220

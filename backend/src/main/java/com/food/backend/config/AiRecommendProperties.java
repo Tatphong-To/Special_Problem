@@ -41,11 +41,29 @@ public record AiRecommendProperties(
         int strongMatchMin,
         double weightIncludeMinor,
         List<IncludeException> includeExceptions,
-        List<MenuCategory> menuCategories
+        List<MenuCategory> menuCategories,
+        int maxCountPerMeal,
+        List<StandaloneMealWord> mealStandaloneWords,
+        List<String> mealAllDayWords,
+        List<String> mealAllDay,
+        List<TypoFix> typoFixes
 ) {
     public AiRecommendProperties {
         includeExceptions = includeExceptions == null ? List.of() : includeExceptions;
         menuCategories = menuCategories == null ? List.of() : menuCategories;
+        maxCountPerMeal = maxCountPerMeal <= 0 ? 3 : maxCountPerMeal;
+        mealStandaloneWords = mealStandaloneWords == null ? List.of() : mealStandaloneWords;
+        mealAllDayWords = mealAllDayWords == null ? List.of() : mealAllDayWords;
+        mealAllDay = mealAllDay == null ? List.of() : mealAllDay;
+        typoFixes = typoFixes == null ? List.of() : typoFixes;
+    }
+
+    /** คำที่นับเป็นมื้อเฉพาะเมื่อยืนเดี่ยว (เช่น "กลาง" → lunch) */
+    public record StandaloneMealWord(String word, String meal) {
+    }
+
+    /** คำสะกดผิด → คำที่ถูก (แก้ก่อนแปลงข้อความ) */
+    public record TypoFix(String from, String to) {
     }
 
     /** คำที่มี word อยู่ข้างในแต่ไม่นับเป็น word (เช่น ฟักทอง ← เมล็ดฟักทอง) */

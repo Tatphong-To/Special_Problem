@@ -12,6 +12,8 @@ import java.util.regex.Pattern;
  *   <li>จำนวน: ตัวเลข/เลขไทย/คำ ต้องอยู่คู่กับหน่วย (เมนู อย่าง จาน ตัวเลือก แบบ) หรือหลัง "ขออีก" — "50 บาท", "3 วัน" ไม่นับ</li>
  *   <li>คำปฏิเสธ ("ไม่กินหมู", "ไม่เผ็ด", "แพ้กุ้ง") → ข้อห้าม แล้วลบช่วงนั้นออกก่อนหาเงื่อนไขบวก</li>
  *   <li>วัตถุดิบ/เมนู (ยาวก่อน) → มื้อ → ความชอบ (คำพ้อง)</li>
+ *   <li>มื้อ: เก็บทุกมื้อตามลำดับที่พิมพ์ (คำมื้อมีเว้นวรรคแทรกได้, คำยืนเดี่ยวเช่น "กลาง", "ทั้งวัน" = เช้า+กลางวัน+เย็น);
+ *       หลายมื้อ → count = จำนวนต่อมื้อ ไม่เกิน max-count-per-meal. คำสะกดผิดที่พบบ่อยแก้ก่อนแปลง (typo-fixes)</li>
  *   <li>ประเภทเมนูที่ปกติไม่แนะนำ (เครื่องดื่ม ซอส ขนมขบเคี้ยว ...) ถูกปลดล็อกเมื่อพูดถึงเอง — words = ขอประเภทนั้น,
  *       allow-words = ปลดล็อกอย่างเดียว; "ไม่เอาเครื่องดื่ม" ไม่ปลดล็อก</li>
  * </ol>
@@ -21,7 +23,13 @@ import java.util.regex.Pattern;
 public class ConditionParser {
 
     public static final String MAX_NOTICE_TEMPLATE = "แนะนำได้สูงสุดครั้งละ %d เมนู";
+    public static final String MAX_PER_MEAL_NOTICE_TEMPLATE = "แนะนำได้สูงสุดมื้อละ %d เมนู";
     private static final Pattern CLAUSE_END = Pattern.compile("[\\s,.;:!?…()\\[\\]\"'“”]");
+    private static final String DELIM = "\\s,.;:!?…()\\[\\]\"'“”/";
+
+    /** คำมื้อ 1 คำ: pattern (เว้นวรรคแทรกได้ / ยืนเดี่ยว) → key มื้อ */
+    private record MealPattern(Pattern pattern, List<String> meals, int length) {
+    }
     private static final int NEGATION_WINDOW = 24;
 
     private final AiRecommendProperties p;
@@ -33,9 +41,20 @@ public class ConditionParser {
     private final Pattern countPattern;
     private final Pattern continuePattern;
     private final Map<String, Integer> numberWords = new HashMap<>();
+    private final List<MealPattern> mealPatterns;        // ยาวก่อน — "กลางคืน" ก่อน "กลาง", "มื้อเช้า" ก่อน "เช้า"
+    private final List<MealPattern> allDayPatterns;
 
     public ConditionParser(AiRecommendProperties p, Collection<String> extraVocabulary) {
         this.p = p;
+        List<MealPattern> mp = new ArrayList<>();
+        p.mealTimes().forEach((key, mt) -> mt.words().forEach(w -> mp.add(spaced(w, List.of(key)))));
+        p.mealStandaloneWords().forEach(sw -> mp.add(new MealPattern(Pattern.compile(
+                "(?<![^" + DELIM + "])" + Pattern.quote(norm(sw.word())) + "(?![^" + DELIM + "])"), List.of(sw.meal()),
+                sw.word().length())));
+        mp.sort(Comparator.comparingInt(MealPattern::length).reversed());
+        this.mealPatterns = mp;
+        this.allDayPatterns = p.mealAllDayWords().stream().map(w -> spaced(w, p.mealAllDay()))
+                .sorted(Comparator.comparingInt(MealPattern::length).reversed()).toList();
         Set<String> vocab = new LinkedHashSet<>(p.includeWords());
         vocab.addAll(extraVocabulary);
         this.vocabulary = vocab.stream().filter(w -> !w.isBlank()).sorted(byLengthDesc()).toList();
@@ -64,38 +83,41 @@ public class ConditionParser {
     // ---------------- public ----------------
 
     public Conditions parse(String message, List<String> previousUserMessages) {
-        Parsed cur = parseOne(norm(message));
+        Parsed cur = parseOne(prepare(message));
         Set<String> prefs = new LinkedHashSet<>(), incl = new LinkedHashSet<>(), excl = new LinkedHashSet<>(),
                 exclPref = new LinkedHashSet<>(), cats = new LinkedHashSet<>(), allowed = new LinkedHashSet<>();
-        String meal = null;
+        List<String> meals = List.of();
         boolean anyFood = cur.food;
         for (String prev : previousUserMessages == null ? List.<String>of() : previousUserMessages) {
-            Parsed h = parseOne(norm(prev));
+            Parsed h = parseOne(prepare(prev));
             anyFood |= h.food;
             apply(h, prefs, incl, excl, exclPref, cats, allowed);
-            if (h.meal != null) meal = h.meal;
+            if (!h.meals.isEmpty()) meals = h.meals;
         }
         if (cur.hasPositive()) {   // ข้อความใหม่มีเงื่อนไขบวก → ใช้ของใหม่แทน
             prefs.clear();
             incl.clear();
             cats.clear();
             allowed.clear();
-            meal = null;
+            meals = List.of();
         }
         apply(cur, prefs, incl, excl, exclPref, cats, allowed);
-        if (cur.meal != null) meal = cur.meal;
+        if (!cur.meals.isEmpty()) meals = cur.meals;
 
         List<String> notices = new ArrayList<>();
         int count = cur.count == null ? (cur.broad ? p.broadCount() : p.defaultCount()) : cur.count;
         if (count <= 0) count = p.defaultCount();
-        if (count > p.maxCount()) {
-            count = p.maxCount();
-            notices.add(String.format(MAX_NOTICE_TEMPLATE, p.maxCount()));
+        // หลายมื้อ → จำนวนต่อมื้อ (สูงสุด max-count-per-meal); มื้อเดียว/ไม่ระบุ → จำนวนรวมเหมือนเดิม
+        int max = meals.size() > 1 ? p.maxCountPerMeal() : p.maxCount();
+        if (count > max) {
+            count = max;
+            notices.add(String.format(meals.size() > 1 ? MAX_PER_MEAL_NOTICE_TEMPLATE : MAX_NOTICE_TEMPLATE, max));
         }
         boolean food = cur.food || (anyFood && cur.continuation) || cur.hasPositive() || !cur.excl.isEmpty()
                 || !cur.exclPref.isEmpty() || cur.count != null || cur.broad;
-        return new Conditions(Set.copyOf(prefs), Set.copyOf(incl), Set.copyOf(excl), Set.copyOf(exclPref), meal, count,
-                List.copyOf(cur.unsupported), food, List.copyOf(notices), Set.copyOf(cats), Set.copyOf(allowed));
+        return new Conditions(Set.copyOf(prefs), Set.copyOf(incl), Set.copyOf(excl), Set.copyOf(exclPref), null, count,
+                List.copyOf(cur.unsupported), food, List.copyOf(notices), Set.copyOf(cats), Set.copyOf(allowed),
+                List.copyOf(meals));
     }
 
     // ---------------- one message ----------------
@@ -107,12 +129,12 @@ public class ConditionParser {
         final Set<String> prefs = new LinkedHashSet<>(), incl = new LinkedHashSet<>(), excl = new LinkedHashSet<>(),
                 exclPref = new LinkedHashSet<>(), cats = new LinkedHashSet<>(), allowed = new LinkedHashSet<>(),
                 exclCats = new LinkedHashSet<>();
-        String meal;
+        List<String> meals = List.of();
         final List<String> unsupported = new ArrayList<>();
         boolean food;
 
         boolean hasPositive() {
-            return !prefs.isEmpty() || !incl.isEmpty() || meal != null || !cats.isEmpty();
+            return !prefs.isEmpty() || !incl.isEmpty() || !meals.isEmpty() || !cats.isEmpty();
         }
     }
 
@@ -124,6 +146,10 @@ public class ConditionParser {
         p.unsupported().forEach((key, u) -> {
             if (u.words().stream().anyMatch(text::contains)) r.unsupported.add(key);
         });
+
+        // ทั้งวัน/ทุกมื้อ/ครบ 3 มื้อ (ก่อนจำนวน — "3 มื้อ" ไม่ใช่จำนวนเมนู)
+        TreeMap<Integer, List<String>> mealAt = new TreeMap<>();
+        findMeals(t, allDayPatterns, mealAt);
 
         // จำนวน
         Matcher cm = continuePattern.matcher(t);
@@ -202,17 +228,11 @@ public class ConditionParser {
                 }
             }
         }
-        outer:
-        for (var e : p.mealTimes().entrySet()) {
-            for (String w : e.getValue().words().stream().sorted(byLengthDesc()).toList()) {
-                int i = t.indexOf(w);
-                if (i >= 0) {
-                    r.meal = e.getKey();
-                    blank(t, i, i + w.length());
-                    break outer;
-                }
-            }
-        }
+        // มื้อ: ทุกมื้อตามลำดับที่พิมพ์ (ไม่หยุดที่มื้อแรก)
+        findMeals(t, mealPatterns, mealAt);
+        Set<String> meals = new LinkedHashSet<>();
+        mealAt.values().forEach(meals::addAll);
+        r.meals = List.copyOf(meals);
         for (Map.Entry<String, String> pw : prefWords) {
             int i = t.indexOf(pw.getKey());
             if (i >= 0) {
@@ -265,6 +285,37 @@ public class ConditionParser {
             total = total == 10 ? 10 + v : v;
         }
         return total;
+    }
+
+    /** หา pattern มื้อทั้งหมดใน t (ยาวก่อน) → จดตำแหน่ง แล้วลบช่วงนั้นออก */
+    private static void findMeals(StringBuilder t, List<MealPattern> patterns, TreeMap<Integer, List<String>> out) {
+        for (MealPattern mp : patterns) {
+            Matcher m = mp.pattern().matcher(t);
+            List<int[]> spans = new ArrayList<>();
+            while (m.find()) spans.add(new int[]{m.start(), m.end()});
+            for (int[] s : spans) {
+                out.merge(s[0], mp.meals(), (a, b) -> { List<String> x = new ArrayList<>(a); x.addAll(b); return x; });
+                blank(t, s[0], s[1]);
+            }
+        }
+    }
+
+    /** คำมื้อที่มีเว้นวรรคแทรกได้: "กลางวัน" ตรงกับ "กลาง วัน" */
+    private static MealPattern spaced(String word, List<String> meals) {
+        String w = norm(word).replace(" ", "");
+        StringBuilder re = new StringBuilder();
+        w.codePoints().forEach(cp -> {
+            if (!re.isEmpty()) re.append("\\s*");
+            re.append(Pattern.quote(new String(Character.toChars(cp))));
+        });
+        return new MealPattern(Pattern.compile(re.toString()), meals, w.length());
+    }
+
+    /** norm + แก้คำสะกดผิดที่พบบ่อย (typo-fixes) */
+    String prepare(String s) {
+        String t = norm(s);
+        for (var f : p.typoFixes()) t = t.replace(norm(f.from()), norm(f.to()));
+        return t;
     }
 
     private static void blank(StringBuilder t, int start, int end) {

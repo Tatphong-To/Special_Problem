@@ -10,24 +10,41 @@ import java.util.Set;
  * @param includeKeywords       วัตถุดิบ/เมนูที่พูดถึง (คำจาก vocabulary)
  * @param excludeKeywords       วัตถุดิบ/เมนูที่ไม่เอา — ข้อห้ามเด็ดขาด
  * @param excludePreferenceKeys ความชอบที่ไม่เอา (เช่น "ไม่เผ็ด" → spicy) — ข้อห้ามเด็ดขาด
- * @param mealTime              breakfast | lunch | dinner | late | null
- * @param count                 จำนวนเมนู (1..max)
+ * @param mealTime              มื้อเดียวที่ขอ (breakfast | lunch | dinner | late) — null ถ้าไม่ระบุหรือขอหลายมื้อ
+ * @param count                 จำนวนเมนู (1..max) — ขอหลายมื้อ = จำนวนต่อมื้อ (1..max-count-per-meal)
  * @param unsupported           key ของสิ่งที่ทำไม่ได้ (budget, calories, plan)
  * @param foodRelated           เจอคำเกี่ยวกับอาหารอย่างน้อย 1 คำ
  * @param notices               ข้อความแจ้งจากการแปลง (เช่น ขอเกินจำนวนสูงสุด)
  * @param categories            ประเภทเมนูที่ขอโดยตรง (drink, snack, ...) — ปลดล็อก + เป็นเงื่อนไขบวก
  * @param allowedCategories     ประเภทเมนูที่ปลดล็อก (รวม categories) — ประเภทอื่นในรายการ menu-categories ถูกตัดออก
+ * @param meals                 มื้อที่ขอทั้งหมดตามลำดับที่พิมพ์ (ว่าง = ไม่ระบุ, 1 = เหมือน mealTime, >= 2 = แนะนำแยกต่อมื้อ)
  */
 public record Conditions(Set<String> preferenceKeys, Set<String> includeKeywords, Set<String> excludeKeywords,
                          Set<String> excludePreferenceKeys, String mealTime, int count, List<String> unsupported,
-                         boolean foodRelated, List<String> notices, Set<String> categories, Set<String> allowedCategories) {
+                         boolean foodRelated, List<String> notices, Set<String> categories, Set<String> allowedCategories,
+                         List<String> meals) {
 
     public Conditions {
         categories = categories == null ? Set.of() : categories;   // token เก่า (ก่อนมี field นี้) → ว่าง
         allowedCategories = allowedCategories == null ? Set.of() : allowedCategories;
+        // meals กับ mealTime ต้องตรงกันเสมอ: token เก่ามีแต่ mealTime; มื้อเดียว → mealTime = มื้อนั้น; หลายมื้อ → mealTime = null
+        if (meals == null || meals.isEmpty()) meals = mealTime == null ? List.of() : List.of(mealTime);
+        else meals = List.copyOf(meals);
+        mealTime = meals.size() == 1 ? meals.get(0) : null;
     }
 
     public boolean hasPositive() {
-        return !preferenceKeys.isEmpty() || !includeKeywords.isEmpty() || mealTime != null || !categories.isEmpty();
+        return !preferenceKeys.isEmpty() || !includeKeywords.isEmpty() || !meals.isEmpty() || !categories.isEmpty();
+    }
+
+    /** ขอหลายมื้อในข้อความเดียว → แนะนำแยกต่อมื้อ */
+    public boolean multiMeal() {
+        return meals.size() > 1;
+    }
+
+    /** เงื่อนไขเดียวกันแต่เหลือมื้อเดียว (ใช้คัดเมนูของมื้อนั้นในคำขอหลายมื้อ / "ขอเมนูอื่น" ของมื้อนั้น) */
+    public Conditions forMeal(String meal) {
+        return new Conditions(preferenceKeys, includeKeywords, excludeKeywords, excludePreferenceKeys, meal, count, unsupported,
+                foodRelated, notices, categories, allowedCategories, List.of(meal));
     }
 }
