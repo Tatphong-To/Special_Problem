@@ -31,3 +31,13 @@ backend/.env
 docker-compose.override.yml
 database/backup/
 scraper/data/raw/recipe/backup/
+
+# compare/ — ผลดิบ/log ขนาดใหญ่ เก็บในเครื่อง (ตัวเลขสรุปอยู่ใน raw/derived/metrics.json)
+compare/raw/*
+!compare/raw/derived/
+compare/raw/derived/*
+!compare/raw/derived/metrics.json
+!compare/raw/derived/tables.md
+!compare/raw/derived/posthoc.json
+compare/.test_runs.json
+compare/__pycache__/

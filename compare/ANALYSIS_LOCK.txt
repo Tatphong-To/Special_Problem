@@ -1,0 +1,19 @@
+ANALYSIS_LOCK — SHA-256 ของตัววิเคราะห์/ตัวตรวจ และไฟล์ที่กำหนดผล (ล็อกก่อนรันจริง)
+ล็อกครั้งแรก: 2026-10-08T18:22:28+07:00 | ปรับก่อนรัน (Amendment 2): 2026-10-08T18:30:39+07:00
+ตรวจซ้ำ: python -c "import hashlib,sys;[print(hashlib.sha256(open(f,'rb').read()).hexdigest(),f) for f in sys.argv[1:]]" <ไฟล์...>
+แก้ไฟล์ใดหลังจากนี้ = ต้องบันทึก amendment (วันที่ + เหตุผล + hash ใหม่) ใน PRIMARY_METRICS.md
+เปลี่ยนจากล็อกครั้งแรก: run.py (เกณฑ์หยุด standby/GPU), PRIMARY_METRICS.md (เพิ่ม Amendment 2 — ไม่มีในล็อกครั้งแรก)
+
+81f68381f3ca9d94f89cb34ccb08b5222a934599635a7a1afa27f04b3469ddb3  analyze.py
+46547daf160dd07fe330401fcf366116b4b08398d1e9436feda09119b870a18a  checkers.py
+58a368c9743516c276a0a3c825fe0187e7c8e8c9f595f795c120ae61277b3d29  test_checkers.py
+f8b62aabfe63773e0846ee9c208942f75e07b7a751471b133d8ced2d5cd6325c  checker_tests.json
+eccd6d659fb35d5e2b299b9b8c40f690a5fd861995b0e791278bd673e39ba2fb  cases.json
+9a553323c7bb31abbb7e89f654bfe1d0a996f329312c58e91eac8d1bb79e0b84  c3_subset.json
+1e16b3de5d16813479d7c8e9cf5fdea2554875f563d1155dca24b5af81a053e8  run.py  (เดิม 64ffaa0b423b…)
+fd82e0cf7d3c6afc62ac01f316cf01d92b661459f2dd44eca841afc5fb76a4ba  proxy.py
+daf1262ab31f5be6bbd071b44735c2c0fcf1bddfbb36e031a248eb25889bcb6b  PRIMARY_METRICS.md  (ใหม่)
+
+Amendment 3 (หลังวิเคราะห์เสร็จ, ก่อน commit): 2026-10-09T03:44:43+07:00
+798023777fe926a4ba2a99e006444eda52961d2ff942983d997b33c3a811c090  run.py  (แทน 1e16b3de… เฉพาะไฟล์นี้; บรรทัดเดิมด้านบนคงไว้)
+เหตุผล: เปลี่ยนเฉพาะรหัสผ่านทดสอบ ไม่กระทบผลวิเคราะห์ — รหัสผ่านบัญชีทดสอบที่เขียนตายตัว เปลี่ยนเป็นสุ่มตอนรัน (หรืออ่านจาก env CMP_TEST_PASSWORD); ผลใน raw/ มาจาก run.py ฉบับ 1e16b3de…

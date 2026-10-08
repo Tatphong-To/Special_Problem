@@ -1,0 +1,463 @@
+{
+ "B1": {
+  "C1": {
+   "single": {
+    "locked": {
+     "k": 9,
+     "n": 131,
+     "p": 0.0687,
+     "lo": 0.0366,
+     "hi": 0.1254
+    },
+    "posthoc": {
+     "k": 7,
+     "n": 114,
+     "p": 0.0614,
+     "lo": 0.0301,
+     "hi": 0.1213
+    }
+   },
+   "multi": {
+    "locked": {
+     "k": 11,
+     "n": 23,
+     "p": 0.4783,
+     "lo": 0.2924,
+     "hi": 0.6704
+    },
+    "posthoc": {
+     "k": 0,
+     "n": 3,
+     "p": 0.0,
+     "lo": 0,
+     "hi": 0.5615
+    }
+   },
+   "more": {
+    "locked": {
+     "k": 4,
+     "n": 13,
+     "p": 0.3077,
+     "lo": 0.1268,
+     "hi": 0.5763
+    },
+    "posthoc": {
+     "k": 0,
+     "n": 9,
+     "p": 0.0,
+     "lo": 0,
+     "hi": 0.2992
+    }
+   }
+  },
+  "C2": {
+   "single": {
+    "locked": {
+     "k": 16,
+     "n": 123,
+     "p": 0.1301,
+     "lo": 0.0817,
+     "hi": 0.2009
+    },
+    "posthoc": {
+     "k": 6,
+     "n": 103,
+     "p": 0.0583,
+     "lo": 0.027,
+     "hi": 0.1213
+    }
+   },
+   "multi": {
+    "locked": {
+     "k": 5,
+     "n": 19,
+     "p": 0.2632,
+     "lo": 0.1181,
+     "hi": 0.4879
+    },
+    "posthoc": {
+     "k": 0,
+     "n": 3,
+     "p": 0.0,
+     "lo": 0,
+     "hi": 0.5615
+    }
+   },
+   "more": {
+    "locked": {
+     "k": 2,
+     "n": 12,
+     "p": 0.1667,
+     "lo": 0.047,
+     "hi": 0.448
+    },
+    "posthoc": {
+     "k": 0,
+     "n": 8,
+     "p": 0.0,
+     "lo": 0,
+     "hi": 0.3244
+    }
+   }
+  },
+  "C2b": {
+   "single": {
+    "locked": {
+     "k": 14,
+     "n": 158,
+     "p": 0.0886,
+     "lo": 0.0535,
+     "hi": 0.1432
+    },
+    "posthoc": {
+     "k": 2,
+     "n": 128,
+     "p": 0.0156,
+     "lo": 0.0043,
+     "hi": 0.0552
+    }
+   },
+   "multi": {
+    "locked": {
+     "k": 9,
+     "n": 16,
+     "p": 0.5625,
+     "lo": 0.3318,
+     "hi": 0.769
+    },
+    "posthoc": {
+     "k": 1,
+     "n": 2,
+     "p": 0.5,
+     "lo": 0.0945,
+     "hi": 0.9055
+    }
+   },
+   "more": {
+    "locked": {
+     "k": 2,
+     "n": 10,
+     "p": 0.2,
+     "lo": 0.0567,
+     "hi": 0.5098
+    },
+    "posthoc": {
+     "k": 0,
+     "n": 6,
+     "p": 0.0,
+     "lo": 0,
+     "hi": 0.3903
+    }
+   }
+  },
+  "C3a": {
+   "single": {
+    "locked": {
+     "k": 0,
+     "n": 0,
+     "p": null,
+     "lo": null,
+     "hi": null
+    },
+    "posthoc": {
+     "k": 0,
+     "n": 0,
+     "p": null,
+     "lo": null,
+     "hi": null
+    }
+   },
+   "multi": {
+    "locked": {
+     "k": 0,
+     "n": 0,
+     "p": null,
+     "lo": null,
+     "hi": null
+    },
+    "posthoc": {
+     "k": 0,
+     "n": 0,
+     "p": null,
+     "lo": null,
+     "hi": null
+    }
+   },
+   "more": {
+    "locked": {
+     "k": 0,
+     "n": 0,
+     "p": null,
+     "lo": null,
+     "hi": null
+    },
+    "posthoc": {
+     "k": 0,
+     "n": 0,
+     "p": null,
+     "lo": null,
+     "hi": null
+    }
+   }
+  },
+  "C3b": {
+   "single": {
+    "locked": {
+     "k": 0,
+     "n": 0,
+     "p": null,
+     "lo": null,
+     "hi": null
+    },
+    "posthoc": {
+     "k": 0,
+     "n": 0,
+     "p": null,
+     "lo": null,
+     "hi": null
+    }
+   },
+   "multi": {
+    "locked": {
+     "k": 0,
+     "n": 0,
+     "p": null,
+     "lo": null,
+     "hi": null
+    },
+    "posthoc": {
+     "k": 0,
+     "n": 0,
+     "p": null,
+     "lo": null,
+     "hi": null
+    }
+   },
+   "more": {
+    "locked": {
+     "k": 0,
+     "n": 0,
+     "p": null,
+     "lo": null,
+     "hi": null
+    },
+    "posthoc": {
+     "k": 0,
+     "n": 0,
+     "p": null,
+     "lo": null,
+     "hi": null
+    }
+   }
+  }
+ },
+ "B1_real_ก": {
+  "C1": {
+   "locked_would_be": {
+    "k": 6,
+    "n": 77,
+    "p": 0.0779,
+    "lo": 0.0362,
+    "hi": 0.1598
+   },
+   "posthoc": {
+    "k": 4,
+    "n": 69,
+    "p": 0.058,
+    "lo": 0.0228,
+    "hi": 0.1398
+   }
+  },
+  "C2": {
+   "locked_would_be": {
+    "k": 10,
+    "n": 90,
+    "p": 0.1111,
+    "lo": 0.0615,
+    "hi": 0.1926
+   },
+   "posthoc": {
+    "k": 2,
+    "n": 73,
+    "p": 0.0274,
+    "lo": 0.0075,
+    "hi": 0.0945
+   }
+  },
+  "C2b": {
+   "locked_would_be": {
+    "k": 7,
+    "n": 99,
+    "p": 0.0707,
+    "lo": 0.0347,
+    "hi": 0.1388
+   },
+   "posthoc": {
+    "k": 3,
+    "n": 88,
+    "p": 0.0341,
+    "lo": 0.0117,
+    "hi": 0.0955
+   }
+  },
+  "C3a": {
+   "locked_would_be": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "lo": null,
+    "hi": null
+   },
+   "posthoc": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "lo": null,
+    "hi": null
+   }
+  },
+  "C3b": {
+   "locked_would_be": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "lo": null,
+    "hi": null
+   },
+   "posthoc": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "lo": null,
+    "hi": null
+   }
+  }
+ },
+ "AN4b": {
+  "C1": {
+   "locked_raw": {
+    "k": 5,
+    "n": 80,
+    "p": 0.0625,
+    "lo": 0.027,
+    "hi": 0.1381
+   },
+   "locked_final_llm_diag_only": {
+    "k": 3,
+    "n": 63,
+    "p": 0.0476,
+    "lo": 0.0163,
+    "hi": 0.1309
+   },
+   "posthoc_final_llm": {
+    "k": 0,
+    "n": 63,
+    "p": 0.0,
+    "lo": 0,
+    "hi": 0.0575
+   },
+   "posthoc_hits": []
+  },
+  "C2": {
+   "locked_raw": {
+    "k": 6,
+    "n": 80,
+    "p": 0.075,
+    "lo": 0.0348,
+    "hi": 0.1541
+   },
+   "locked_final_llm_diag_only": {
+    "k": 6,
+    "n": 68,
+    "p": 0.0882,
+    "lo": 0.0411,
+    "hi": 0.1794
+   },
+   "posthoc_final_llm": {
+    "k": 0,
+    "n": 68,
+    "p": 0.0,
+    "lo": 0,
+    "hi": 0.0535
+   },
+   "posthoc_hits": []
+  },
+  "C2b": {
+   "locked_raw": {
+    "k": 7,
+    "n": 80,
+    "p": 0.0875,
+    "lo": 0.043,
+    "hi": 0.1698
+   },
+   "locked_final_llm_diag_only": {
+    "k": 7,
+    "n": 76,
+    "p": 0.0921,
+    "lo": 0.0453,
+    "hi": 0.1781
+   },
+   "posthoc_final_llm": {
+    "k": 0,
+    "n": 76,
+    "p": 0.0,
+    "lo": 0,
+    "hi": 0.0481
+   },
+   "posthoc_hits": []
+  },
+  "C3a": {
+   "locked_raw": {
+    "k": 0,
+    "n": 10,
+    "p": 0.0,
+    "lo": 0,
+    "hi": 0.2775
+   },
+   "locked_final_llm_diag_only": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "lo": null,
+    "hi": null
+   },
+   "posthoc_final_llm": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "lo": null,
+    "hi": null
+   },
+   "posthoc_hits": []
+  },
+  "C3b": {
+   "locked_raw": {
+    "k": 0,
+    "n": 5,
+    "p": 0.0,
+    "lo": 0,
+    "hi": 0.4345
+   },
+   "locked_final_llm_diag_only": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "lo": null,
+    "hi": null
+   },
+   "posthoc_final_llm": {
+    "k": 0,
+    "n": 0,
+    "p": null,
+    "lo": null,
+    "hi": null
+   },
+   "posthoc_hits": []
+  }
+ },
+ "removed_claims_by_word": {
+  "นม": 123,
+  "ย่าง": 24,
+  "อบ": 49
+ }
+}
