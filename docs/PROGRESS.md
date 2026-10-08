@@ -1366,3 +1366,8 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - ขั้น 5.4 [ConditionParser, AiRecommendProperties, ai-recommend-rules.yml meal-repeat-ignore-words] — คำมื้อใน
   meal-repeat-ignore-words ([เย็น]) ที่มี ๆ ต่อท้าย (รวม "เย็น ๆ") ไม่นับเป็นมื้อ: "ขอเครื่องดื่มเย็นๆ" = เครื่องดื่ม ไม่ใช่มื้อเย็น;
   เย็น/วันเย็น/มื้อเย็น/เช้ากับเย็น/ค่ำๆ/เช้าๆ ยังเป็นมื้อตามเดิม (ค่ำๆ เช้าๆ = ช่วงเวลา) · mvnw test 244/244
+- ขั้น 5.5 [AiAnswerWriter.foreignScript] — คำตอบ LLM ที่มีอักษร CJK (จีน Han, ญี่ปุ่น Hiragana/Katakana, เกาหลี Hangul) → ไม่ผ่าน
+  (rejected=reply-foreign-script ใน log) แล้วใช้ template — ใช้ทั้งแบบมื้อเดียว, หลายมื้อ และตอบนอกเรื่อง; ยกเว้นตัวอักษรที่อยู่ในชื่อเมนู
+  ที่โค้ดเลือกเอง (DB มี 4 เมนูที่ชื่อเต็มมีอักษรเกาหลี: โฮต๊อก 호떡, จิมดัก 찜닭, จัมปง 짬뽕, จับแช 잡채) หรือในข้อความผู้ใช้.
+  ตรวจแล้ว template ทุกแบบไม่มี CJK. เทสต์ AiAnswerWriterTest +3, AiRecommendControllerTest +1 (log มีเหตุผล) · mvnw test 248/248
+  (พบจากรอบยิงจริง: "อยากกินหวานๆ" → "...นุ่ม糯อร่อยมาก")

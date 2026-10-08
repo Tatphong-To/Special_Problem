@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.util.*;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -40,6 +41,8 @@ public class AiAnswerWriter {
             + "ถ้ามี \"สิ่งที่ยังทำไม่ได้\" ให้บอกผู้ใช้ตรงๆ ว่ายังทำไม่ได้";
 
     private static final Pattern THAI = Pattern.compile("[\\u0E00-\\u0E7F]");
+    /** อักษรจีน (Han), ญี่ปุ่น (Hiragana/Katakana), เกาหลี (Hangul) */
+    static final Pattern CJK = Pattern.compile("[\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}\\p{IsHangul}]");
     private static final Pattern NUMBERS_PRICE_KCAL = Pattern.compile("[0-9๐-๙]+\\s*(บาท|฿|แคล|kcal|กิโลแคล|กิโลกรัม)",
             Pattern.CASE_INSENSITIVE);
     private static final List<String> NEGATIONS = List.of("ไม่มี", "ไม่ใส่", "ไม่", "ปราศจาก", "งด", "เลี่ยง", "ไร้");
@@ -93,7 +96,7 @@ public class AiAnswerWriter {
                     rejected.add("invalid-json");
                     continue;
                 }
-                Answer a = check(node, c, candidates, mandatory, count, rejected);
+                Answer a = check(node, c, candidates, mandatory, count, rejected, message);
                 if (a != null) return a;
                 break;   // ตอบได้แต่ไม่ผ่านการตรวจเนื้อหา → template (ไม่ลองซ้ำ)
             }
@@ -105,7 +108,7 @@ public class AiAnswerWriter {
 
     /** null = ใช้ fallback */
     private Answer check(JsonNode node, Conditions c, List<Menu> candidates, Set<UUID> mandatory, int count,
-                         List<String> rejected) {
+                         List<String> rejected, String message) {
         boolean offTopic = node.get("offTopic").asBoolean(false);
         // ตัดหมายเลขตัวเลือกที่ LLM ชอบใส่ เช่น "(id: 3)" ออก — ผู้ใช้ไม่ต้องเห็น
         String reply = ID_REF.matcher(node.get("reply").asText("")).replaceAll("").strip().replaceAll("\\s+", " ");
@@ -114,8 +117,10 @@ public class AiAnswerWriter {
                 rejected.add("offtopic-but-food");
                 return null;
             }
+            String foreign = foreignScript(reply, message, List.of());
+            if (foreign != null) rejected.add(foreign);
             boolean ok = THAI.matcher(reply).find() && reply.length() <= 400 && !mentionsAny(reply, candidates)
-                    && !NUMBERS_PRICE_KCAL.matcher(reply).find();
+                    && !NUMBERS_PRICE_KCAL.matcher(reply).find() && foreign == null;
             return new Answer(List.of(), ok ? reply : OFF_TOPIC_TEMPLATE, true, ok ? "llm" : "fallback", rejected);
         }
 
@@ -150,7 +155,7 @@ public class AiAnswerWriter {
             adjusted = true;
         }
 
-        String why = replyProblem(reply, c, candidates, picks, count);
+        String why = replyProblem(reply, c, candidates, picks, count, message);
         if (adjusted) why = why == null ? "ids-adjusted" : why;
         if (why != null) {
             rejected.add(why);
@@ -159,10 +164,13 @@ public class AiAnswerWriter {
         return new Answer(picks, withUnsupported(reply, c), false, "llm", rejected);
     }
 
-    private String replyProblem(String reply, Conditions c, List<Menu> candidates, List<UUID> picks, int count) {
+    private String replyProblem(String reply, Conditions c, List<Menu> candidates, List<UUID> picks, int count,
+                                String message) {
         if (reply.isBlank() || !THAI.matcher(reply).find()) return "reply-empty";
         if (reply.length() > (count == 1 ? 300 : 450)) return "reply-too-long";
         if (NUMBERS_PRICE_KCAL.matcher(reply).find()) return "reply-price-or-kcal";
+        String foreign = foreignScript(reply, message, candidates.stream().filter(m -> picks.contains(m.id())).toList());
+        if (foreign != null) return foreign;
         List<Menu> notChosen = candidates.stream().filter(m -> !picks.contains(m.id())).toList();
         if (mentionsAny(reply, notChosen)) return "reply-mentions-other-menu";
         for (String w : c.excludeKeywords()) {
@@ -173,6 +181,21 @@ public class AiAnswerWriter {
                 i = reply.indexOf(w, i + 1);
             }
         }
+        return null;
+    }
+
+    /**
+     * อักษร CJK (จีน ญี่ปุ่น เกาหลี) ในคำตอบ — LLM บางครั้งหลุดภาษาอื่นมา ("นุ่ม糯") → ไม่ผ่าน.
+     * ยกเว้นตัวอักษรที่อยู่ในชื่อเมนูที่โค้ดเลือกเอง (เช่น "จัมปง (짬뽕)") หรือในข้อความผู้ใช้. null = ผ่าน
+     */
+    static String foreignScript(String reply, String message, Collection<Menu> chosen) {
+        Matcher m = CJK.matcher(reply);
+        if (!m.find()) return null;
+        StringBuilder allowed = new StringBuilder(message == null ? "" : message);
+        for (Menu x : chosen) allowed.append(' ').append(x.menuName()).append(' ').append(x.shortName());
+        do {
+            if (allowed.indexOf(m.group()) < 0) return "reply-foreign-script";
+        } while (m.find());
         return null;
     }
 
@@ -264,7 +287,7 @@ public class AiAnswerWriter {
                     continue;
                 }
                 String reply = ID_REF.matcher(node.get("reply").asText("")).replaceAll("").strip().replaceAll("\\s+", " ");
-                String why = multiReplyProblem(reply, c, meals, allMenus);
+                String why = multiReplyProblem(reply, c, meals, allMenus, message);
                 if (why == null) return new Answer(ids, withUnsupported(withMissingMeals(reply, meals), c), false, "llm", rejected);
                 rejected.add(why);
                 break;   // ตอบได้แต่ไม่ผ่านการตรวจเนื้อหา → template (ไม่ลองซ้ำ)
@@ -321,10 +344,12 @@ public class AiAnswerWriter {
     }
 
     /** null = ผ่าน */
-    String multiReplyProblem(String reply, Conditions c, List<MealPick> meals, Collection<Menu> allMenus) {
+    String multiReplyProblem(String reply, Conditions c, List<MealPick> meals, Collection<Menu> allMenus, String message) {
         if (reply.isBlank() || !THAI.matcher(reply).find()) return "reply-empty";
         if (reply.length() > 450) return "reply-too-long";
         if (NUMBERS_PRICE_KCAL.matcher(reply).find()) return "reply-price-or-kcal";
+        String foreign = foreignScript(reply, message, meals.stream().flatMap(m -> m.menus().stream()).toList());
+        if (foreign != null) return foreign;
         List<String> chosen = meals.stream().flatMap(m -> m.menus().stream()).map(Menu::shortName).filter(Objects::nonNull).toList();
         for (Menu m : allMenus) {
             String n = m.shortName();

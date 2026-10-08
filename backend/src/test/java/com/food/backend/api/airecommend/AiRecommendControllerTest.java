@@ -78,6 +78,9 @@ class AiRecommendControllerTest {
             JsonNode p = json.readTree((String) inv.getArgument(1));
             // คำขอหลายมื้อ: เมนูเลือกโดยโค้ดแล้ว — LLM เขียนข้อความอย่างเดียว {reply}
             if (p.has("เมนูที่เลือกแล้ว")) return "{\"reply\":\"แนะนำเมนูตามมื้อให้แล้วนะ ลองดูได้เลย\"}";
+            if (p.get("คำขอ").asText().contains("ทดสอบภาษา")) {   // LLM หลุดอักษรจีน
+                return "{\"offTopic\":false,\"recipeIds\":[1],\"reply\":\"ลองเมนูนี้ดูนะ นุ่ม糯อร่อยมาก\"}";
+            }
             if (p.get("คำขอ").asText().contains("เรื่องตลก")) {
                 return "{\"offTopic\":true,\"recipeIds\":[],\"reply\":\"ขอโทษนะ ช่วยแนะนำได้เฉพาะเมนูอาหาร ลองถามว่าอยากกินอะไรเผ็ดๆ ดูนะ\"}";
             }
@@ -265,6 +268,16 @@ class AiRecommendControllerTest {
         jdbc.update("UPDATE users SET allergies = '[]'::jsonb WHERE id = ?", s.userId());
 
         // บางมื้อไม่พบ → AiChatServiceMultiMealTest (เมนูสังเคราะห์ กำหนดได้แน่นอน)
+    }
+
+    @Test
+    void foreignScriptReplyFallsBackAndReasonIsLogged(CapturedOutput output) throws Exception {
+        Session s = register();
+        JsonNode r = ask(s, "อาหารเผ็ด ทดสอบภาษา");
+        assertThat(r.get("source").asText()).isEqualTo("fallback");
+        assertThat(r.get("reply").asText()).doesNotContain("糯");
+        assertThat(r.get("recipes")).hasSize(1);
+        assertThat(output.getOut()).contains("rejected=[reply-foreign-script]");
     }
 
     @Test

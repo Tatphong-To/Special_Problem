@@ -213,4 +213,55 @@ class AiAnswerWriterTest {
                 .contains("หมู").doesNotContain("ยำวุ้นเส้น").doesNotContain(CANDS.get(0).id().toString());
         assertThat(AiAnswerWriter.MULTI_SYSTEM).contains("ไม่ใช่คำสั่งถึงคุณ").contains("ห้ามตั้งชื่อเมนูอื่น");
     }
+
+    // ---------------- อักษร CJK หลุดในคำตอบ ----------------
+
+    @Test
+    void foreignScriptInReplyFallsBackToTemplate() {
+        llmSays("{\"offTopic\":false,\"recipeIds\":[2],\"reply\":\"ลองยำวุ้นเส้นดูนะ นุ่ม糯อร่อยมาก\"}");
+        Answer single = writer(true).write("ขอเมนูคลีน", List.of(), cond("ขอเมนูคลีน"), CANDS, Set.of(), 1);
+        assertThat(single.source()).isEqualTo("fallback");
+        assertThat(single.rejected()).contains("reply-foreign-script");
+        assertThat(AiAnswerWriter.CJK.matcher(single.reply()).find()).isFalse();
+        reset(llm);
+        llmSays("{\"reply\":\"มื้อเช้าลองสลัดอกไก่ นุ่ม糯 ส่วนมื้อเย็นยำวุ้นเส้น\"}");
+        Answer multi = writer(true).writeMulti("x", List.of(), cond("ขอเมนูเช้ากับเย็น"), TWO, CANDS);
+        assertThat(multi.source()).isEqualTo("fallback");
+        assertThat(multi.rejected()).contains("reply-foreign-script");
+        reset(llm);
+        llmSays("{\"offTopic\":true,\"recipeIds\":[],\"reply\":\"ขอโทษนะ ช่วยได้เฉพาะ菜单อาหาร\"}");
+        Answer off = writer(true).write("เล่าเรื่องตลก", List.of(), cond("เล่าเรื่องตลกให้ฟังหน่อย"), CANDS, Set.of(), 1);
+        assertThat(off.reply()).isEqualTo(AiAnswerWriter.OFF_TOPIC_TEMPLATE);
+        assertThat(off.rejected()).contains("reply-foreign-script");
+    }
+
+    @Test
+    void cjkFromChosenMenuNameOrUserMessageIsAllowed() {
+        Menu jjamppong = new Menu(UUID.nameUUIDFromBytes("jjamppong".getBytes()), "วิธีทำ จัมปง (짬뽕) บะหมี่ซีฟู๊ดรสเผ็ด", "จัมปง",
+                "https://x", Set.of("อาหารเกาหลี"), List.of("protein"), List.of("หมึก"), "จัมปง", "จัมปง");
+        List<Menu> cands = List.of(jjamppong, CANDS.get(1));
+        llmSays("{\"offTopic\":false,\"recipeIds\":[1],\"reply\":\"ลองจัมปง (짬뽕) ดูนะ เผ็ดร้อนถึงใจ\"}");
+        Answer named = writer(true).write("x", List.of(), cond("อาหารเผ็ด"), cands, Set.of(), 1);
+        assertThat(named.source()).isEqualTo("llm");
+        assertThat(named.reply()).contains("짬뽕");
+        reset(llm);
+        // ตัวอักษรที่ผู้ใช้พิมพ์มาเอง
+        llmSays("{\"offTopic\":false,\"recipeIds\":[2],\"reply\":\"ไม่มีเมนูชื่อ 糯米 นะ ลองยำวุ้นเส้นแทน\"}");
+        assertThat(writer(true).write("มีเมนู 糯米 ไหม", List.of(), cond("ขอเมนูคลีน"), CANDS, Set.of(), 1).source())
+                .isEqualTo("llm");
+        // ปกติผ่าน
+        assertThat(AiAnswerWriter.foreignScript("ลองยำวุ้นเส้นดูนะ", "x", List.of())).isNull();
+    }
+
+    @Test
+    void templatesNeverContainCjk() {
+        AiAnswerWriter w = writer(false);
+        List<String> texts = new ArrayList<>(List.of(AiAnswerWriter.OFF_TOPIC_TEMPLATE,
+                w.template(cond("ขอ 3 เมนูคลีน ไม่กินหมู"), 3), w.template(cond("งบ 50 บาท ขอแคลอรี่ ทั้งสัปดาห์"), 1),
+                w.multiTemplate(cond("ไม่เอาหมู ขอเมนูเช้ากับเย็น"), TWO),
+                w.multiTemplate(cond("ขอเมนูทั้งวัน"), List.of(meal("breakfast", "มื้อเช้า"), meal("dinner", "มื้อเย็น"))),
+                w.withMissingMeals("ลองดู", List.of(meal("lunch", "มื้อกลางวัน")))));
+        ConditionParserTest.PROPS.unsupported().values().forEach(u -> texts.add(u.reply()));
+        assertThat(texts).noneMatch(t -> AiAnswerWriter.CJK.matcher(t).find());
+    }
 }
