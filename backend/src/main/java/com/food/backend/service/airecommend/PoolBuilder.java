@@ -36,6 +36,7 @@ public class PoolBuilder {
     private final AiRecommendProperties p;
     private final Map<String, List<String>> exceptions = new HashMap<>();
     private final Map<String, List<String>> prefNameExceptions = new HashMap<>();
+    private final Map<String, List<Pattern>> mealKeepPatterns = new java.util.concurrent.ConcurrentHashMap<>();
     private final List<Category> categories;
     private final Map<String, Set<String>> releases = new HashMap<>();
 
@@ -61,9 +62,8 @@ public class PoolBuilder {
     public Pool build(Collection<Menu> menus, Conditions c, Collection<String> allergies,
                       ToDoubleFunction<Menu> profileScore, boolean strictMeal) {
         boolean strict = strictMeal && c.mealTime() != null && p.mealTimes().containsKey(c.mealTime());
-        List<String> mealTags = strict ? p.mealTimes().get(c.mealTime()).tags() : List.of();
         List<Menu> allowed = menus.stream().filter(m -> !forbidden(m, c, allergies))
-                .filter(m -> !strict || mealTags.stream().anyMatch(m.tags()::contains)).toList();
+                .filter(m -> !strict || inMeal(m, c.mealTime())).toList();
         List<String> notices = new ArrayList<>();
         Conditions cur = c;
         while (true) {
@@ -98,6 +98,20 @@ public class PoolBuilder {
         for (String cat : cats) if (free.contains(cat)) free.addAll(releases.getOrDefault(cat, Set.of()));
         for (String cat : cats) if (!releases.containsKey(cat) && !free.contains(cat)) return true;
         return false;
+    }
+
+    /**
+     * เมนูอยู่ในมื้อนี้ไหม: มี tag ของมื้อ และ (มี keep-tags หรือชื่อสั้นตรง keep-name-patterns หรือไม่มี exclude-tags).
+     * keep ชนะ exclude-tags เท่านั้น — ข้อห้ามของผู้ใช้ (ไม่เอาหมู, ไม่เผ็ด, แพ้ ...) ตรวจใน {@link #forbidden} แยกต่างหาก
+     */
+    boolean inMeal(Menu m, String meal) {
+        var mt = p.mealTimes().get(meal);
+        if (mt == null || mt.tags().stream().noneMatch(m.tags()::contains)) return false;
+        if (mt.keepTags().stream().anyMatch(m.tags()::contains)) return true;
+        String name = m.shortName() == null ? "" : m.shortName();
+        if (mealKeepPatterns.computeIfAbsent(meal, k -> mt.keepNamePatterns().stream().map(Pattern::compile).toList())
+                .stream().anyMatch(x -> x.matcher(name).find())) return true;
+        return mt.excludeTags().stream().noneMatch(m.tags()::contains);
     }
 
     /** ประเภทเมนู (key ใน menu-categories) ที่เมนูนี้เป็น */
@@ -165,8 +179,7 @@ public class PoolBuilder {
                 Set<String> cats = categoriesOf(m);
                 for (String cat : c.categories()) if (cats.contains(cat)) { main++; s += p.weightInclude(); }
             }
-            if (c.mealTime() != null && p.mealTimes().containsKey(c.mealTime())
-                    && p.mealTimes().get(c.mealTime()).tags().stream().anyMatch(m.tags()::contains)) { main++; s += p.weightMealTime(); }
+            if (c.mealTime() != null && inMeal(m, c.mealTime())) { main++; s += p.weightMealTime(); }
             if (main == 0) continue;
             if (maxProfile > 0) s += p.weightProfile() * Math.max(0, profileScore.applyAsDouble(m)) / maxProfile;
             score.put(m.id(), s);

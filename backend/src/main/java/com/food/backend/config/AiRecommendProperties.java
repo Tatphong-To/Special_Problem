@@ -104,7 +104,17 @@ public record AiRecommendProperties(
     public record NumberWord(String word, int value) {
     }
 
-    public record MealTime(String label, List<String> words, List<String> tags) {
+    /**
+     * มื้อ: เมนูอยู่ในมื้อนี้ถ้ามี tag ใน tags และ (มี tag ใน keep-tags หรือชื่อสั้นตรง keep-name-patterns
+     * หรือไม่มี tag ใน exclude-tags) — keep ชนะ exclude-tags แต่ไม่ชนะข้อห้ามของผู้ใช้ (ตรวจแยกใน PoolBuilder.forbidden)
+     */
+    public record MealTime(String label, List<String> words, List<String> tags, List<String> excludeTags,
+                           List<String> keepTags, List<String> keepNamePatterns) {
+        public MealTime {
+            excludeTags = excludeTags == null ? List.of() : excludeTags;
+            keepTags = keepTags == null ? List.of() : keepTags;
+            keepNamePatterns = keepNamePatterns == null ? List.of() : keepNamePatterns;
+        }
     }
 
     public record Unsupported(String label, List<String> words, String reply) {

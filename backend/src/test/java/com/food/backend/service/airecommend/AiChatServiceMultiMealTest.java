@@ -43,12 +43,12 @@ class AiChatServiceMultiMealTest {
                 new LinkedHashSet<>(tags), List.of(), ingredients, text, text);
     }
 
-    // breakfast tags: เมนูอาหารเช้า เมนูไข่ อาหารจานเดียว · lunch: อาหารจานเดียว อาหารตามสั่ง เมนูข้าวกล่อง เมนูเส้น · dinner: เมนูกับข้าว เมนูแกง เมนูต้ม เมนูข้าวราดแกง
+    // breakfast tags: เมนูอาหารเช้า เมนูไข่ (ไม่รวมแบบกับข้าว) · lunch: อาหารจานเดียว อาหารตามสั่ง เมนูข้าวกล่อง เมนูเส้น · dinner: เมนูกับข้าว เมนูแกง เมนูต้ม เมนูข้าวราดแกง
     private static final Menu PORK_CONGEE = menu("โจ๊กหมู", List.of("เมนูอาหารเช้า"), List.of("หมูสับ", "ข้าวสวย"));
     private static final Menu PORK_EGG = menu("ไข่ตุ๋นหมูสับ", List.of("เมนูไข่"), List.of("ไข่ไก่", "หมูสับ"));
     private static final Menu TOFU_SOUP = menu("แกงจืดเต้าหู้", List.of("เมนูกับข้าว"), List.of("เต้าหู้", "ผักกาดขาว"));
     private static final Menu TOM_YUM = menu("ต้มยำกุ้ง", List.of("เมนูต้ม"), List.of("กุ้ง", "เห็ดฟาง"));
-    private static final Menu FRIED_RICE = menu("ข้าวผัดไข่", List.of("อาหารจานเดียว"), List.of("ข้าวสวย", "ไข่ไก่"));
+    private static final Menu FRIED_RICE = menu("ข้าวผัดไข่", List.of("เมนูไข่", "อาหารจานเดียว"), List.of("ข้าวสวย", "ไข่ไก่"));
     private static final Menu NOODLE = menu("ผัดซีอิ๊วไก่", List.of("เมนูเส้น"), List.of("เส้นใหญ่", "ไก่"));
     private static final Menu NOODLE2 = menu("ราดหน้าไก่", List.of("เมนูเส้น"), List.of("เส้นใหญ่", "ไก่", "คะน้า"));
 
