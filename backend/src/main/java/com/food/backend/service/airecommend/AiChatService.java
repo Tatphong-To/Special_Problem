@@ -273,7 +273,7 @@ public class AiChatService {
             picks.add(new AiAnswerWriter.MealPick(meal, label, List.copyOf(chosen)));
             perMealLog.add(meal + ":" + chosen.size() + "/" + c.count() + "(pool " + pool.ids().size() + ")");
         }
-        Answer a = writer.writeMulti(more ? "ขอเมนูอื่น" : msg, history, c, picks);
+        Answer a = writer.writeMulti(more ? "ขอเมนูอื่น" : msg, history, c, picks, menus);
         List<UUID> all = picks.stream().flatMap(p -> p.menus().stream()).map(Menu::id).toList();
         if (!all.isEmpty()) {
             OffsetDateTime at = OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS);

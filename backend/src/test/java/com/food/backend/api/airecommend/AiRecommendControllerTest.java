@@ -76,6 +76,8 @@ class AiRecommendControllerTest {
         // LLM จำลอง: เลือก id ที่ต้องเลือก + ตัวเลือกแรก ๆ ให้ครบจำนวน; คำขอที่มี "เรื่องตลก" → นอกเรื่อง
         when(llm.completeJson(anyString(), anyString(), anyString(), any())).thenAnswer(inv -> {
             JsonNode p = json.readTree((String) inv.getArgument(1));
+            // คำขอหลายมื้อ: เมนูเลือกโดยโค้ดแล้ว — LLM เขียนข้อความอย่างเดียว {reply}
+            if (p.has("เมนูที่เลือกแล้ว")) return "{\"reply\":\"แนะนำเมนูตามมื้อให้แล้วนะ ลองดูได้เลย\"}";
             if (p.get("คำขอ").asText().contains("เรื่องตลก")) {
                 return "{\"offTopic\":true,\"recipeIds\":[],\"reply\":\"ขอโทษนะ ช่วยแนะนำได้เฉพาะเมนูอาหาร ลองถามว่าอยากกินอะไรเผ็ดๆ ดูนะ\"}";
             }
@@ -183,6 +185,8 @@ class AiRecommendControllerTest {
         JsonNode r = ask(s, "ขอเมนุ เช้า กลาง วันเย็น ไม่เอาของหวาน");
         assertThat(groupMeals(r)).containsExactly("breakfast", "lunch", "dinner");
         assertThat(r.get("groups").get(0).get("label").asText()).isEqualTo("มื้อเช้า");
+        assertThat(r.get("source").asText()).isEqualTo("llm");
+        assertThat(r.get("reply").asText()).startsWith("แนะนำเมนูตามมื้อให้แล้วนะ");
         List<String> ids = new ArrayList<>();
         Map<UUID, MenuIndex.Menu> menus = index.menus();
         for (JsonNode g : r.get("groups")) {
