@@ -176,10 +176,19 @@ class AiRecommendControllerTest {
         return out;
     }
 
+    /**
+     * ของหวาน = tag ของหวาน หรือ "ชื่อเมนูสั้น" มีคำใน preference-name-words.sweet (ยกเว้น preference-name-exceptions) — นิยามเดียวกับ
+     * ขั้น 5.1. เดิมดูคำโปรยในชื่อบทความ ("ซุปกระดูกหมู หอมหวาน…") → ล้มสุ่มตามเมนูที่ถูกเลือก
+     */
     private boolean isSweet(MenuIndex.Menu m) {
         var sweet = com.food.backend.domain.preference.FoodPreference.fromKey("sweet").orElseThrow();
-        return sweet.tags().stream().anyMatch(m.tags()::contains)
-                || props.preferenceWords().get("sweet").stream().anyMatch(w -> m.menuName().toLowerCase().contains(w));
+        if (sweet.tags().stream().anyMatch(m.tags()::contains)) return true;
+        String name = m.shortName() == null ? "" : m.shortName();
+        for (var ex : props.preferenceNameExceptions()) {
+            if ("sweet".equals(ex.key())) for (String e : ex.except()) name = name.replace(e, " ");
+        }
+        final String shortName = name;
+        return props.preferenceNameWords().getOrDefault("sweet", List.of()).stream().anyMatch(shortName::contains);
     }
 
     @Test
