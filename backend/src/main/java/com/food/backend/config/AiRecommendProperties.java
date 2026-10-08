@@ -54,7 +54,8 @@ public record AiRecommendProperties(
         List<PreferenceNameException> preferenceNameExceptions,
         List<String> mealRepeatIgnoreWords,
         List<String> nutritionClaimWords,
-        List<String> nutritionClaimDisclaimers
+        List<String> nutritionClaimDisclaimers,
+        List<String> timingPhrasePatterns
 ) {
     public AiRecommendProperties {
         includeExceptions = includeExceptions == null ? List.of() : includeExceptions;
@@ -69,6 +70,15 @@ public record AiRecommendProperties(
         mealRepeatIgnoreWords = mealRepeatIgnoreWords == null ? List.of() : mealRepeatIgnoreWords;
         nutritionClaimWords = nutritionClaimWords == null ? List.of() : nutritionClaimWords;
         nutritionClaimDisclaimers = nutritionClaimDisclaimers == null ? List.of() : nutritionClaimDisclaimers;
+        timingPhrasePatterns = timingPhrasePatterns == null ? List.of() : timingPhrasePatterns;
+        for (String regex : timingPhrasePatterns) {
+            try {
+                Pattern.compile(regex);
+            } catch (PatternSyntaxException e) {
+                throw new IllegalArgumentException("app.ai-recommend.timing-phrase-patterns: invalid regex '"
+                        + regex + "' (" + e.getDescription() + ")", e);
+            }
+        }
         // pattern ที่ compile ไม่ได้ = config ผิด → แอปล้มตอนโหลด (บอกหัวข้อและ pattern)
         if (unsupported != null) {
             unsupported.forEach((key, u) -> {

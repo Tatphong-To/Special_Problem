@@ -134,6 +134,37 @@ class ConditionParserTest {
     }
 
     @Test
+    void afterOrBeforeMealIsTimingNotRice() {
+        for (String text : List.of("อยากกินหวานๆ หลังข้าวมีอะไรแนะนำ", "หลังกินข้าวขอของหวานหน่อย", "หลังอาหารอยากกินขนม",
+                "หลังทานข้าวอยากกินของหวาน", "ก่อน ข้าว ขอขนมหน่อย")) {
+            Conditions c = c(text);
+            assertThat(c.includeKeywords()).as(text).doesNotContain("ข้าว").isEmpty();
+            assertThat(c.preferenceKeys()).as(text).containsExactly("sweet");
+            assertThat(c.foodRelated()).as(text).isTrue();
+        }
+        // คำมื้อที่อยู่ต่อจากวลียังนับ
+        assertThat(c("ขอเมนูหลังอาหารเช้า").meals()).containsExactly("breakfast");
+        assertThat(c("ขอของหวานกินหลังข้าวเย็น").meals()).containsExactly("dinner");
+        // ข้อห้ามที่มีวลีต่อท้าย: ไม่เอาของหวาน (ไม่ใช่ไม่เอาข้าว)
+        Conditions no = c("ไม่เอาของหวานหลังข้าว");
+        assertThat(no.excludeKeywords()).isEmpty();
+        assertThat(no.excludePreferenceKeys()).containsExactly("sweet");
+    }
+
+    @Test
+    void riceIsStillRiceOutsideTimingPhrases() {
+        assertThat(c("อยากกินข้าว").includeKeywords()).containsExactly("ข้าว");
+        assertThat(c("ข้าวหมูกรอบ").includeKeywords()).containsExactlyInAnyOrder("ข้าว", "หมู");
+        assertThat(c("อยากกินข้าวหมูกรอบ").includeKeywords()).containsExactlyInAnyOrder("ข้าว", "หมู");
+        assertThat(c("ข้าวผัด").includeKeywords()).containsExactly("ข้าวผัด");
+        assertThat(c("กับข้าว").includeKeywords()).containsExactly("ข้าว");
+        assertThat(c("ข้าวต้ม").includeKeywords()).containsExactly("ข้าว");
+        assertThat(c("เบื่อข้าวผัดแล้ว").includeKeywords()).containsExactly("ข้าวผัด");
+        assertThat(c("อยากกินข้าวแต่เบื่อข้าวผัดแล้ว").includeKeywords()).containsExactlyInAnyOrder("ข้าว", "ข้าวผัด");
+        assertThat(c("หิวข้าวเย็นนี้กินไรดี").includeKeywords()).containsExactly("ข้าว");
+    }
+
+    @Test
     void nutrientsAreUnsupported() {
         assertThat(c("อยากกินเมนูที่มีแคลเซียมสูง").unsupported()).containsExactly("nutrients");   // ไม่ใช่ calories
         assertThat(c("ขอเมนูโปรตีนสูงๆ").unsupported()).containsExactly("nutrients");

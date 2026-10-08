@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 /**
  * แปลงข้อความภาษาไทยเป็น {@link Conditions} ด้วยกฎคำสำคัญ (ai-recommend-rules.yml) — deterministic, ไม่มี state.
  * <ol>
+ *   <li>วลีบอกเวลา (timing-phrase-patterns เช่น "หลังข้าว", "ก่อนกินข้าว") ถูกลบก่อน — ไม่ใช่สิ่งที่อยากกิน</li>
  *   <li>จำนวน: ตัวเลข/เลขไทย/คำ ต้องอยู่คู่กับหน่วย (เมนู อย่าง จาน ตัวเลือก แบบ) หรือหลัง "ขออีก" — "50 บาท", "3 วัน" ไม่นับ</li>
  *   <li>คำปฏิเสธ ("ไม่กินหมู", "ไม่เผ็ด", "แพ้กุ้ง") → ข้อห้าม แล้วลบช่วงนั้นออกก่อนหาเงื่อนไขบวก</li>
  *   <li>วัตถุดิบ/เมนู (ยาวก่อน) → มื้อ → ความชอบ (คำพ้อง)</li>
@@ -46,9 +47,11 @@ public class ConditionParser {
     private final Map<String, Integer> numberWords = new HashMap<>();
     private final List<MealPattern> mealPatterns;        // ยาวก่อน — "กลางคืน" ก่อน "กลาง", "มื้อเช้า" ก่อน "เช้า"
     private final List<MealPattern> allDayPatterns;
+    private final List<Pattern> timingPhrases;          // timing-phrase-patterns
 
     public ConditionParser(AiRecommendProperties p, Collection<String> extraVocabulary) {
         this.p = p;
+        this.timingPhrases = p.timingPhrasePatterns().stream().map(Pattern::compile).toList();
         Set<String> repeatIgnore = new HashSet<>();
         p.mealRepeatIgnoreWords().forEach(w -> repeatIgnore.add(norm(w).replace(" ", "")));
         List<MealPattern> mp = new ArrayList<>();
@@ -151,6 +154,14 @@ public class ConditionParser {
         p.unsupported().forEach((key, u) -> {
             if (u.matches(text)) r.unsupported.add(key);
         });
+
+        // วลีบอกเวลา ("หลังข้าว", "ก่อนกินข้าว", "หลังอาหาร") ไม่ใช่สิ่งที่อยากกิน → ลบออกก่อนหาเงื่อนไข
+        for (Pattern tp : timingPhrases) {
+            Matcher m = tp.matcher(t);
+            List<int[]> spans = new ArrayList<>();
+            while (m.find()) spans.add(new int[]{m.start(), m.end()});
+            spans.forEach(s -> blank(t, s[0], s[1]));
+        }
 
         // ทั้งวัน/ทุกมื้อ/ครบ 3 มื้อ (ก่อนจำนวน — "3 มื้อ" ไม่ใช่จำนวนเมนู)
         TreeMap<Integer, List<String>> mealAt = new TreeMap<>();
