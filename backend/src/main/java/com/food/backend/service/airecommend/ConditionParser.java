@@ -149,7 +149,7 @@ public class ConditionParser {
 
         // สิ่งที่ทำไม่ได้ (ตรวจก่อนลบส่วนใดๆ)
         p.unsupported().forEach((key, u) -> {
-            if (u.words().stream().anyMatch(text::contains)) r.unsupported.add(key);
+            if (u.matches(text)) r.unsupported.add(key);
         });
 
         // ทั้งวัน/ทุกมื้อ/ครบ 3 มื้อ (ก่อนจำนวน — "3 มื้อ" ไม่ใช่จำนวนเมนู)

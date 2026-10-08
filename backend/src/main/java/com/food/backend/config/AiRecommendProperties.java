@@ -4,6 +4,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 /** `app.ai-recommend.*` จาก ai-recommend-rules.yml — กฎทั้งหมดของหน้าแนะนำเมนูด้วย AI (ดูคำอธิบายในไฟล์ yml) */
 @ConfigurationProperties(prefix = "app.ai-recommend")
@@ -62,6 +65,19 @@ public record AiRecommendProperties(
         preferenceNameWords = preferenceNameWords == null ? Map.of() : preferenceNameWords;
         preferenceNameExceptions = preferenceNameExceptions == null ? List.of() : preferenceNameExceptions;
         mealRepeatIgnoreWords = mealRepeatIgnoreWords == null ? List.of() : mealRepeatIgnoreWords;
+        // pattern ที่ compile ไม่ได้ = config ผิด → แอปล้มตอนโหลด (บอกหัวข้อและ pattern)
+        if (unsupported != null) {
+            unsupported.forEach((key, u) -> {
+                for (String regex : u.patterns()) {
+                    try {
+                        Pattern.compile(regex);
+                    } catch (PatternSyntaxException e) {
+                        throw new IllegalArgumentException("app.ai-recommend.unsupported." + key + ".patterns: invalid regex '"
+                                + regex + "' (" + e.getDescription() + ")", e);
+                    }
+                }
+            });
+        }
     }
 
     /** ชื่อเมนูที่มีคำของความชอบ key แต่ไม่ใช่ความชอบนั้น (เช่น sweet ← ขนมจีน) */
@@ -119,6 +135,23 @@ public record AiRecommendProperties(
         }
     }
 
-    public record Unsupported(String label, List<String> words, String reply) {
+    /**
+     * สิ่งที่ยังทำไม่ได้: ข้อความมีคำใน words (contains) หรือตรง patterns (regex, find) → แจ้งผู้ใช้.
+     * patterns ใช้กับคำสั้นที่อยู่ข้างในคำอื่นได้ เช่น "งบ" ใน "ท้องบ้าง", "แคล" ใน "แคลเซียม". ไม่ระบุ = ว่าง
+     */
+    public record Unsupported(String label, List<String> words, List<String> patterns, String reply) {
+        private static final Map<String, Pattern> COMPILED = new ConcurrentHashMap<>();
+
+        public Unsupported {
+            words = words == null ? List.of() : List.copyOf(words);
+            patterns = patterns == null ? List.of() : List.copyOf(patterns);
+        }
+
+        /** ใช้ทั้งตอนแปลงข้อความผู้ใช้ (ConditionParser) และตอนดูว่าคำตอบบอกผู้ใช้แล้วหรือยัง (AiAnswerWriter) */
+        public boolean matches(String text) {
+            if (text == null || text.isEmpty()) return false;
+            return words.stream().anyMatch(text::contains)
+                    || patterns.stream().anyMatch(p -> COMPILED.computeIfAbsent(p, Pattern::compile).matcher(text).find());
+        }
     }
 }

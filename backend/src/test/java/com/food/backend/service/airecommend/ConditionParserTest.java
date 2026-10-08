@@ -107,6 +107,27 @@ class ConditionParserTest {
     }
 
     @Test
+    void budgetWordInsideOtherWordsIsNotBudget() {
+        // พบจากการเปรียบเทียบโมเดล (2026-10-08): "งบ" อยู่ใน "ท้อง|บ้าง" → เคยได้ประโยค "ยังแนะนำตามงบประมาณไม่ได้"
+        for (String text : List.of("มีอะไรที่กินแล้วไม่หนักท้องบ้าง", "ขอเมนูกินได้ทั้งบ้าน", "อยากกินอะไรตอนทั้งบ่าย",
+                "ของที่อยู่ข้างบนขอเป็นแกง", "ยังบอกไม่ได้ว่าอยากกินอะไร")) {
+            assertThat(c(text).unsupported()).as(text).doesNotContain("budget");
+        }
+        for (String text : List.of("ขอเมนูเที่ยง งบ 50 บาท", "อยากกินอะไรแซ่บๆ งบไม่เกิน 100", "งบประมาณ 80 กินอะไรดี",
+                "ไม่มีงบ", "งบ, อยากกินเผ็ด", "งบนะ ขอถูกๆ หน่อย", "ไม่มีงบหน่อย ขอเมนูง่ายๆ", "งบน้อยอยากกินอิ่มๆ")) {
+            assertThat(c(text).unsupported()).as(text).contains("budget");
+        }
+    }
+
+    @Test
+    void calciumIsNotCalories() {
+        assertThat(c("อยากกินเมนูที่มีแคลเซียมสูง").unsupported()).doesNotContain("calories");
+        assertThat(c("ขออาหารคลีนๆ แคลไม่เยอะ").unsupported()).contains("calories");
+        assertThat(c("ขอเมนูแคลอรี่ต่ำ").unsupported()).contains("calories");
+        assertThat(c("ขอเมนูแคลต่ำๆ").unsupported()).contains("calories");
+    }
+
+    @Test
     void historyFollowUps() {
         // ถามต่อ "ไม่เอาหมูนะ" → ใช้เงื่อนไขเดิม + ข้อห้ามใหม่
         Conditions f = P.parse("ไม่เอาหมูนะ", List.of("อยากกินเผ็ด มื้อเย็น"));

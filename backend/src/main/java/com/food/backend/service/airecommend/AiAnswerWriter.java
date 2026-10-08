@@ -392,7 +392,7 @@ public class AiAnswerWriter {
         for (String key : c.unsupported()) {
             var u = props.unsupported().get(key);
             if (u == null) continue;
-            boolean told = u.words().stream().anyMatch(reply::contains) && reply.contains("ไม่");
+            boolean told = u.matches(reply) && reply.contains("ไม่");
             if (!told) sb.append(' ').append(u.reply());
         }
         return sb.toString().strip();
