@@ -55,7 +55,8 @@ public record AiRecommendProperties(
         List<String> mealRepeatIgnoreWords,
         List<String> nutritionClaimWords,
         List<String> nutritionClaimDisclaimers,
-        List<String> timingPhrasePatterns
+        List<String> timingPhrasePatterns,
+        List<NegationNotAfter> negationNotAfter
 ) {
     public AiRecommendProperties {
         includeExceptions = includeExceptions == null ? List.of() : includeExceptions;
@@ -71,6 +72,7 @@ public record AiRecommendProperties(
         nutritionClaimWords = nutritionClaimWords == null ? List.of() : nutritionClaimWords;
         nutritionClaimDisclaimers = nutritionClaimDisclaimers == null ? List.of() : nutritionClaimDisclaimers;
         timingPhrasePatterns = timingPhrasePatterns == null ? List.of() : timingPhrasePatterns;
+        negationNotAfter = negationNotAfter == null ? List.of() : negationNotAfter;
         for (String regex : timingPhrasePatterns) {
             try {
                 Pattern.compile(regex);
@@ -98,6 +100,13 @@ public record AiRecommendProperties(
     public record PreferenceNameException(String key, List<String> except) {
         public PreferenceNameException {
             except = except == null ? List.of() : except;
+        }
+    }
+
+    /** คำปฏิเสธ prefix ไม่นับเมื่อข้อความก่อนหน้าลงท้ายด้วยคำใน words (เช่น เบื่อ ← "ไม่เบื่อ", "ไม่เคยเบื่อ") */
+    public record NegationNotAfter(String prefix, List<String> words) {
+        public NegationNotAfter {
+            words = words == null ? List.of() : words;
         }
     }
 

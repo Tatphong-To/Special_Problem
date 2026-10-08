@@ -187,6 +187,10 @@ public class ConditionParser {
         for (String neg : negations) {
             int from = 0, at;
             while ((at = t.indexOf(neg, from)) >= 0) {
+                if (notAfterBlocked(t, at, neg)) {   // "ไม่เบื่อ" ไม่ใช่ข้อห้าม
+                    from = at + neg.length();
+                    continue;
+                }
                 int start = at + neg.length();
                 int s = start;
                 while (s < t.length() && t.charAt(s) == ' ') s++;
@@ -301,6 +305,15 @@ public class ConditionParser {
             total = total == 10 ? 10 + v : v;
         }
         return total;
+    }
+
+    /** คำปฏิเสธที่ตำแหน่ง at มีคำใน negation-not-after อยู่หน้า (ข้ามเว้นวรรค) — ไม่นับเป็นข้อห้าม */
+    private boolean notAfterBlocked(StringBuilder t, int at, String neg) {
+        String before = t.substring(0, at).stripTrailing();
+        for (var n : p.negationNotAfter()) {
+            if (n.prefix().equals(neg) && n.words().stream().anyMatch(before::endsWith)) return true;
+        }
+        return false;
     }
 
     /** หา pattern มื้อทั้งหมดใน t (ยาวก่อน) → จดตำแหน่ง แล้วลบช่วงนั้นออก */

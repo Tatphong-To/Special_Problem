@@ -159,9 +159,38 @@ class ConditionParserTest {
         assertThat(c("ข้าวผัด").includeKeywords()).containsExactly("ข้าวผัด");
         assertThat(c("กับข้าว").includeKeywords()).containsExactly("ข้าว");
         assertThat(c("ข้าวต้ม").includeKeywords()).containsExactly("ข้าว");
-        assertThat(c("เบื่อข้าวผัดแล้ว").includeKeywords()).containsExactly("ข้าวผัด");
-        assertThat(c("อยากกินข้าวแต่เบื่อข้าวผัดแล้ว").includeKeywords()).containsExactlyInAnyOrder("ข้าว", "ข้าวผัด");
+        assertThat(c("อยากกินข้าวแต่เบื่อข้าวผัดแล้ว").includeKeywords()).containsExactly("ข้าว");   // ข้าวผัด = เบื่อ (ข้อห้าม)
         assertThat(c("หิวข้าวเย็นนี้กินไรดี").includeKeywords()).containsExactly("ข้าว");
+    }
+
+    @Test
+    void boredOfIsAnExclusionLikeNotWant() {
+        Conditions rice = c("อยากกินข้าวแต่เบื่อข้าวผัดแล้ว");
+        assertThat(rice.includeKeywords()).containsExactly("ข้าว");
+        assertThat(rice.excludeKeywords()).containsExactly("ข้าวผัด");          // ไม่มี "แล้ว" ติดไป
+        assertThat(c("เบื่อข้าวผัดแล้ว").excludeKeywords()).containsExactly("ข้าวผัด");
+        Conditions pork = c("เบื่อหมูแล้ว ขอเมนูเย็น");
+        assertThat(pork.excludeKeywords()).containsExactly("หมู");
+        assertThat(pork.includeKeywords()).isEmpty();
+        assertThat(pork.meals()).containsExactly("dinner");
+        Conditions spicy = c("เบื่อเผ็ดแล้ว");
+        assertThat(spicy.excludePreferenceKeys()).containsExactly("spicy");
+        assertThat(spicy.preferenceKeys()).isEmpty();
+        assertThat(spicy.excludePreferenceKeys()).isEqualTo(c("ไม่เอาเผ็ด").excludePreferenceKeys());
+        assertThat(c("เบื่อของทอด อยากกินต้ม").excludePreferenceKeys()).containsExactly("fried");
+        // "ไม่เบื่อ" / "ไม่เคยเบื่อ" ไม่ใช่ข้อห้าม
+        for (String text : List.of("เมนูที่กินแล้วไม่เบื่อ", "ไม่เคยเบื่อ", "ไม่เบื่อเลย", "กินอะไรดี เอาแบบไม่เบื่อ")) {
+            Conditions x = c(text);
+            assertThat(x.excludeKeywords()).as(text).isEmpty();
+            assertThat(x.excludePreferenceKeys()).as(text).isEmpty();
+        }
+        // "เบื่อ" ที่ไม่มีวัตถุดิบ/เมนู/ความชอบตามหลัง → ไม่มีข้อห้ามแปลก ๆ (จัง อะไร มาก อาหาร)
+        for (String text : List.of("เบื่อจัง ไม่รู้จะกินอะไรดี", "เบื่ออะไรเดิมๆ ขออะไรใหม่ๆ", "เบื่อๆ", "เบื่อมาก ขออะไรใหม่ๆ",
+                "เบื่ออาหาร", "ข้าวผัดน่าเบื่อ")) {
+            Conditions x = c(text);
+            assertThat(x.excludeKeywords()).as(text).isEmpty();
+            assertThat(x.excludePreferenceKeys()).as(text).isEmpty();
+        }
     }
 
     @Test
