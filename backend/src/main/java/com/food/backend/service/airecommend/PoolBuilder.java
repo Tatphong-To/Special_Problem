@@ -35,6 +35,7 @@ public class PoolBuilder {
 
     private final AiRecommendProperties p;
     private final Map<String, List<String>> exceptions = new HashMap<>();
+    private final Map<String, List<String>> prefNameExceptions = new HashMap<>();
     private final List<Category> categories;
     private final Map<String, Set<String>> releases = new HashMap<>();
 
@@ -43,6 +44,8 @@ public class PoolBuilder {
         p.includeExceptions().forEach(e -> exceptions.computeIfAbsent(lower(e.word()), k -> new ArrayList<>())
                 .addAll(e.except().stream().map(PoolBuilder::lower).sorted(Comparator.comparingInt(String::length).reversed()).toList()));
         this.categories = p.menuCategories().stream().map(PoolBuilder::compile).toList();
+        p.preferenceNameExceptions().forEach(e -> prefNameExceptions.computeIfAbsent(e.key(), k -> new ArrayList<>())
+                .addAll(e.except().stream().map(PoolBuilder::lower).sorted(Comparator.comparingInt(String::length).reversed()).toList()));
         categories.stream().filter(cat -> !cat.releases().isEmpty()).forEach(cat -> releases.put(cat.key(), cat.releases()));
     }
 
@@ -172,12 +175,23 @@ public class PoolBuilder {
         return score.entrySet().stream().filter(e -> e.getValue() >= p.poolMinScoreRatio() * max).map(Map.Entry::getKey).toList();
     }
 
+    /**
+     * เมนูเป็นความชอบนั้นไหม: tag ของความชอบ หรือ "ชื่อเมนูสั้น" มีคำใน preference-name-words
+     * (ไม่ใช้ชื่อบทความเต็ม — คำโปรยอย่าง "เปรี้ยวหวาน", "หวานมัน", "แซ่บ" ไม่ได้บอกประเภทเมนู);
+     * ชื่อที่อยู่ใน preference-name-exceptions (เช่น ขนมจีน สำหรับ sweet) ไม่นับ
+     */
     boolean matchesPreference(Menu m, String key) {
         return FoodPreference.fromKey(key)
-                .map(fp -> fp.tags().stream().anyMatch(m.tags()::contains)
-                        || p.preferenceWords().getOrDefault(key, List.of()).stream()
-                        .anyMatch(w -> m.menuName().toLowerCase(Locale.ROOT).contains(w)))
+                .map(fp -> fp.tags().stream().anyMatch(m.tags()::contains) || nameMatchesPreference(m, key))
                 .orElse(false);
+    }
+
+    private boolean nameMatchesPreference(Menu m, String key) {
+        String name = lower(m.shortName());
+        for (String ex : prefNameExceptions.getOrDefault(key, List.of())) name = name.replace(ex, " ");
+        String n = name;
+        return p.preferenceNameWords().getOrDefault(key, p.preferenceWords().getOrDefault(key, List.of())).stream()
+                .anyMatch(w -> n.contains(lower(w)));
     }
 
     private Conditions relaxOne(Conditions c, List<String> notices, boolean strictMeal) {

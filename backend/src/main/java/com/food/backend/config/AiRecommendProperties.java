@@ -46,7 +46,9 @@ public record AiRecommendProperties(
         List<StandaloneMealWord> mealStandaloneWords,
         List<String> mealAllDayWords,
         List<String> mealAllDay,
-        List<TypoFix> typoFixes
+        List<TypoFix> typoFixes,
+        Map<String, List<String>> preferenceNameWords,
+        List<PreferenceNameException> preferenceNameExceptions
 ) {
     public AiRecommendProperties {
         includeExceptions = includeExceptions == null ? List.of() : includeExceptions;
@@ -56,6 +58,15 @@ public record AiRecommendProperties(
         mealAllDayWords = mealAllDayWords == null ? List.of() : mealAllDayWords;
         mealAllDay = mealAllDay == null ? List.of() : mealAllDay;
         typoFixes = typoFixes == null ? List.of() : typoFixes;
+        preferenceNameWords = preferenceNameWords == null ? Map.of() : preferenceNameWords;
+        preferenceNameExceptions = preferenceNameExceptions == null ? List.of() : preferenceNameExceptions;
+    }
+
+    /** ชื่อเมนูที่มีคำของความชอบ key แต่ไม่ใช่ความชอบนั้น (เช่น sweet ← ขนมจีน) */
+    public record PreferenceNameException(String key, List<String> except) {
+        public PreferenceNameException {
+            except = except == null ? List.of() : except;
+        }
     }
 
     /** คำที่นับเป็นมื้อเฉพาะเมื่อยืนเดี่ยว (เช่น "กลาง" → lunch) */
