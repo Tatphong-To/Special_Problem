@@ -48,14 +48,26 @@ public class PoolBuilder {
 
     public Pool build(Collection<Menu> menus, Conditions c, Collection<String> allergies,
                       ToDoubleFunction<Menu> profileScore) {
-        List<Menu> allowed = menus.stream().filter(m -> !forbidden(m, c, allergies)).toList();
+        return build(menus, c, allergies, profileScore, false);
+    }
+
+    /**
+     * @param strictMeal มื้อเป็นเงื่อนไขบังคับ (คำขอหลายมื้อ): ทุกเมนูต้องตรง tag ของมื้อนั้น และไม่ผ่อนเรื่องมื้อ
+     *                   — หาไม่ได้ = pool ว่าง (มื้อนั้น "ไม่พบ") แทนการเอาเมนูมื้ออื่นมาเติม
+     */
+    public Pool build(Collection<Menu> menus, Conditions c, Collection<String> allergies,
+                      ToDoubleFunction<Menu> profileScore, boolean strictMeal) {
+        boolean strict = strictMeal && c.mealTime() != null && p.mealTimes().containsKey(c.mealTime());
+        List<String> mealTags = strict ? p.mealTimes().get(c.mealTime()).tags() : List.of();
+        List<Menu> allowed = menus.stream().filter(m -> !forbidden(m, c, allergies))
+                .filter(m -> !strict || mealTags.stream().anyMatch(m.tags()::contains)).toList();
         List<String> notices = new ArrayList<>();
         Conditions cur = c;
         while (true) {
             List<Menu> cands = strongOnly(allowed, cur);
             List<UUID> pool = close(cands == null ? allowed : cands, cur, profileScore);
             if (!pool.isEmpty()) return new Pool(pool, notices, cur, cands != null);
-            Conditions relaxed = relaxOne(cur, notices);
+            Conditions relaxed = relaxOne(cur, notices, strict);
             if (relaxed == null) return new Pool(List.of(), notices, cur, false);
             cur = relaxed;
         }
@@ -168,11 +180,12 @@ public class PoolBuilder {
                 .orElse(false);
     }
 
-    private Conditions relaxOne(Conditions c, List<String> notices) {
-        if (c.mealTime() != null) {
+    private Conditions relaxOne(Conditions c, List<String> notices, boolean strictMeal) {
+        if (c.mealTime() != null && !strictMeal) {
             notices.add("ไม่พบเมนูสำหรับ" + p.mealTimes().get(c.mealTime()).label() + "ที่ตรงพอดี เลยเลือกเมนูใกล้เคียงให้");
             return with(c, c.preferenceKeys(), c.includeKeywords(), null);
         }
+        String meal = strictMeal ? c.mealTime() : null;   // มื้อบังคับ → คงไว้ตอนผ่อนข้ออื่น
         int positives = c.preferenceKeys().size() + c.includeKeywords().size() + c.categories().size();
         if (positives <= 1) return null;   // เหลือเงื่อนไขเดียวแล้วยังว่าง → ไม่พบ
         if (!c.includeKeywords().isEmpty()) {
@@ -180,14 +193,14 @@ public class PoolBuilder {
             notices.add("ไม่พบเมนูที่มี \"" + w + "\" ตรงพอดี เลยเลือกเมนูใกล้เคียงให้");
             Set<String> rest = new LinkedHashSet<>(c.includeKeywords());
             rest.remove(w);
-            return with(c, c.preferenceKeys(), rest, null);
+            return with(c, c.preferenceKeys(), rest, meal);
         }
         if (c.preferenceKeys().isEmpty()) return null;   // เหลือแต่ประเภทที่ขอ — ไม่ผ่อน
         String k = c.preferenceKeys().stream().sorted().findFirst().orElseThrow();
         notices.add("ไม่พบเมนูที่ตรงทุกความชอบ เลยเลือกเมนูใกล้เคียงให้");
         Set<String> rest = new LinkedHashSet<>(c.preferenceKeys());
         rest.remove(k);
-        return with(c, rest, c.includeKeywords(), null);
+        return with(c, rest, c.includeKeywords(), meal);
     }
 
     private static Conditions with(Conditions c, Set<String> prefs, Set<String> incl, String meal) {

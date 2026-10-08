@@ -1320,3 +1320,12 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   ยืนเดี่ยว (meal-standalone-words — "อาหารภาคกลาง" ไม่ใช่มื้อ), ทั้งวัน/ทุกมื้อ/ครบ 3 มื้อ (meal-all-day-words, ไม่รวมมื้อดึก), ค่ำ = เย็น,
   typo-fixes (เมนุ→เมนู, มือเช้า→มื้อเช้า, เทียง→เที่ยง ...); หลายมื้อ → count ต่อมื้อ สูงสุด 3 (max-count-per-meal) + แจ้ง;
   มื้อเดียว/ไม่ระบุ = เหมือนเดิม. ConditionParserTest +7 (15 ข้อ) · mvnw test 220/220
+- ขั้น 2 [PoolBuilder, AiChatService, AiAnswerWriter (multiTemplate/writeMulti), AiRecommendController] — หลายมื้อ: ต่อมื้อสร้าง pool
+  แบบมื้อบังคับ (strictMeal: ต้องตรง tag ของมื้อ, ไม่ผ่อนเรื่องมื้อ; เงื่อนไขบวกอื่นยัง "ใกล้เคียงพอ" แบบเดิม) → RotationPicker →
+  โค้ดเลือกเมนูเอง ไม่ซ้ำข้ามมื้อ (id + ชื่อจาน) → บันทึกทุกเมนูที่แสดง (เวลาเดียวกัน) → response.groups [{meal, label, recipes,
+  notFound}] + recipes รวม (compatible); มื้อที่ไม่เหลือเมนู (ข้อห้าม/แพ้) → notFound + notice "ไม่พบเมนูสำหรับ…ตามเงื่อนไข"
+  (ไม่เติมเมนูอื่น); ไม่พบทุกมื้อ → ตอบสุภาพ. "ขอเมนูอื่น" ของมื้อเดียว: request meal + excludeIds (เมนูที่กำลังแสดง) — ไม่นับโควตา,
+  meal นอก token → 400. log: meals=[...] perMeal=[meal:shown/requested(pool n)]. ขั้นนี้ข้อความตอบเป็น template (LLM ในขั้น 3)
+  เทสต์: AiChatServiceMultiMealTest 5 (ไม่พบบางมื้อ/ทุกมื้อ, ไม่ซ้ำข้ามมื้อ, ขอเมนูอื่นต่อมื้อ, มื้อเดียวทางเดิม), PoolBuilderTest +1,
+  AiRecommendControllerTest +4 (DB จริง: 3 มื้อไม่มีของหวาน/1 โควตา/บันทึกครบ/log, มื้อเดียว-ไม่ระบุรูปแบบเดิม, ทั้งวัน/เที่ยงกับเย็น/
+  จำนวน 2 และ cap 3, ไม่เอาหมูทุกมื้อ, ไม่พบทุกมื้อ) · mvnw test 230/230

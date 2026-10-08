@@ -166,4 +166,22 @@ class PoolBuilderTest {
         // "อยากกินกุ้ง" ไม่ได้ปลดล็อกขนมขบเคี้ยว
         assertThat(names(POOL.build(menus, c("อยากกินกุ้ง"), List.of(), m -> 0), menus)).doesNotContain("ข้าวเกรียบกุ้ง");
     }
+
+    @Test
+    void strictMealKeepsOnlyThatMealAndNeverRelaxesIt() {
+        Menu omelet = dish("ไข่เจียวหมูสับ", List.of("เมนูไข่", "เมนูอาหารเช้า"), List.of("ไข่ไก่", "หมูสับ"));
+        Menu curry = dish("แกงเขียวหวานไก่", List.of("เมนูแกง", "เมนูกับข้าว"), List.of("ไก่", "พริกแกง"));
+        Menu noodle = dish("ผัดซีอิ๊ว", List.of("เมนูเส้น", "อาหารจานเดียว"), List.of("เส้นใหญ่", "หมู"));
+        List<Menu> menus = List.of(omelet, curry, noodle);
+        Conditions all = c("ขอเมนูทั้งวัน");
+        assertThat(names(POOL.build(menus, all.forMeal("dinner"), List.of(), m -> 0, true), menus)).containsExactly("แกงเขียวหวานไก่");
+        // ไม่มีเมนูมื้อเช้าที่ไม่มีหมู → ว่าง (ไม่ผ่อนมื้อ ไม่เติมเมนูมื้ออื่น)
+        Conditions noPork = c("ไม่เอาหมู ขอเมนูเช้ากับเย็น");
+        assertThat(POOL.build(menus, noPork.forMeal("breakfast"), List.of(), m -> 0, true).ids()).isEmpty();
+        // แบบเดิม (ไม่บังคับ) ผ่อนมื้อแล้วได้เมนูอื่น — พฤติกรรมมื้อเดียวไม่เปลี่ยน
+        assertThat(POOL.build(menus, noPork.forMeal("breakfast"), List.of(), m -> 0).ids()).isNotEmpty();
+        // เงื่อนไขบวกอื่น (เผ็ด) ยังเป็น "ใกล้เคียงพอ" แบบเดิม — แต่ทุกเมนูต้องเป็นมื้อกลางวัน (ไม่ข้ามไปมื้ออื่น)
+        assertThat(names(POOL.build(menus, c("ขอเมนูเผ็ด เที่ยงกับเย็น").forMeal("lunch"), List.of(), m -> 0, true), menus))
+                .containsExactly("ผัดซีอิ๊ว");
+    }
 }

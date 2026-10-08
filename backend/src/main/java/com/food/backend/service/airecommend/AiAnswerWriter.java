@@ -205,6 +205,46 @@ public class AiAnswerWriter {
         return withUnsupported(sb.toString(), c);
     }
 
+    /** เมนูที่โค้ดเลือกให้มื้อหนึ่ง (คำขอหลายมื้อ) — menus ว่าง = มื้อนั้นไม่พบเมนูตามเงื่อนไข */
+    public record MealPick(String meal, String label, List<Menu> menus) {
+        public boolean notFound() {
+            return menus.isEmpty();
+        }
+    }
+
+    /**
+     * คำตอบสำรองของคำขอหลายมื้อ: "แนะนำเมนูมื้อเช้า มื้อกลางวัน และมื้อเย็นให้แล้วนะ ไม่มีของหวานตามที่บอกไว้"
+     * + มื้อที่ไม่พบ + สิ่งที่ทำไม่ได้. ไม่พบทุกมื้อ → บอกตรง ๆ และชวนลดเงื่อนไข (ไม่แต่งเมนู)
+     */
+    public String multiTemplate(Conditions c, List<MealPick> meals) {
+        List<String> found = meals.stream().filter(m -> !m.notFound()).map(MealPick::label).toList();
+        List<String> missing = meals.stream().filter(MealPick::notFound).map(MealPick::label).toList();
+        StringBuilder sb = new StringBuilder();
+        if (found.isEmpty()) {
+            sb.append("ขอโทษนะ ยังไม่พบเมนูสำหรับ").append(joinThai(missing)).append("ที่ตรงกับเงื่อนไขเลย ลองเปลี่ยนหรือลดเงื่อนไขดูนะ");
+        } else {
+            sb.append(found.size() == 1 && meals.size() == 1 ? "ลองเมนู" + found.get(0) + "นี้ดูนะ"
+                    : "แนะนำเมนู" + joinThai(found) + "ให้แล้วนะ");
+            List<String> no = new ArrayList<>(c.excludeKeywords().stream().sorted().toList());
+            c.excludePreferenceKeys().stream().sorted().forEach(k -> FoodPreference.fromKey(k).ifPresent(fp -> no.add(fp.labelTh())));
+            if (!no.isEmpty()) sb.append(" ไม่มี").append(String.join(", ", no)).append("ตามที่บอกไว้");
+            if (!missing.isEmpty()) sb.append(" แต่ยังไม่พบเมนูสำหรับ").append(joinThai(missing)).append("ที่ตรงกับเงื่อนไข");
+        }
+        return withUnsupported(sb.toString(), c);
+    }
+
+    /** คำตอบของคำขอหลายมื้อ — เมนูเลือกโดยโค้ดแล้ว (meals) */
+    public Answer writeMulti(String message, List<ChatTurn> history, Conditions c, List<MealPick> meals) {
+        List<UUID> ids = meals.stream().flatMap(m -> m.menus().stream()).map(Menu::id).toList();
+        return new Answer(ids, multiTemplate(c, meals), false, "fallback", List.of());
+    }
+
+    /** "ก", "ก และ ข", "ก ข และ ค" */
+    static String joinThai(List<String> xs) {
+        if (xs.size() <= 1) return String.join("", xs);
+        return String.join(" ", xs.subList(0, xs.size() - 1)) + " และ" + xs.get(xs.size() - 1);
+    }
+
     /** ชื่อประเภทเมนูที่ขอ (เครื่องดื่ม ขนมขบเคี้ยว ...) ตามลำดับใน config */
     private List<String> categoryLabels(Conditions c) {
         return props.menuCategories().stream().filter(mc -> c.categories().contains(mc.key()))

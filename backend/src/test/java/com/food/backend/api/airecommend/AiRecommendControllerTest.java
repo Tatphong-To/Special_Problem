@@ -163,6 +163,106 @@ class AiRecommendControllerTest {
 
     // ---------------- tests ----------------
 
+    // ---------------- หลายมื้อ ----------------
+
+    private static List<String> groupMeals(JsonNode r) {
+        List<String> out = new ArrayList<>();
+        r.get("groups").forEach(g -> out.add(g.get("meal").asText()));
+        return out;
+    }
+
+    private boolean isSweet(MenuIndex.Menu m) {
+        var sweet = com.food.backend.domain.preference.FoodPreference.fromKey("sweet").orElseThrow();
+        return sweet.tags().stream().anyMatch(m.tags()::contains)
+                || props.preferenceWords().get("sweet").stream().anyMatch(w -> m.menuName().toLowerCase().contains(w));
+    }
+
+    @Test
+    void multipleMealsOneCardPerMealNoSweetNoDuplicatesOneQuota(CapturedOutput output) throws Exception {
+        Session s = register();
+        JsonNode r = ask(s, "ขอเมนุ เช้า กลาง วันเย็น ไม่เอาของหวาน");
+        assertThat(groupMeals(r)).containsExactly("breakfast", "lunch", "dinner");
+        assertThat(r.get("groups").get(0).get("label").asText()).isEqualTo("มื้อเช้า");
+        List<String> ids = new ArrayList<>();
+        Map<UUID, MenuIndex.Menu> menus = index.menus();
+        for (JsonNode g : r.get("groups")) {
+            assertThat(g.get("notFound").asBoolean()).isFalse();
+            assertThat(g.get("recipes")).hasSize(1);
+            String id = g.get("recipes").get(0).get("id").asText();
+            ids.add(id);
+            MenuIndex.Menu m = menus.get(UUID.fromString(id));
+            assertThat(isSweet(m)).as(m.menuName()).isFalse();
+            // เมนูต้องตรง tag ของมื้อนั้น
+            assertThat(props.mealTimes().get(g.get("meal").asText()).tags()).containsAnyElementsOf(m.tags());
+        }
+        assertThat(new HashSet<>(ids)).hasSize(3);                                       // ไม่ซ้ำข้ามมื้อ
+        assertThat(ids(r)).containsExactlyElementsOf(ids);                              // recipes = รวมทุกมื้อ (compatible)
+        assertThat(r.get("remaining").asInt()).isEqualTo(props.userDailyLimit() - 1);   // 3 มื้อ = 1 ครั้ง
+        // บันทึกครบทุกเมนู ในคำตอบเดียว (เวลาเดียวกัน)
+        assertThat(jdbc.queryForObject("SELECT count(DISTINCT created_at) || '/' || count(*) FROM ai_recommend_history WHERE user_id = ?",
+                String.class, s.userId())).isEqualTo("1/3");
+        assertThat(output.getOut()).contains("meals=[breakfast, lunch, dinner]").contains("perMeal=[breakfast:1/1");
+        assertThat(output.getOut()).doesNotContain("ไม่เอาของหวาน");                       // ไม่ log ข้อความผู้ใช้
+
+        // "ขอเมนูอื่น" ของมื้อกลางวัน → เฉพาะมื้อนั้น ไม่ซ้ำเมนูที่กำลังแสดง ไม่นับโควตา
+        JsonNode more = chat(s, null, Map.of("mode", "more", "conditionsToken", r.get("conditionsToken").asText(),
+                "meal", "lunch", "excludeIds", ids), 200);
+        assertThat(groupMeals(more)).containsExactly("lunch");
+        String newLunch = more.get("groups").get(0).get("recipes").get(0).get("id").asText();
+        assertThat(ids).doesNotContain(newLunch);
+        assertThat(more.get("remaining").asInt()).isEqualTo(props.userDailyLimit() - 1);
+        // มื้อที่ไม่ได้อยู่ในคำขอเดิม → 400
+        chat(s, null, Map.of("mode", "more", "conditionsToken", r.get("conditionsToken").asText(), "meal", "late"), 400);
+    }
+
+    @Test
+    void singleMealAndNoMealKeepOldShape() throws Exception {
+        Session s = register();
+        JsonNode one = ask(s, "ขอเมนูเช้า");
+        assertThat(one.get("groups")).isEmpty();
+        assertThat(one.get("recipes")).hasSize(1);
+        JsonNode none = ask(s, "ขอ 2 เมนูอะไรก็ได้");
+        assertThat(none.get("groups")).isEmpty();
+        assertThat(none.get("recipes")).hasSize(2);
+    }
+
+    @Test
+    void mealCombinationsCountsAndCap() throws Exception {
+        Session s = register();
+        assertThat(groupMeals(ask(s, "ขอเมนูเที่ยงกับเย็น"))).containsExactly("lunch", "dinner");
+        assertThat(groupMeals(ask(s, "ขอเมนูทั้งวัน"))).containsExactly("breakfast", "lunch", "dinner");
+        JsonNode two = ask(s, "ขอ 2 เมนู เช้ากับเย็น");
+        assertThat(groupMeals(two)).containsExactly("breakfast", "dinner");
+        two.get("groups").forEach(g -> assertThat(g.get("recipes")).hasSize(2));
+        assertThat(new HashSet<>(ids(two))).hasSize(4);
+        JsonNode five = ask(s, "ขอ 5 เมนู เช้ากับเย็น");
+        five.get("groups").forEach(g -> assertThat(g.get("recipes")).hasSize(3));
+        assertThat(five.get("notices").toString()).contains("แนะนำได้สูงสุดมื้อละ 3 เมนู");
+        // ไม่เอาหมู + หลายมื้อ → ทุกมื้อไม่มีหมู
+        JsonNode noPork = ask(s, "ไม่เอาหมู ขอเมนูทั้งวัน");
+        for (String id : ids(noPork)) assertThat(index.menus().get(UUID.fromString(id)).foodText()).doesNotContain("หมู");
+        assertThat(groupMeals(noPork)).hasSize(3);
+    }
+
+    @Test
+    void mealsWithoutMatchesAreNotFoundAndNeverFilled() throws Exception {
+        Session s = register();
+        // แพ้สระที่มีในแทบทุกเมนู → ไม่เหลือเมนูให้ทุกมื้อ: ตอบสุภาพ ไม่ error ไม่แต่งเมนู
+        jdbc.update("UPDATE users SET allergies = '[\"า\", \"ั\", \"ิ\", \"่\", \"้\", \"ไ\", \"เ\", \"อ\"]'::jsonb WHERE id = ?", s.userId());
+        JsonNode none = ask(s, "ขอเมนูเช้ากับเย็น");
+        assertThat(groupMeals(none)).containsExactly("breakfast", "dinner");
+        none.get("groups").forEach(g -> {
+            assertThat(g.get("notFound").asBoolean()).isTrue();
+            assertThat(g.get("recipes")).isEmpty();
+        });
+        assertThat(none.get("recipes")).isEmpty();
+        assertThat(none.get("reply").asText()).contains("ยังไม่พบเมนูสำหรับมื้อเช้า และมื้อเย็น");
+        assertThat(none.get("notices").toString()).contains("ไม่พบเมนูสำหรับมื้อเช้าตามเงื่อนไข");
+        jdbc.update("UPDATE users SET allergies = '[]'::jsonb WHERE id = ?", s.userId());
+
+        // บางมื้อไม่พบ → AiChatServiceMultiMealTest (เมนูสังเคราะห์ กำหนดได้แน่นอน)
+    }
+
     @Test
     void realDataCategoriesAndStrongMatches() {
         PoolBuilder pb = new PoolBuilder(props);

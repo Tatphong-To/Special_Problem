@@ -54,8 +54,14 @@ public class AiChatService {
                             List<String> tags, boolean liked) {
     }
 
+    /** คำขอหลายมื้อ: เมนูของแต่ละมื้อ (notFound = ไม่พบเมนูตามเงื่อนไข — ไม่เติมเมนูอื่นแทน) */
+    public record MealGroup(String meal, String label, List<RecipeOut> recipes, boolean notFound) {
+    }
+
+    /** groups ว่าง = คำขอมื้อเดียว/ไม่ระบุมื้อ (แบบเดิม); recipes = ทุกเมนูรวมกัน (compatible กับ client เดิม) */
     public record Reply(String reply, List<String> notices, List<RecipeOut> recipes, int requestedCount,
-                        List<String> unsupported, String conditionsToken, String source, boolean offTopic) {
+                        List<String> unsupported, String conditionsToken, String source, boolean offTopic,
+                        List<MealGroup> groups) {
     }
 
     private final AiRecommendProperties props;
@@ -140,6 +146,15 @@ public class AiChatService {
     // ---------------- แชต ----------------
 
     public Reply chat(Subject s, String message, List<ChatTurn> rawHistory, String mode, String token) {
+        return chat(s, message, rawHistory, mode, token, null, List.of());
+    }
+
+    /**
+     * @param meal       "ขอเมนูอื่น" ของมื้อเดียวในคำตอบหลายมื้อ (mode=more) — ต้องเป็นมื้อใน conditionsToken
+     * @param excludeIds เมนูที่กำลังแสดงอยู่ในคำตอบนั้น (ทุกมื้อ) — ไม่เลือกซ้ำ (ใช้กับคำขอหลายมื้อเท่านั้น)
+     */
+    public Reply chat(Subject s, String message, List<ChatTurn> rawHistory, String mode, String token, String meal,
+                      List<UUID> excludeIds) {
         long started = System.nanoTime();
         boolean more = "more".equals(mode);
         if (!more && !"new".equals(mode == null ? "new" : mode)) throw new FieldValidationException("mode", "mode ต้องเป็น new หรือ more");
@@ -152,11 +167,23 @@ public class AiChatService {
 
         Conditions c = more ? tokens.verify(token)
                 : parser().parse(msg, history.stream().filter(t -> !"assistant".equals(t.role())).map(ChatTurn::text).toList());
+        // หลายมื้อ → เลือกแยกต่อมื้อ; "ขอเมนูอื่น" ของมื้อเดียว → เฉพาะมื้อนั้น
+        List<String> perMeal = null;
+        if (more && meal != null && !meal.isBlank()) {
+            if (!c.meals().contains(meal)) throw new FieldValidationException("meal", "มื้อไม่ตรงกับคำขอเดิม");
+            perMeal = List.of(meal);
+        } else if (c.multiMeal()) {
+            perMeal = c.meals();
+        }
         if (!more) consume(s);
 
         ReentrantLock lock = locks[Math.floorMod(s.lockKey().hashCode(), LOCK_STRIPES)];
         lock.lock();
         try {
+            if (perMeal != null) {
+                return multiMeal(s, c, perMeal, excludeIds == null ? Set.of() : new HashSet<>(excludeIds), msg, history,
+                        more, started);
+            }
             Collection<Menu> menus = index.menus().values();
             List<String> allergies = allergies(s);
             Map<String, Double> profile = s.userId() != null ? profiles.profileFor(s.userId()) : Map.of();
@@ -189,25 +216,97 @@ public class AiChatService {
 
     private Reply finish(Subject s, Conditions c, Answer a, List<String> notices, List<UUID> picks, int poolSize,
                          boolean more, boolean rotated, long started) {
+        List<RecipeOut> recipes = recipeOuts(s, picks);
+        // log ไม่มีข้อความผู้ใช้: แค่ขนาด pool / จำนวน / key ของเงื่อนไข / เวลา / source
+        log.info("ai-chat mode={} source={} meals={} pool={} requested={} shown={} prefs={} cats={} meal={} include={} exclude={} unsupported={} rotated={} rejected={} ms={}",
+                more ? "more" : "new", a.source(), c.meals(), poolSize, c.count(), recipes.size(), new TreeSet<>(c.preferenceKeys()),
+                new TreeSet<>(c.categories()),
+                c.mealTime(), c.includeKeywords().size(), c.excludeKeywords().size() + c.excludePreferenceKeys().size(),
+                c.unsupported(), rotated, a.rejected(), (System.nanoTime() - started) / 1_000_000);
+        return new Reply(a.reply(), List.copyOf(new LinkedHashSet<>(notices)), recipes, c.count(), unsupportedLabels(c),
+                tokens.sign(c), a.source(), a.offTopic(), List.of());
+    }
+
+    /**
+     * คำขอหลายมื้อ (หรือ "ขอเมนูอื่น" ของมื้อเดียวในคำตอบนั้น): ต่อมื้อ → pool ที่มื้อเป็นเงื่อนไขบังคับ → ลำดับกันซ้ำ/วนรอบ
+     * → โค้ดเลือกเมนูเอง (ไม่ซ้ำข้ามมื้อ และไม่ซ้ำกับเมนูที่กำลังแสดง) → LLM เขียนข้อความรวม (ตรวจ + template สำรอง)
+     * → บันทึกทุกเมนูที่แสดง (เวลาเดียวกัน = คำตอบเดียว). มื้อที่หาไม่ได้ → notFound (ไม่เติมเมนูอื่น)
+     */
+    private Reply multiMeal(Subject s, Conditions c, List<String> meals, Set<UUID> showing, String msg,
+                            List<ChatTurn> history, boolean more, long started) {
+        Collection<Menu> menus = index.menus().values();
+        Map<UUID, Menu> byId = index.menus();
+        List<String> allergies = allergies(s);
+        Map<String, Double> profile = s.userId() != null ? profiles.profileFor(s.userId()) : Map.of();
+        List<RotationPicker.Shown> shown = repo.history(s.userId(), s.anonKey());
+        List<String> notices = new ArrayList<>(c.notices());
+        Set<UUID> used = new HashSet<>(showing);
+        Set<String> usedNames = new HashSet<>();
+        showing.forEach(id -> { Menu m = byId.get(id); if (m != null) usedNames.add(nameKey(m.shortName())); });
+        List<AiAnswerWriter.MealPick> picks = new ArrayList<>();
+        List<String> perMealLog = new ArrayList<>();
+        boolean rotated = false;
+        for (String meal : meals) {
+            Conditions cm = c.forMeal(meal);
+            String label = props.mealTimes().containsKey(meal) ? props.mealTimes().get(meal).label() : meal;
+            PoolBuilder.Pool pool = poolBuilder.build(menus, cm, allergies,
+                    m -> m.tags().stream().mapToDouble(t -> profile.getOrDefault(t, 0d)).sum(), true);
+            notices.addAll(pool.notices());
+            List<UUID> ids = pool.ids().stream().filter(id -> !used.contains(id))
+                    .filter(id -> byId.get(id) == null || !usedNames.contains(nameKey(byId.get(id).shortName()))).toList();
+            List<Menu> chosen = new ArrayList<>();
+            if (!ids.isEmpty()) {
+                Dedup d = dedupeByName(ids, shown);
+                RotationPicker.Selection sel = picker.pick(d.pool(), d.history(), c.count(), 0, random);
+                rotated |= sel.rotated();
+                List<UUID> order = new ArrayList<>(sel.candidates().stream().filter(sel.mandatory()::contains).toList());
+                sel.candidates().stream().filter(id -> !sel.mandatory().contains(id)).forEach(order::add);
+                for (UUID id : order) {
+                    if (chosen.size() >= sel.count()) break;
+                    Menu m = byId.get(id);
+                    if (m != null) chosen.add(m);
+                }
+                sel.notices().forEach(n -> notices.add(label + ": " + n));
+            }
+            chosen.forEach(m -> { used.add(m.id()); usedNames.add(nameKey(m.shortName())); });
+            if (chosen.isEmpty()) notices.add("ไม่พบเมนูสำหรับ" + label + "ตามเงื่อนไข");
+            picks.add(new AiAnswerWriter.MealPick(meal, label, List.copyOf(chosen)));
+            perMealLog.add(meal + ":" + chosen.size() + "/" + c.count() + "(pool " + pool.ids().size() + ")");
+        }
+        Answer a = writer.writeMulti(more ? "ขอเมนูอื่น" : msg, history, c, picks);
+        List<UUID> all = picks.stream().flatMap(p -> p.menus().stream()).map(Menu::id).toList();
+        if (!all.isEmpty()) {
+            OffsetDateTime at = OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS);
+            tx.executeWithoutResult(st -> repo.record(s.userId(), s.anonKey(), all, at));
+        }
+        Map<UUID, RecipeOut> outs = new HashMap<>();
+        recipeOuts(s, all).forEach(r -> outs.put(r.id(), r));
+        List<MealGroup> groups = picks.stream().map(p -> new MealGroup(p.meal(), p.label(),
+                p.menus().stream().map(m -> outs.get(m.id())).filter(Objects::nonNull).toList(), p.notFound())).toList();
+        log.info("ai-chat mode={} source={} meals={} perMeal={} requested={}/meal shown={} prefs={} cats={} include={} exclude={} unsupported={} rotated={} rejected={} ms={}",
+                more ? "more" : "new", a.source(), meals, perMealLog, c.count(), all.size(), new TreeSet<>(c.preferenceKeys()),
+                new TreeSet<>(c.categories()), c.includeKeywords().size(), c.excludeKeywords().size() + c.excludePreferenceKeys().size(),
+                c.unsupported(), rotated, a.rejected(), (System.nanoTime() - started) / 1_000_000);
+        return new Reply(a.reply(), List.copyOf(new LinkedHashSet<>(notices)),
+                groups.stream().flatMap(g -> g.recipes().stream()).toList(), c.count(), unsupportedLabels(c),
+                tokens.sign(c), a.source(), false, groups);
+    }
+
+    private List<RecipeOut> recipeOuts(Subject s, List<UUID> picks) {
         Map<UUID, Menu> byId = index.menus();
         Set<UUID> liked = new HashSet<>();
         if (s.userId() != null) {
             for (UUID id : picks) if (likes.existsLike(s.userId(), id)) liked.add(id);
         }
-        List<RecipeOut> recipes = picks.stream().map(byId::get).filter(Objects::nonNull)
+        return picks.stream().map(byId::get).filter(Objects::nonNull)
                 .map(m -> new RecipeOut(m.id(), m.shortName(), m.menuName(), m.imageUrl(), null,
                         presentation.highlights(json(m.tags()), 3).stream().map(ch -> ch.label()).toList(), liked.contains(m.id())))
                 .toList();
-        // log ไม่มีข้อความผู้ใช้: แค่ขนาด pool / จำนวน / key ของเงื่อนไข / เวลา / source
-        log.info("ai-chat mode={} source={} pool={} requested={} shown={} prefs={} cats={} meal={} include={} exclude={} unsupported={} rotated={} rejected={} ms={}",
-                more ? "more" : "new", a.source(), poolSize, c.count(), recipes.size(), new TreeSet<>(c.preferenceKeys()),
-                new TreeSet<>(c.categories()),
-                c.mealTime(), c.includeKeywords().size(), c.excludeKeywords().size() + c.excludePreferenceKeys().size(),
-                c.unsupported(), rotated, a.rejected(), (System.nanoTime() - started) / 1_000_000);
-        List<String> unsupportedLabels = c.unsupported().stream()
+    }
+
+    private List<String> unsupportedLabels(Conditions c) {
+        return c.unsupported().stream()
                 .map(k -> props.unsupported().containsKey(k) ? props.unsupported().get(k).label() : k).toList();
-        return new Reply(a.reply(), List.copyOf(new LinkedHashSet<>(notices)), recipes, c.count(), unsupportedLabels,
-                tokens.sign(c), a.source(), a.offTopic());
     }
 
     // ---------------- helpers ----------------
