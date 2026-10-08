@@ -160,6 +160,15 @@ class AiAnswerWriterTest {
                 .isEqualTo("ลองเมนูนี้ ยังไม่มีข้อมูลแคลอรี่นะ");
         // ข้อความที่ไม่มีเรื่องที่ทำไม่ได้ → ไม่เติมอะไร
         assertThat(writer(true).withUnsupported("ลองเมนูนี้", cond("อยากกินเมนูที่มีแคลเซียมสูง"))).isEqualTo("ลองเมนูนี้");
+        assertThat(cond("ขอเมนูเที่ยง ประหยัดเวลา").unsupported()).doesNotContain("budget");
+        // "ประหยัดเวลา" ในคำตอบไม่ใช่การบอกเรื่องงบ → ยังต้องเติม
+        assertThat(writer(true).withUnsupported("เมนูนี้ทำง่ายประหยัดเวลาไม่ยุ่งยาก", cond("ขอเมนูเที่ยง งบเยอะหน่อย")))
+                .endsWith("ตอนนี้ยังแนะนำตามงบประมาณไม่ได้");
+        assertThat(writer(true).withUnsupported("ยังกรองแบบประหยัดเงินไม่ได้นะ", cond("ขอเมนูประหยัดตังค์")))
+                .isEqualTo("ยังกรองแบบประหยัดเงินไม่ได้นะ");
+        // KCAL ในคำตอบ = บอกเรื่องแคลอรี่แล้ว (ไม่สนตัวพิมพ์)
+        assertThat(writer(true).withUnsupported("ยังไม่มีข้อมูล KCAL ของเมนูนะ", cond("ขอเมนูไม่เกิน 500 Kcal")))
+                .isEqualTo("ยังไม่มีข้อมูล KCAL ของเมนูนะ");
     }
 
     // ---------------- หลายมื้อ (Option B: โค้ดเลือกเมนู, LLM เขียนข้อความอย่างเดียว) ----------------
