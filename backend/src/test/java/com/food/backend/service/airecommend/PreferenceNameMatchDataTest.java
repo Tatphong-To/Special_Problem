@@ -76,8 +76,8 @@ class PreferenceNameMatchDataTest {
         counts.forEach((k, c) -> { if (!Set.of("spicy", "sour").contains(k)) assertThat(c[2]).as(k + " added").isZero(); });
         // spicy กลับมาใกล้ของเดิม (เดิมนับจากคำโปรยด้วย)
         assertThat(counts.get("spicy")[1]).isGreaterThanOrEqualTo(140);
-        // เขียนรายการเมนูที่ตรงคำ "ยำ" และ "มะนาว" ทั้งหมดไว้ตรวจด้วยตา
-        for (String w : List.of("ยำ", "มะนาว")) {
+        // เขียนรายการเมนูที่ตรงคำสั้น/กว้างทั้งหมดไว้ตรวจด้วยตา
+        for (String w : List.of("ยำ", "มะนาว", "น้ำพริก")) {
             report.append("\nทั้งหมดที่ตรง \"").append(w).append("\": ").append(String.join(", ", menus.stream()
                     .map(Menu::shortName).filter(n -> n.contains(w)).sorted().toList()));
         }
@@ -130,7 +130,8 @@ class PreferenceNameMatchDataTest {
     void notSpicyAndNotSourNeverReturnThoseDishesSingleOrMultiMeal() {
         PoolBuilder pb = new PoolBuilder(props);
         ConditionParser parser = new ConditionParser(props, index.vocabulary());
-        List<String> spicyDishes = List.of("ต้มยำ", "กะเพรา", "แกงป่า", "คั่วกลิ้ง", "ขี้เมา", "หม่าล่า");
+        List<String> spicyDishes = List.of("ต้มยำ", "กะเพรา", "แกงป่า", "คั่วกลิ้ง", "ขี้เมา", "หม่าล่า",
+                "ผัดฉ่า", "ราดพริก", "จัมปง", "น้ำพริก");
         Conditions single = parser.parse("ไม่เผ็ด", List.of());
         Conditions multi = parser.parse("ไม่เผ็ด ขอเมนูเที่ยงกับเย็น", List.of());
         assertThat(multi.meals()).containsExactly("lunch", "dinner");
