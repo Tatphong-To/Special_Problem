@@ -92,10 +92,12 @@ Special_Problem/      # working dir (branch: Natcha-Update)
         # analysis/ = กฎคำนวณ (AnalysisRules), งาน async (AnalysisRunner), เมนูแนะนำ, คำแนะนำ (AdviceService + AdviceChecker ตรวจเนื้อหาหมู่อาหาร) + llm/ (LlmClient, Ollama)
         # airecommend/ = แชตแนะนำเมนู AI: ConditionParser (ข้อความ → เงื่อนไข), PoolBuilder (คัดกลุ่ม), RotationPicker (กันซ้ำ/วนรอบ),
         #                AiAnswerWriter (LLM เลือก + ตรวจ/template), AiChatService (โควตา, lock ต่อผู้ใช้, บันทึกประวัติ)
+        # allergy/ = อาหารที่แพ้: Allergies ({keys, custom} อ่านรูปแบบ array เดิมได้), AllergenMatcher (กฎ allergens.yml), AllergyService (ตรวจค่า, ดัชนีวัตถุดิบในหน่วยความจำ, blockedMenus)
         # history/DailyAnalyses = ผลวิเคราะห์ล่าสุดของแต่ละวัน — ใช้ร่วมกันระหว่างหน้าประวัติกับ Dashboard (ตัวเลขตรงกัน)
     src/main/resources/
       application.yml
       ai-recommend-rules.yml   # กฎแชตแนะนำเมนู AI (คำสำคัญ จำนวน คำปฏิเสธ มื้อ คำพ้อง unsupported โควตา chip, ระดับความตรง + คำยกเว้น, ประเภทเมนูที่ตัดออก) — แก้ได้ไม่ต้องแก้โค้ด
+      allergens.yml        # อาหารที่แพ้: ตัวเลือกมาตรฐาน (key/label) + คำในวัตถุดิบที่ต้องตัด (รวมวัตถุดิบแฝง) + คำยกเว้น + ขีดจำกัดรายการที่เพิ่มเอง
       analysis-rules.yml   # กฎวิเคราะห์พฤติกรรมการกิน (BMI, คะแนน 4 ด้าน, ระดับ, มื้อ, แบบสอบถาม, template คำแนะนำ, advice-check, dashboard) — แก้ได้ไม่ต้องแก้โค้ด
       recipe-quality/suspect-recipes.txt   # menu_id ที่ซ่อนจากการสุ่ม/แบนเนอร์ (app.recipe-quality.*)
       db/migration/    # V1–V15 apply แล้ว (Flyway ตอน backend start; devtools apply ทันทีที่ save) — ล่าสุด:

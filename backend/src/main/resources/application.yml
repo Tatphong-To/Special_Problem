@@ -4,7 +4,7 @@ spring:
 
   # กฎของฟีเจอร์วิเคราะห์พฤติกรรมการกิน (คะแนน / BMI / แบบสอบถาม / มื้อ) แยกไว้ไฟล์เดียว แก้ได้โดยไม่แก้โค้ด
   config:
-    import: classpath:analysis-rules.yml, classpath:ai-recommend-rules.yml
+    import: classpath:analysis-rules.yml, classpath:ai-recommend-rules.yml, classpath:allergens.yml
 
   # เราใช้ JWT ล้วน ไม่มี form-login / basic-auth → ปิด default in-memory user
   # (ไม่งั้น log มี "Using generated security password" ทุกครั้งที่ start ทำให้สับสน)

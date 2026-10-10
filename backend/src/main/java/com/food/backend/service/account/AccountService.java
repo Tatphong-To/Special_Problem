@@ -2,6 +2,7 @@ package com.food.backend.service.account;
 
 import com.food.backend.api.account.dto.AccountResponse;
 import com.food.backend.api.account.dto.ProfileFields;
+import com.food.backend.service.allergy.AllergyService;
 import com.food.backend.config.AccountProperties;
 import com.food.backend.domain.user.User;
 import com.food.backend.exception.DuplicateAccountException;
@@ -30,13 +31,15 @@ public class AccountService {
     private final AvatarStorage avatars;
     private final AccountProperties props;
     private final TransactionTemplate tx;
+    private final AllergyService allergies;
 
     public AccountService(UserRepository users, AvatarStorage avatars, AccountProperties props,
-                          TransactionTemplate tx) {
+                          TransactionTemplate tx, AllergyService allergies) {
         this.users = users;
         this.avatars = avatars;
         this.props = props;
         this.tx = tx;
+        this.allergies = allergies;
     }
 
     @Transactional(readOnly = true)
@@ -97,6 +100,9 @@ public class AccountService {
         user.setGender(f.gender());
         user.setWeightKg(f.weightKg());
         user.setHeightCm(f.heightCm());
+        if (f.allergies() != null) {
+            user.setAllergies(allergies.validate(f.allergies().keys(), f.allergies().custom()).toJson());
+        }
     }
 
     /** flush ทันที: แก้ชื่อ/อีเมลพร้อมกับอีกบัญชีจะชน unique index ตรงนี้ → 409 แทน 500 */

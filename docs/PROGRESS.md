@@ -1511,3 +1511,15 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   รูปโดเมนอื่น (เช่น Cloudinary) โหลดตามปกติ. ไฟล์เดียวใช้ทั้ง serve/build (ยังไม่มี fileReplacements) — เปิดกลับ = แก้เป็น true.
   เทสต์: ng build ผ่าน · ui_menu_image 17/17 (สวิตช์ปิด: ภาพสำรองหน้าแรก+รูปหลัก, ไม่มีคำขอไป aroifin.com เลย; รูป Cloudinary
   ที่ใส่แทนใน /api/recipes ยังโหลดได้; จำลอง SG-Captcha ที่ 1440/390 ยังผ่าน)
+
+## 2026-10-10 (อาหารที่แพ้ในโปรไฟล์ + กรองเมนูทุกจุด)
+- สำรวจ: users.allergies = jsonb array (V1 คอมเมนต์ ["shrimp","peanut"]) ว่างทุกแถว (4/4). กรองมีแค่แชต AI (PoolBuilder.forbidden:
+  เทียบสตริงดิบกับข้อความเมนู → key อังกฤษอย่าง "shrimp" ไม่มีวันตรงชื่อวัตถุดิบไทย = ใช้งานจริงไม่ได้); สุ่ม/แบนเนอร์/เมนูแนะนำผลวิเคราะห์/
+  หน้าแรก ไม่มีการกรองเลย
+- [A: resources/allergens.yml (ใหม่), config/AllergenProperties, service/allergy/{Allergies, AllergenMatcher, AllergyService},
+  api/allergy/AllergenController (GET /api/allergens public), ProfileFields.allergies, AccountResponse.allergies, AccountService]
+  key มาตรฐาน 10 ตัว + คำแฝง + คำยกเว้นต่อ key (ไม่ใช้ "นม" แบบ contains — ติด ขนม/แหนม/น้ำมันมะกอก; ปู ยกเว้นน้ำปูนใส; ปลา ยกเว้น
+  ปลาหมึก/ปลายข้าว/ปีกปลาย; ไข่ ยกเว้นไข่มุก/ไข่ปลา ฯลฯ — รายการเต็มใน yml). เก็บ {keys, custom}; อ่าน array เดิมได้. PATCH /api/users/me
+  รับ allergies (null = ไม่เปลี่ยน, key ผิด/เกิน 10 รายการ/ยาวเกิน 30 → 400 fieldErrors.allergies). เมนูที่ถูกตัดต่อ key (จาก 711):
+  shrimp 134 · crab 21 · shellfish 149 · fish 256 (น้ำปลา) · peanut 43 · soy 214 · milk 124 · egg 193 · wheat 146 · sesame 61.
+  เทสต์: AllergenMatcherTest 4 (คำแฝง/คำยกเว้น/custom/array เดิม/ทุก key ตัดบางเมนู) + AccountControllerTest 10 (+2 allergies) ผ่าน

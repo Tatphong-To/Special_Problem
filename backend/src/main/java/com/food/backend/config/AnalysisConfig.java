@@ -10,7 +10,8 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
  * pool เล็ก (LLM ในเครื่องตอบทีละคำขอ) — queue รับงานรอได้
  */
 @Configuration
-@EnableConfigurationProperties({AnalysisProperties.class, LlmProperties.class, AiRecommendProperties.class})
+@EnableConfigurationProperties({AnalysisProperties.class, LlmProperties.class, AiRecommendProperties.class,
+        AllergenProperties.class})
 public class AnalysisConfig {
 
     @Bean(name = "analysisExecutor")

@@ -114,6 +114,47 @@ class AccountControllerTest {
                 + " WHERE lower(username) = lower(?)", username);
     }
 
+    // ---------------- อาหารที่แพ้ ----------------
+
+    private static Map<String, Object> withAllergies(String username, List<String> keys, List<String> custom) {
+        Map<String, Object> m = profile(username, null, null, null, null);
+        m.put("allergies", Map.of("keys", keys, "custom", custom));
+        return m;
+    }
+
+    @Test
+    void allergiesSaveReadAndKeepWhenOmitted() throws Exception {
+        Session s = register(null);
+        assertThat(call(get("/api/users/me"), s.access(), null, 200).get("allergies").get("keys").isEmpty()).isTrue();
+        JsonNode res = call(patch("/api/users/me"), s.access(),
+                withAllergies(s.username(), List.of("shrimp", "milk", "shrimp"), List.of("  ผักชี ", "", "ผักชี")), 200);
+        assertThat(res.get("allergies").get("keys")).extracting(JsonNode::asText).containsExactly("shrimp", "milk");
+        assertThat(res.get("allergies").get("custom")).extracting(JsonNode::asText).containsExactly("ผักชี");
+        assertThat(res.get("allergies").has("empty")).isFalse();
+        String stored = jdbc.queryForObject("SELECT allergies::text FROM users WHERE lower(username) = lower(?)", String.class, s.username());
+        assertThat(stored).contains("\"keys\"").contains("shrimp").contains("ผักชี");
+        // ไม่ส่ง allergies (client เดิม) → ไม่เปลี่ยน
+        res = call(patch("/api/users/me"), s.access(), profile(s.username(), 30, null, null, null), 200);
+        assertThat(res.get("allergies").get("keys")).hasSize(2);
+        // ส่งว่าง → ล้าง
+        res = call(patch("/api/users/me"), s.access(), withAllergies(s.username(), List.of(), List.of()), 200);
+        assertThat(res.get("allergies").get("keys").isEmpty() && res.get("allergies").get("custom").isEmpty()).isTrue();
+    }
+
+    @Test
+    void allergiesValidation() throws Exception {
+        Session s = register(null);
+        JsonNode err = call(patch("/api/users/me"), s.access(), withAllergies(s.username(), List.of("lobster"), List.of()), 400);
+        assertThat(err.get("fieldErrors").get("allergies").asText()).contains("lobster");
+        List<String> eleven = new ArrayList<>();
+        for (int i = 0; i < 11; i++) eleven.add("อาหาร" + i);
+        err = call(patch("/api/users/me"), s.access(), withAllergies(s.username(), List.of(), eleven), 400);
+        assertThat(err.get("fieldErrors").get("allergies").asText()).contains("10");
+        err = call(patch("/api/users/me"), s.access(), withAllergies(s.username(), List.of(), List.of("ก".repeat(31))), 400);
+        assertThat(err.get("fieldErrors").get("allergies").asText()).contains("30");
+        call(patch("/api/users/me"), s.access(), withAllergies(s.username(), List.of(), List.of("ก".repeat(30))), 200);
+    }
+
     // ---------------- PATCH /me ----------------
 
     @Test
