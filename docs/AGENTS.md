@@ -103,6 +103,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
         # V8 users_email_unique_lower · V9 random_spin_and_food_preferences · V10 spin_history_guest_and_like_context
         # V11 users_avatar · V12 otp_purpose_and_email_change_ticket · V13 ingredient_food_group · V14 eating_analysis · V15 ai_recommend
   frontend/            # Angular 19 (standalone components)
+    src/environments/environment.ts   # สวิตช์ frontend: loadExternalMenuImages (false = ไม่โหลดรูปเมนูจาก aroifin.com)
     src/app/pages/
       homes/{analysis, history, home, login, reccommend, register}/
         # analysis/ = /analysis หน้าแรกวิเคราะห์ (ไม่ login → หน้าชวนเข้าสู่ระบบ guest-empty-state; /analysis/* ตอนไม่ login ถูกส่งมาที่นี่พร้อม returnUrl)
@@ -203,7 +204,8 @@ Special_Problem/      # working dir (branch: Natcha-Update)
    - Playwright ทุกชุดต้อง `import stub_images` (ใน scratchpad ของ agent) ก่อนเปิด browser: ดักทุกคำขอไป `*.aroifin.com`
      ในเครื่อง — รูปตอบด้วยรูปทดสอบ PNG, อย่างอื่นตอบ 404; `requests` ไป aroifin.com จะ raise ทันที.
      ชุดที่จำลองรูปเสียให้ `ctx.route(stub_images.AROIFIN, ...)` เพิ่มเอง (route ที่ลงทีหลังชนะ)
-   - หน้าเว็บยังลิงก์รูปจาก aroifin.com (ยังไม่ย้ายรูป) — รูปที่โหลดไม่ได้แสดงภาพสำรองผ่าน `shared/menu-image`
+   - หน้าเว็บยังลิงก์รูปจาก aroifin.com (ยังไม่ย้ายรูป) แต่ `frontend/src/environments/environment.ts` ตั้ง
+     `loadExternalMenuImages: false` → `shared/menu-image` ไม่โหลดรูปจาก aroifin.com เลย (แสดงภาพสำรอง); เปิดกลับเมื่อเจ้าของอนุญาต
 
 ## 5. คำสั่งที่ใช้บ่อย (เติมรายละเอียดจริงเมื่อ agent สำรวจโปรเจกต์แล้ว)
 

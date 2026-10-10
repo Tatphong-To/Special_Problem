@@ -1,8 +1,10 @@
 import { Component, Input, OnChanges } from '@angular/core';
+import { environment } from '../../../environments/environment';
 
 /**
  * รูปเมนู (ใช้ทุกจุดที่แสดงรูปเมนู). ไม่มี url / ไม่ใช่ http(s) / โหลดไม่ได้ (เช่น aroifin.com ตอบหน้า SG-Captcha แทนรูป)
  * → ภาพสำรองสไตล์ KinRai (พื้นครีม + ไอคอนจาน) แทนไอคอนรูปเสียและข้อความ alt ยาว ๆ.
+ * environment.loadExternalMenuImages = false → รูปจาก externalMenuImageHosts ไม่โหลดเลย (ภาพสำรองทันที).
  * ขนาด/มุมโค้งกำหนดที่ host จากหน้าที่ใช้ (รูปเต็ม host, object-fit: cover)
  */
 @Component({
@@ -49,9 +51,17 @@ export class MenuImageComponent implements OnChanges {
     if (u.startsWith('images/') || u.startsWith('/images/')) return u;   // ไฟล์ใน public (รูปทดสอบ/ตกแต่ง)
     try {
       const p = new URL(u);
-      return p.protocol === 'http:' || p.protocol === 'https:' ? p.href : null;
+      if (p.protocol !== 'http:' && p.protocol !== 'https:') return null;
+      // ปิดโหลดรูปจากเว็บต้นทาง (aroifin.com) → ภาพสำรองทันที ไม่ยิงคำขอ
+      if (!environment.loadExternalMenuImages && MenuImageComponent.isExternalSource(p.hostname)) return null;
+      return p.href;
     } catch {
       return null;
     }
+  }
+
+  private static isExternalSource(hostname: string): boolean {
+    const h = hostname.toLowerCase();
+    return environment.externalMenuImageHosts.some(d => h === d || h.endsWith('.' + d));
   }
 }

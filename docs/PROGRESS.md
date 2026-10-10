@@ -1506,3 +1506,8 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   "0 กิโลแคลอรี่"). ตรวจหน้าอื่น: ai-chat/liked-card/random-mode/analysis result/menu-detail ซ่อนอยู่แล้วเมื่อไม่มีข้อมูล — ไม่มีที่อื่น
   แสดง 0. GET /api/likes ยังได้ displayName null (ไม่ได้ใช้). เทสต์: ng build ผ่าน · RecipeDetailProductsTest 3 (+list ชื่อสั้น/
   calories null) + ProductOffersTest 4 · ui_menu_image --home-text 15/15
+- [frontend src/environments/environment.ts (ใหม่), shared/menu-image] สวิตช์ `loadExternalMenuImages` (ค่าเริ่มต้น false) +
+  `externalMenuImageHosts: ['aroifin.com']`: false → app-menu-image ไม่ขอรูปจาก aroifin.com (รวม subdomain) เลย แสดงภาพสำรองทันที;
+  รูปโดเมนอื่น (เช่น Cloudinary) โหลดตามปกติ. ไฟล์เดียวใช้ทั้ง serve/build (ยังไม่มี fileReplacements) — เปิดกลับ = แก้เป็น true.
+  เทสต์: ng build ผ่าน · ui_menu_image 17/17 (สวิตช์ปิด: ภาพสำรองหน้าแรก+รูปหลัก, ไม่มีคำขอไป aroifin.com เลย; รูป Cloudinary
+  ที่ใส่แทนใน /api/recipes ยังโหลดได้; จำลอง SG-Captcha ที่ 1440/390 ยังผ่าน)
