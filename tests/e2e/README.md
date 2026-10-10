@@ -71,7 +71,7 @@ bash run_suites.sh ui_random ui_spin2    # เฉพาะบางชุด
 | `ui_pref_allergy` | ขั้น "อาหารที่แพ้" ใน pop-up (guest หน่วยความจำ / login โปรไฟล์) | |
 | `ui_allergy` | อาหารที่แพ้ในโปรไฟล์ — `python ui_allergy.py --c` = รวมการกรองทุกจุด (`ui_allergy_c.py`) | Ollama จำลอง (`--c`) |
 | `ui_menu_image` | ภาพสำรองเมื่อ `loadExternalMenuImages=false` — `--home-text` = ตรวจการ์ดหน้าแรกด้วย | |
-| `ui_menu_ingredients`, `ui_menu_shop` | ส่วนประกอบหน้ารายละเอียดเมนู + กล่องเปรียบเทียบสินค้า | |
+| `ui_menu_shop` | ส่วนประกอบหน้ารายละเอียดเมนู (การจัดวางการ์ด/ป้าย, คอลัมน์ตามขนาดจอ) + กล่องเปรียบเทียบสินค้า | |
 | `ui_ai_chat` | แชตแนะนำเมนู AI | Ollama จำลอง |
 | `ui_analysis`, `ui_review_edit` | วิเคราะห์พฤติกรรมการกิน, แก้รายการมื้อก่อนวิเคราะห์ | Ollama จำลอง |
 | `ui_history`, `ui_dashboard`, `ui_dashboard_data`, `ui_trends` | ประวัติ, Dashboard, แนวโน้ม | |

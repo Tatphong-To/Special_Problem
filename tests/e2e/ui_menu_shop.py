@@ -1,4 +1,4 @@
-"""Playwright: หน้า /menu/:id "ส่วนประกอบ" + กล่องเปรียบเทียบสินค้า Big C / Lotus's.
+"""Playwright: หน้า /menu/:id "ส่วนประกอบ" (การจัดวางการ์ด/ป้าย — รวมจาก ui_menu_ingredients เดิม) + กล่องเปรียบเทียบสินค้า Big C / Lotus's.
 ไม่ต้อง login / ไม่สร้างบัญชี. ต้องเปิด backend 8082 + frontend 4300.
 หน้าเว็บร้านค้าภายนอกถูก stub (กันยิงเว็บจริง + ตรวจ URL ของแท็บใหม่ได้แน่นอน)."""
 import e2e_config
@@ -17,6 +17,7 @@ YENTAFO = "50ef4bde-56d4-44a1-98c5-978fd9ca0447"
 import menu_picks
 picks = menu_picks.load()
 NONE_IMG = picks["none"][0][0]
+ALL_IMG = picks["all"][0][0]
 results = []
 
 
@@ -46,11 +47,13 @@ def dom(page):
     return page.evaluate("""() => {
       const card = [...document.querySelectorAll('.ingredients > li')].map(li => {
         const btn = li.querySelector('button.ing'), img = li.querySelector('img.ing-img'), nm = li.querySelector('.ing-name-text');
-        const ir = img.getBoundingClientRect(), nr = nm.getBoundingClientRect();
+        const ir = img.getBoundingClientRect(), nr = nm.getBoundingClientRect(), cs = getComputedStyle(img);
         return { name: nm.textContent.trim(), liTop: Math.round(li.getBoundingClientRect().top), imgTop: Math.round(ir.top),
                  nameTop: Math.round(nr.top), size: Math.round(ir.width) + 'x' + Math.round(ir.height), isButton: !!btn,
                  anchors: li.querySelectorAll('a').length, basket: !!li.querySelector('svg.basket'), ext: !!li.querySelector('svg.ext'),
-                 src: img.getAttribute('src') };
+                 src: img.getAttribute('src'), w: Math.round(ir.width), h: Math.round(ir.height), title: nm.getAttribute('title'),
+                 nameH: nr.height, lh: parseFloat(getComputedStyle(nm).lineHeight), clamp: getComputedStyle(nm).webkitLineClamp,
+                 fit: cs.objectFit, bg: cs.backgroundColor, radius: cs.borderRadius };
       });
       const chip = [...document.querySelectorAll('.ing-chips > li')].map(li => {
         const el = li.firstElementChild;
@@ -58,7 +61,11 @@ def dom(page):
                  text: el.textContent.replace(/\\s+/g, ' ').trim() };
       });
       const title = document.querySelector('.ing-other-title');
-      return { card, chip, title: title ? title.textContent.trim() : null };
+      const ul = document.querySelector('.ingredients');
+      return { card, chip, title: title ? title.textContent.trim() : null,
+               titleBorder: title ? getComputedStyle(title).borderTopStyle : null,
+               cols: ul ? getComputedStyle(ul).gridTemplateColumns.split(' ').length : 0,
+               titleAfterCards: !!(title && ul && (ul.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING)) };
     }""")
 
 
@@ -73,6 +80,9 @@ def check_groups(tag, ings, d):
     ok = all((c["tag"] == "BUTTON" and c["basket"]) if has(by[c["name"]]) else (c["tag"] == "SPAN" and not c["basket"])
              for c in d["chip"])
     check(f"{tag}: ป้ายไม่มีสินค้า = ข้อความธรรมดา (ไม่มีลิงก์/ตะกร้า)", ok, [(c["name"], c["tag"]) for c in d["chip"]])
+    missing_qty = [c["name"] for c in d["chip"]
+                   if by[c["name"]].get("quantityText") and "· " + by[c["name"]]["quantityText"] not in c["text"]]
+    check(f"{tag}: ป้ายแสดง 'ชื่อ · ปริมาณ'", not missing_qty, missing_qty)
     check(f"{tag}: การ์ดเป็นปุ่ม + ไอคอนตะกร้า, ไม่มีลิงก์ภายนอก/ไอคอนลิงก์บนการ์ด",
           all(c["isButton"] and c["basket"] and not c["ext"] and c["anchors"] == 0 for c in d["card"]))
     rows = {}
@@ -81,6 +91,27 @@ def check_groups(tag, ings, d):
     check(f"{tag}: รูป/ชื่อในแถวเดียวกันชิดบนตรงกัน + รูปขนาดเท่ากัน",
           all(len({c["imgTop"] for c in r}) == 1 and len({c["nameTop"] for c in r}) == 1 for r in rows.values())
           and len({c["size"] for c in d["card"]}) <= 1)
+
+
+def check_layout(tag, d):
+    """การจัดวางการ์ดรูป (จาก ui_menu_ingredients เดิม): วงกลมขนาดเท่ากัน, รูป contain พื้นขาว, ชื่อ clamp 2 บรรทัด + title"""
+    if not d["card"]:
+        return
+    sizes = {(c["w"], c["h"]) for c in d["card"]}
+    check(f"{tag}: รูปวงกลมขนาดเท่ากันทุกใบ", len(sizes) == 1 and all(w == h for w, h in sizes), sizes)
+    c0 = d["card"][0]
+    check(f"{tag}: object-fit contain + พื้นขาว + วงกลม", (c0["fit"], c0["bg"], c0["radius"]) == ("contain", "rgb(255, 255, 255)", "50%"),
+          (c0["fit"], c0["bg"], c0["radius"]))
+    check(f"{tag}: ชื่อ clamp 2 บรรทัด + title ชื่อเต็ม",
+          all(c["clamp"] == "2" and c["title"] == c["name"] and c["nameH"] <= 2 * c["lh"] + 1 for c in d["card"]))
+
+
+def shots(page, mid, name):
+    for w, h in ((1440, 900), (390, 844)):
+        page.set_viewport_size({"width": w, "height": h})
+        open_menu(page, mid)
+        page.locator("section[aria-labelledby=ing-title]").screenshot(path=os.path.join(SHOTS, f"ingredients_{name}_{w}.png"))
+    page.set_viewport_size({"width": 1440, "height": 900})
 
 
 def card(page, name):
@@ -111,13 +142,19 @@ with sync_playwright() as p:
     names_db = sql(f"SELECT m.name FROM recipe_ingredient ri JOIN ingredient_master m ON m.id=ri.ingredient_id "
                    f"WHERE ri.menu_id='{TOMYUM}' ORDER BY ri.position")
     check("API: ลำดับวัตถุดิบ = position ใน DB (ไม่เปลี่ยน)", [x["name"] for x in ings] == names_db)
+    names_y = sql(f"SELECT m.name FROM recipe_ingredient ri JOIN ingredient_master m ON m.id=ri.ingredient_id "
+                  f"WHERE ri.menu_id='{YENTAFO}' ORDER BY ri.position")
+    check("API เย็นตาโฟ: ลำดับวัตถุดิบ = position ใน DB", [x["name"] for x in api_ings(YENTAFO)] == names_y)
     check("API: products ร้านละ ≤1 เรียง BIGC → LOTUS", all(
         [q["store"] for q in x["products"]] in ([], ["BIGC"], ["LOTUS"], ["BIGC", "LOTUS"]) for x in ings))
     open_menu(page, TOMYUM)
     d = dom(page)
     check_groups("ต้มยำไก่ 1440", ings, d)
     check("ต้มยำไก่: การ์ด 11 / ป้าย 5", (len(d["card"]), len(d["chip"])) == (11, 5), (len(d["card"]), len(d["chip"])))
-    check("ต้มยำไก่: หัวข้อ 'วัตถุดิบอื่น ๆ'", d["title"] == "วัตถุดิบอื่น ๆ")
+    check("ต้มยำไก่: หัวข้อ 'วัตถุดิบอื่น ๆ' + เส้นคั่น อยู่ใต้การ์ด", d["title"] == "วัตถุดิบอื่น ๆ" and d["titleBorder"] == "solid"
+          and d["titleAfterCards"], (d["title"], d["titleBorder"]))
+    check("ต้มยำไก่: desktop 6 คอลัมน์", d["cols"] == 6, d["cols"])
+    check_layout("ต้มยำไก่ 1440", d)
 
     # ---------- hover ----------
     two = card(page, "เครื่องในไก่")
@@ -249,7 +286,26 @@ with sync_playwright() as p:
 
     # ---------- เมนูอื่น ----------
     open_menu(page, YENTAFO)
-    check_groups("เย็นตาโฟ 1440", api_ings(YENTAFO), dom(page))
+    dy = dom(page)
+    check_groups("เย็นตาโฟ 1440", api_ings(YENTAFO), dy)
+    check_layout("เย็นตาโฟ 1440", dy)
+    for w, cols in ((800, 4), (390, 3)):
+        page.set_viewport_size({"width": w, "height": 900})
+        open_menu(page, YENTAFO)
+        dd = dom(page)
+        check(f"เย็นตาโฟ {w}px: {cols} คอลัมน์", dd["cols"] == cols, dd["cols"])
+        check_groups(f"เย็นตาโฟ {w}", api_ings(YENTAFO), dd)
+        check_layout(f"เย็นตาโฟ {w}", dd)
+        sw = page.evaluate("document.documentElement.scrollWidth")
+        check(f"เย็นตาโฟ {w}px: ไม่มี scroll แนวนอน", sw <= w, sw)
+    page.set_viewport_size({"width": 1440, "height": 900})
+    open_menu(page, ALL_IMG)
+    da, ings_a = dom(page), api_ings(ALL_IMG)
+    check_groups("สินค้าครบ", ings_a, da)
+    if all(x.get("products") for x in ings_a) and not da["chip"]:
+        check("สินค้าครบ: ไม่มีป้าย, ไม่มีหัวข้อ/เส้นคั่น", page.locator(".ing-chips").count() == 0 and da["title"] is None)
+    else:
+        results.append(f"INFO  สินค้าครบ: มีป้าย {len(da['chip'])} รายการ (วัตถุดิบไม่มีสินค้า/รูปทุกรูปโหลดไม่ได้) — ข้ามข้อหัวข้อ")
     open_menu(page, NONE_IMG)
     dn = dom(page)
     check_groups("ไม่มีสินค้า", api_ings(NONE_IMG), dn)
@@ -281,6 +337,8 @@ with sync_playwright() as p:
     sw = mp.evaluate("document.documentElement.scrollWidth")
     check("390: ไม่มี scroll แนวนอน", sw <= 390, sw)
     m.close()
+    for mid, name in ((TOMYUM, "tomyum_kai"), (YENTAFO, "yentafo"), (NONE_IMG, "no_products"), (ALL_IMG, "all_products")):
+        shots(page, mid, name)
     b.close()
 
 print("\n".join(results))
