@@ -1,4 +1,6 @@
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { BmiBadgeComponent } from '../../shared/bmi-badge/bmi-badge.component';
+import { ProfileStateService } from './profile-state.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ArtImageComponent } from '../../shared/art-image/art-image.component';
@@ -13,15 +15,18 @@ import { DashboardRange, DashboardService, DashboardView } from '../../dashboard
 @Component({
   selector: 'app-profile-dashboard',
   standalone: true,
-  imports: [RouterLink, ArtImageComponent, DashboardTrendsComponent],
+  imports: [RouterLink, ArtImageComponent, DashboardTrendsComponent, BmiBadgeComponent],
   templateUrl: './profile-dashboard.component.html',
-  styleUrls: ['./profile-dashboard.component.css', './profile-dashboard-nutrients.css']
+  styleUrls: ['./profile-dashboard.component.css', './profile-dashboard-nutrients.css', './profile-dashboard-bmi.css']
 })
 export class ProfileDashboardComponent implements OnInit, OnDestroy {
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private dashboards = inject(DashboardService);
+  private profile = inject(ProfileStateService);
+  /** การ์ด BMI ใช้ข้อมูลโปรไฟล์ที่ layout โหลดไว้แล้ว (GET /api/users/me → bmi) */
+  readonly account = this.profile.account;
   private subs = new Subscription();
   private loadSub?: Subscription;
 

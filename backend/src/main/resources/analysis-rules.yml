@@ -25,12 +25,14 @@ app:
     default-meal-slot: { key: late, label: มื้อดึก }
 
     # BMI = กก. / ม.² ปัดทศนิยม 1 ตำแหน่งก่อนจัดระดับ (เกณฑ์คนเอเชีย) — ระดับแรกที่ bmi < below
+    # ใช้ที่เดียวทั้งระบบ: ผลวิเคราะห์, หน้าโปรไฟล์ และการ์ด BMI ใน Dashboard (GET /api/users/me ส่ง bmi + bmiScale)
+    # tone = สีป้าย: good เขียว, warn เหลือง, bad แดง
     bmi-categories:
-      - { below: 18.5, label: น้ำหนักน้อย }
-      - { below: 23.0, label: ปกติ }
-      - { below: 25.0, label: น้ำหนักเกิน }
-      - { below: 30.0, label: อ้วนระดับ 1 }
-      - { label: อ้วนระดับ 2 }
+      - { below: 18.5, label: น้ำหนักน้อย, tone: warn }
+      - { below: 23.0, label: ปกติ,        tone: good }
+      - { below: 25.0, label: น้ำหนักเกิน, tone: warn }
+      - { below: 30.0, label: อ้วนระดับ 1, tone: bad }
+      - { label: อ้วนระดับ 2,              tone: bad }
 
     scoring:
       max-per-category: 25

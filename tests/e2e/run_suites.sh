@@ -13,7 +13,7 @@ count() { docker exec "$PG" psql -U mealrec_user -d mealrec -tAc "SELECT 'exampl
 
 ALL="api_test3 api_random api_spin2 ui_test3 ui_close ui_usermenu ui_profile ui_password_otp ui_email_change
      ui_random ui_spin2 ui_guest429 ui_pref_allergy ui_allergy ui_menu_image ui_menu_ingredients ui_menu_shop
-     ui_ai_chat ui_analysis ui_review_edit ui_history ui_dashboard ui_dashboard_data ui_trends test_demo_script"
+     ui_ai_chat ui_analysis ui_review_edit ui_history ui_dashboard ui_dashboard_data ui_trends ui_bmi test_demo_script"
 SUITES="${*:-$ALL}"
 
 echo "before: $(count)"

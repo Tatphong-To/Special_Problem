@@ -35,10 +35,13 @@ public class AccountService {
     private final AllergyService allergies;
     private final com.fasterxml.jackson.databind.ObjectMapper json;
     private final jakarta.validation.Validator validator;
+    private final com.food.backend.service.analysis.AnalysisRules rules;
 
     public AccountService(UserRepository users, AvatarStorage avatars, AccountProperties props,
                           TransactionTemplate tx, AllergyService allergies,
-                          com.fasterxml.jackson.databind.ObjectMapper json, jakarta.validation.Validator validator) {
+                          com.fasterxml.jackson.databind.ObjectMapper json, jakarta.validation.Validator validator,
+                          com.food.backend.service.analysis.AnalysisRules rules) {
+        this.rules = rules;
         this.json = json;
         this.validator = validator;
         this.users = users;
@@ -50,7 +53,7 @@ public class AccountService {
 
     @Transactional(readOnly = true)
     public AccountResponse get(UUID userId) {
-        return AccountResponse.of(load(userId));
+        return AccountResponse.of(load(userId), rules);
     }
 
     /** ช่องของ PATCH /api/users/me ตามลำดับฟอร์ม → ชนิดของค่า */
@@ -109,7 +112,7 @@ public class AccountService {
                 values.containsKey("heightCm") ? (java.math.BigDecimal) values.get("heightCm") : user.getHeightCm(),
                 allergiesIn);
         applyProfile(user, merged);
-        return AccountResponse.of(flush(user));
+        return AccountResponse.of(flush(user), rules);
     }
 
     /** ข้อความแรกของช่องนี้ตาม annotation ใน ProfileFields ("ต้องกรอก" ชนะ — แบบเดียวกับ @Valid handler) */
@@ -133,7 +136,7 @@ public class AccountService {
             previous[0] = user.getAvatarPublicId();
             user.setAvatarUrl(stored.url());
             user.setAvatarPublicId(stored.publicId());
-            return AccountResponse.of(users.saveAndFlush(user));
+            return AccountResponse.of(users.saveAndFlush(user), rules);
         });
         if (previous[0] != null && !previous[0].equals(stored.publicId())) {
             avatars.delete(previous[0]);
@@ -149,7 +152,7 @@ public class AccountService {
             previous[0] = user.getAvatarPublicId();
             user.setAvatarUrl(null);
             user.setAvatarPublicId(null);
-            return AccountResponse.of(users.saveAndFlush(user));
+            return AccountResponse.of(users.saveAndFlush(user), rules);
         });
         avatars.delete(previous[0]);
         return res;

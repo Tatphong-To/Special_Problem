@@ -1744,3 +1744,22 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   "ขอเมนูอื่น" ใช้ได้ → แก้ exp ของ token ที่เก็บให้หมดอายุ → รีเฟรช: ปุ่มกดไม่ได้; คำตอบใหม่กดได้; login แบบ "จำฉัน" แชตในแท็บหนึ่ง →
   ปิดแท็บ เปิดแท็บใหม่ → ยัง login แต่แชตว่าง; logout → แชตว่าง + ไม่มี key; guest ไม่เก็บอะไร + รีเฟรช → ว่าง; ส่วนที่ต้องเริ่มแชตใหม่ล้าง key ก่อน.
   ผล ui_ai_chat 60/60 · ng build ผ่าน
+
+## 2026-10-10 (BMI ในหน้าโปรไฟล์และ Dashboard)
+- [backend analysis-rules.yml (bmi-categories + tone), config/AnalysisProperties.BmiCategory(+tone), service/analysis/AnalysisRules
+  (Bmi + tone, bmiOrNull, bmiScale), api/account/dto/AccountResponse (+bmi, +bmiScale ต่อท้าย), AccountService, EmailChangeService]
+  GET/PATCH /api/users/me ส่ง bmi {value, category, tone} (ไม่มีน้ำหนักหรือส่วนสูง → null) และ bmiScale (เกณฑ์ทั้งหมด) ต่อท้าย —
+  คำนวณด้วย AnalysisRules.bmi ตัวเดียวกับผลวิเคราะห์ (ไม่เขียนสูตรใหม่); tone ของแต่ละระดับอยู่ใน yml (ปกติ good, น้ำหนักน้อย/เกิน warn, อ้วน bad)
+- [frontend bmi.ts (ใหม่), shared/bmi-badge (ใหม่), account.service.ts, pages/profile/account/{account.component.{ts,html}, account-bmi.css (ใหม่)},
+  pages/profile/{profile-dashboard.component.{ts,html}, profile-dashboard-bmi.css (ใหม่)}] หน้าโปรไฟล์: แถว "BMI" ใต้น้ำหนัก/ส่วนสูง
+  เหนืออาหารที่แพ้ — ค่า 1 ตำแหน่ง + ป้ายสี + "เกณฑ์สำหรับคนเอเชีย"; ไม่มีค่า → "-" + "กรอกน้ำหนักและส่วนสูงเพื่อดูค่า BMI". โหมดแก้ไข:
+  computeBmi (ฟังก์ชันเดียว) คำนวณขณะพิมพ์ — สูตรเดียวกับ backend แบบจำนวนเต็ม (ปัด HALF_UP ไม่มีปัญหา float ที่ขอบ .x5) และจัดระดับจาก
+  bmiScale ของ backend (ไม่เขียนเกณฑ์ซ้ำ); ค่าที่ไม่ผ่าน validator → "-". Dashboard: การ์ด BMI ใบที่ 4 ข้างการ์ดสรุป (จากโปรไฟล์ที่ layout โหลด)
+  ไม่มีค่า → "-" + ลิงก์ "กรอกข้อมูล" → /profile; สไตล์การ์ดอยู่ไฟล์แยก (โหลดหลัง CSS หลัก) ไม่แตะไฟล์ CSS ที่เจ้าของกำลังแก้
+- หมายเหตุ: ยังมี BMI อีกชุดใน api/profile/dto/BmiInfo + service/profile/BmiCategory (Profile API เดิม ไม่มีหน้าเว็บเรียก) — ปัด 2 ขั้นและเกณฑ์
+  ต่างกัน ("ท้วม"/"อ้วน" ≥ 25) ไม่ได้แก้ในงานนี้
+- เทสต์: AccountControllerTest 12 (+bmiFromProfile_sameRulesAsAnalysis_atBoundaries: ไม่มีค่า/มีแค่น้ำหนัก → null, 73.7/73.8/74/91.7/91.9/92/
+  99.7/100/119.7/120 กก. @200 ซม. = 18.4…30.0 + ระดับ + tone, ล้างส่วนสูง → null), EmailChangeControllerTest 10, AnalysisControllerTest 9,
+  AnalysisRulesTest 7 ผ่าน · ng build ผ่าน · tests/e2e/ui_bmi 13/13 ใหม่ (แถว BMI ตำแหน่งถูก, ไม่มีค่า → "-" + ข้อความ, พิมพ์แล้วอัปเดตก่อนบันทึก,
+  ค่าขอบเกณฑ์ขณะพิมพ์ = ที่คาด = backend ทุกค่า, ล้างส่วนสูง/ค่าผิด → "-", บันทึกแล้วโหมดดูตรง, การ์ด Dashboard ใบที่ 4 แถวเดียว + ไม่มีค่า → ลิงก์
+  กรอกข้อมูล, 390 ไม่ล้น) · ui_profile 45/45 · ui_dashboard_data 31/31

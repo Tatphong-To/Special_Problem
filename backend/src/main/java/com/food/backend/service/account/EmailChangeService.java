@@ -72,9 +72,13 @@ public class EmailChangeService {
     private final AccountMailService accountMail;
     private final AccountProperties props;
 
+    private final com.food.backend.service.analysis.AnalysisRules rules;
+
     public EmailChangeService(UserRepository users, EmailChangeTicketRepository tickets, PasswordResetOtpRepository otps,
                               OtpCodes otpCodes, PasswordEncoder passwordEncoder, PasswordAttemptLimiter attempts,
-                              OtpMailService otpMail, AccountMailService accountMail, AccountProperties props) {
+                              OtpMailService otpMail, AccountMailService accountMail, AccountProperties props,
+                              com.food.backend.service.analysis.AnalysisRules rules) {
+        this.rules = rules;
         this.users = users;
         this.tickets = tickets;
         this.otps = otps;
@@ -186,7 +190,7 @@ public class EmailChangeService {
                 }
             });
         }
-        return AccountResponse.of(user);
+        return AccountResponse.of(user, rules);
     }
 
     private EmailChangeTicket requireTicket(UUID userId, String rawTicket, OffsetDateTime now) {

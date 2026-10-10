@@ -78,6 +78,13 @@
               {{ account.heightCm ?? '-' }}@if (account.heightCm !== null) {<span class="unit">ซม.</span>}
             </dd>
           </div>
+          <div class="row full bmi-row">
+            <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a8 8 0 0116 0z"/><path d="M12 18l4-5"/></svg>BMI</dt>
+            <dd>
+              <app-bmi-badge [bmi]="account.bmi ?? null"></app-bmi-badge>
+              <small class="bmi-note">{{ account.bmi ? 'เกณฑ์สำหรับคนเอเชีย' : 'กรอกน้ำหนักและส่วนสูงเพื่อดูค่า BMI' }}</small>
+            </dd>
+          </div>
           <div class="row full allergy-row">
             <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>อาหารที่แพ้</dt>
             <dd><app-allergy-field [value]="allergyForm"></app-allergy-field></dd>
@@ -167,6 +174,15 @@
                 <span class="unit-in" aria-hidden="true">ซม.</span>
               </div>
               @if (shownError('heightCm')) { <p id="pf-height-error" class="field-error" role="alert">{{ shownError('heightCm') }}</p> }
+            </div>
+          </div>
+          <div class="field full bmi-field">
+            <span class="label" id="pf-bmi-label">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a8 8 0 0116 0z"/><path d="M12 18l4-5"/></svg>BMI
+            </span>
+            <div class="control" aria-labelledby="pf-bmi-label" aria-live="polite">
+              <app-bmi-badge [bmi]="liveBmi"></app-bmi-badge>
+              <small class="bmi-note">{{ liveBmi ? 'เกณฑ์สำหรับคนเอเชีย' : 'กรอกน้ำหนักและส่วนสูงเพื่อดูค่า BMI' }}</small>
             </div>
           </div>
           <div class="field full">

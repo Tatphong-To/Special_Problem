@@ -1,4 +1,6 @@
 import { Component, HostListener, OnDestroy, OnInit, effect } from '@angular/core';
+import { BmiBadgeComponent } from '../../../shared/bmi-badge/bmi-badge.component';
+import { BmiResult, computeBmi } from '../../../bmi';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Account, AccountService, Gender, ProfileFields } from '../../../account.service';
@@ -34,9 +36,9 @@ const TOAST_MS = 3500;
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [AllergyFieldComponent, FormsModule, ConfirmDialogComponent, ChangePasswordDialogComponent, ChangeEmailDialogComponent],
+  imports: [AllergyFieldComponent, FormsModule, ConfirmDialogComponent, ChangePasswordDialogComponent, ChangeEmailDialogComponent, BmiBadgeComponent],
   templateUrl: './account.component.html',
-  styleUrls: ['./account.component.css', './account-edit.css']
+  styleUrls: ['./account.component.css', './account-edit.css', './account-bmi.css']
 })
 export class AccountComponent implements OnInit, OnDestroy, LeaveGuarded {
 
@@ -97,6 +99,12 @@ export class AccountComponent implements OnInit, OnDestroy, LeaveGuarded {
 
   get account(): Account | null {
     return this.state.account();
+  }
+
+  /** โหมดแก้ไข: BMI จากค่าที่กำลังพิมพ์ (อัปเดตทันที) — ช่องว่าง/ผิดรูปแบบ/นอกช่วงที่บันทึกได้ → null ("-") */
+  get liveBmi(): BmiResult | null {
+    if (weightError(this.form.weightKg) || heightError(this.form.heightCm)) return null;
+    return computeBmi(this.form.weightKg, this.form.heightCm, this.account?.bmiScale);
   }
 
   // ---------- โหมดดูข้อมูล ----------

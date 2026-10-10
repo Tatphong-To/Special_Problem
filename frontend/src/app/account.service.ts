@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { AllergyValue } from './allergy.service';
+import { BmiLevel, BmiResult } from './bmi';
 
 export type Gender = 'male' | 'female' | 'other';
 
@@ -17,6 +18,10 @@ export interface Account {
   avatarUrl: string | null;
   /** อาหารที่แพ้ — ไม่มี = keys/custom ว่าง (backend เก่าอาจไม่ส่ง) */
   allergies?: AllergyValue;
+  /** BMI จากน้ำหนัก/ส่วนสูง (สูตร/เกณฑ์เดียวกับผลวิเคราะห์) — ไม่มีค่าใดค่าหนึ่ง = null */
+  bmi?: BmiResult | null;
+  /** เกณฑ์ BMI ทั้งหมด (คำนวณขณะพิมพ์ในโหมดแก้ไขด้วย computeBmi) */
+  bmiScale?: BmiLevel[];
 }
 
 /** ส่ง OTP สำเร็จ — cooldownSeconds = รอกี่วินาทีจึงขอใหม่ได้, expiresInSeconds = อายุรหัส */

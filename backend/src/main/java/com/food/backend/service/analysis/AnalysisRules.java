@@ -41,7 +41,8 @@ public class AnalysisRules {
         }
     }
 
-    public record Bmi(BigDecimal value, String category) {
+    /** tone = สีป้าย (good / warn / bad) จาก bmi-categories */
+    public record Bmi(BigDecimal value, String category, String tone) {
     }
 
     private final AnalysisProperties props;
@@ -77,10 +78,21 @@ public class AnalysisRules {
         BigDecimal value = weightKg.divide(m.multiply(m), 1, RoundingMode.HALF_UP);
         for (var c : props.bmiCategories()) {
             if (c.below() == null || value.compareTo(BigDecimal.valueOf(c.below())) < 0) {
-                return new Bmi(value, c.label());
+                return new Bmi(value, c.label(), c.tone());
             }
         }
         throw new IllegalStateException("bmi-categories ต้องมีระดับสุดท้ายที่ไม่มี below");
+    }
+
+    /** BMI จากข้อมูลในโปรไฟล์ — ไม่มีน้ำหนักหรือส่วนสูง (หรือ ≤ 0) → null */
+    public Bmi bmiOrNull(BigDecimal weightKg, BigDecimal heightCm) {
+        if (weightKg == null || heightCm == null || weightKg.signum() <= 0 || heightCm.signum() <= 0) return null;
+        return bmi(weightKg, heightCm);
+    }
+
+    /** เกณฑ์ BMI ทั้งหมด (ให้หน้าเว็บจัดระดับค่าที่คำนวณขณะพิมพ์ได้ตรงกับ backend โดยไม่ต้องเขียนเกณฑ์ซ้ำ) */
+    public List<AnalysisProperties.BmiCategory> bmiScale() {
+        return props.bmiCategories();
     }
 
     // ---------------- คะแนน ----------------

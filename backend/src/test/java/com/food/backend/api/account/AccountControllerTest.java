@@ -190,6 +190,42 @@ class AccountControllerTest {
     }
 
     @Test
+    void bmiFromProfile_sameRulesAsAnalysis_atBoundaries() throws Exception {
+        Session s = register(null);
+        JsonNode me = call(get("/api/users/me"), s.access(), null, 200);
+        assertThat(me.get("bmi").isNull()).isTrue();                    // ยังไม่มีน้ำหนัก/ส่วนสูง
+        assertThat(me.get("bmiScale")).hasSize(5);
+        assertThat(me.get("bmiScale").get(1).get("label").asText()).isEqualTo("ปกติ");
+        call(patch("/api/users/me"), s.access(), Map.of("weightKg", 60), 200);
+        assertThat(call(get("/api/users/me"), s.access(), null, 200).get("bmi").isNull()).isTrue();   // มีแค่น้ำหนัก
+
+        // ส่วนสูง 200 ซม. (m² = 4) → น้ำหนัก 74 / 92 / 100 / 120 = 18.5 / 23.0 / 25.0 / 30.0 พอดี
+        Object[][] cases = {
+                {"73.7", "18.4", "น้ำหนักน้อย", "warn"},   // 18.425 → 18.4
+                {"73.8", "18.5", "ปกติ", "good"},          // 18.45 ปัด HALF_UP → 18.5 (จัดระดับจากค่าที่ปัดแล้ว)
+                {"74", "18.5", "ปกติ", "good"},
+                {"91.9", "23.0", "น้ำหนักเกิน", "warn"},   // 22.975 → 23.0
+                {"91.7", "22.9", "ปกติ", "good"},
+                {"92", "23.0", "น้ำหนักเกิน", "warn"},
+                {"99.7", "24.9", "น้ำหนักเกิน", "warn"},
+                {"100", "25.0", "อ้วนระดับ 1", "bad"},
+                {"119.7", "29.9", "อ้วนระดับ 1", "bad"},
+                {"120", "30.0", "อ้วนระดับ 2", "bad"},
+        };
+        for (Object[] c : cases) {
+            JsonNode res = call(patch("/api/users/me"), s.access(), Map.of("weightKg", new java.math.BigDecimal((String) c[0]), "heightCm", 200), 200);
+            JsonNode bmi = res.get("bmi");
+            assertThat(bmi.get("value").decimalValue()).as("weight " + c[0]).isEqualByComparingTo((String) c[1]);
+            assertThat(bmi.get("category").asText()).as("weight " + c[0]).isEqualTo(c[2]);
+            assertThat(bmi.get("tone").asText()).as("weight " + c[0]).isEqualTo(c[3]);
+        }
+        // ล้างส่วนสูง → bmi null
+        Map<String, Object> clear = new LinkedHashMap<>();
+        clear.put("heightCm", null);
+        assertThat(call(patch("/api/users/me"), s.access(), clear, 200).get("bmi").isNull()).isTrue();
+    }
+
+    @Test
     void allergiesValidation() throws Exception {
         Session s = register(null);
         JsonNode err = call(patch("/api/users/me"), s.access(), withAllergies(s.username(), List.of("lobster"), List.of()), 400);

@@ -43,7 +43,7 @@ public record AnalysisProperties(
     }
 
     /** below = null → ระดับสุดท้าย */
-    public record BmiCategory(Double below, String label) {
+    public record BmiCategory(Double below, String label, String tone) {
     }
 
     public record Scoring(int maxPerCategory, Beneficial beneficial, Limit limit, SweetFatSalt sweetFatSalt,
