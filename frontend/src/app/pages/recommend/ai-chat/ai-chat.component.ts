@@ -1,3 +1,4 @@
+import { MenuImageComponent } from '../../../shared/menu-image/menu-image.component';
 import { AfterViewChecked, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
@@ -36,7 +37,7 @@ interface ChatMessage {
 @Component({
   selector: 'app-ai-chat',
   standalone: true,
-  imports: [NavbarComponent, UserAvatarComponent, FormsModule, NgTemplateOutlet],
+  imports: [MenuImageComponent, NavbarComponent, UserAvatarComponent, FormsModule, NgTemplateOutlet],
   templateUrl: './ai-chat.component.html',
   styleUrls: ['./ai-chat.component.css', './ai-chat-messages.css', './ai-chat-meals.css']
 })
@@ -59,7 +60,6 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   busy = false;
   announcement = '';
   guestLikePrompt = false;
-  brokenImages = new Set<string>();
 
   ngOnInit(): void {
     this.subs.add(this.api.config().subscribe({

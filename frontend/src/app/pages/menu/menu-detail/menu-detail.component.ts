@@ -1,3 +1,4 @@
+import { MenuImageComponent } from '../../../shared/menu-image/menu-image.component';
 import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -29,7 +30,7 @@ interface IngredientItem {
 @Component({
   selector: 'app-menu-detail',
   standalone: true,
-  imports: [RouterLink, NavbarComponent, IngredientShopComponent],
+  imports: [MenuImageComponent, RouterLink, NavbarComponent, IngredientShopComponent],
   templateUrl: './menu-detail.component.html',
   styleUrls: ['./menu-detail.component.css', './menu-detail-sections.css']
 })
@@ -40,11 +41,9 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
   notFound = false;
   loadError = false;
   toast = '';
-  /** รูปที่โหลดไม่ได้ → ซ่อน (แสดงแค่ชื่อ) ไม่ทิ้งวงกลมว่าง */
-  heroBroken = false;
   /**
    * ส่วนประกอบแบ่ง 2 กลุ่ม (เปลี่ยนแค่การแสดงผล — ลำดับใน API/DB ไม่แตะ เพราะ AI ใช้ลำดับในสูตรบอกวัตถุดิบหลัก):
-   * cards = มีทั้งรูปและลิงก์, chips = ขาดอย่างใดอย่างหนึ่ง/รูปโหลดไม่ได้. ภายในกลุ่มเรียงตามสูตร
+   * cards = มีสินค้า ≥1 ร้านและมีรูปที่โหลดได้, chips = ไม่มีสินค้า/รูปโหลดไม่ได้ทุกรูป. ภายในกลุ่มเรียงตามสูตร
    */
   ingredientCards: IngredientItem[] = [];
   ingredientChips: IngredientItem[] = [];
@@ -86,7 +85,6 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
 
   private load(id: string): void {
     this.loading = true;
-    this.heroBroken = false;
     this.brokenImages.clear();
     this.notFound = false;
     this.loadError = false;

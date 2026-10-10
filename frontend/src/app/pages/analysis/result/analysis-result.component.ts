@@ -1,3 +1,4 @@
+import { MenuImageComponent } from '../../../shared/menu-image/menu-image.component';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -13,7 +14,7 @@ import { formatThaiDate } from '../../../history.service';
 @Component({
   selector: 'app-analysis-result',
   standalone: true,
-  imports: [NavbarComponent, RouterLink],
+  imports: [MenuImageComponent, NavbarComponent, RouterLink],
   templateUrl: './analysis-result.component.html',
   styleUrls: ['../analysis-shared.css', './analysis-result.component.css', './analysis-result-sections.css']
 })
@@ -30,7 +31,6 @@ export class AnalysisResultComponent implements OnInit, OnDestroy {
   loading = true;
   notFound = false;
   loadError = false;
-  brokenImages = new Set<string>();
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id') ?? '';

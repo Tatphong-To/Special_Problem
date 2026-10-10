@@ -30,9 +30,9 @@
 
       <!-- ---------- รูป + ป้าย ---------- -->
       <section class="hero" [class.no-chips]="!hasChips">
-        @if (recipe.imageUrl && !heroBroken) {
+        @if (recipe.imageUrl) {
           <div class="hero-img">
-            <img [src]="recipe.imageUrl" [alt]="recipe.menuName" referrerpolicy="no-referrer" (error)="heroBroken = true">
+            <app-menu-image [src]="recipe.imageUrl" [alt]="recipe.displayName || recipe.menuName" [eager]="true"></app-menu-image>
           </div>
         }
         @if (hasChips) {

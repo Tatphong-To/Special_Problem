@@ -53,9 +53,7 @@
                 <li>
                   <a class="meal" [routerLink]="['/menu', m.recipeId]" [attr.aria-label]="m.mealLabel + ' ' + m.name + ' ดูรายละเอียด'">
                     <span class="thumb">
-                      @if (m.imageUrl && !brokenImages.has(m.recipeId)) {
-                        <img [src]="m.imageUrl" alt="" referrerpolicy="no-referrer" (error)="brokenImages.add(m.recipeId)">
-                      }
+                      <app-menu-image [src]="m.imageUrl"></app-menu-image>
                     </span>
                     <span class="meal-name"><b>{{ m.mealLabel }}</b><small [title]="m.menuName">{{ m.name }}</small></span>
                     <span class="chips">

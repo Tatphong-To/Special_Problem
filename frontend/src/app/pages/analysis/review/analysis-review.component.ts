@@ -1,3 +1,4 @@
+import { MenuImageComponent } from '../../../shared/menu-image/menu-image.component';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -14,7 +15,7 @@ import { AnalysisDialogComponent } from './analysis-dialog.component';
 @Component({
   selector: 'app-analysis-review',
   standalone: true,
-  imports: [NavbarComponent, RouterLink, ArtImageComponent, AnalysisDialogComponent],
+  imports: [MenuImageComponent, NavbarComponent, RouterLink, ArtImageComponent, AnalysisDialogComponent],
   templateUrl: './analysis-review.component.html',
   styleUrls: ['../analysis-shared.css', './analysis-review.component.css']
 })
@@ -33,7 +34,6 @@ export class AnalysisReviewComponent implements OnInit, OnDestroy {
   loading = true;
   loadError = false;
   dialogOpen = false;
-  brokenImages = new Set<string>();
 
   ngOnInit(): void {
     this.subs.add(this.analyses.config().subscribe({

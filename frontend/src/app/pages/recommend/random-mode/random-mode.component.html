@@ -42,8 +42,7 @@
         @if (rolling && rollSrc) {
           <img [src]="rollSrc" alt="" class="dish-img active roll-img" referrerpolicy="no-referrer">
         } @else if (view === 'result' && result) {
-          <img [src]="result.recipe.imageUrl" [alt]="result.recipe.title" class="dish-img active result-img"
-               referrerpolicy="no-referrer">
+          <app-menu-image class="dish-img active result-img" [src]="result.recipe.imageUrl" [alt]="result.recipe.title" [eager]="true"></app-menu-image>
         } @else {
           @for (s of slides; track s.id; let i = $index) {
             @if (loaded.has(s.id)) {

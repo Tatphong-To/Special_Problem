@@ -1,3 +1,4 @@
+import { MenuImageComponent } from '../../../shared/menu-image/menu-image.component';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LikedRecipe } from '../../../history.service';
@@ -9,16 +10,11 @@ import { LikedRecipe } from '../../../history.service';
 @Component({
   selector: 'app-liked-card',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, MenuImageComponent],
   template: `
     <article class="lc">
       <div class="lc-img">
-        @if (item.recipe.imageUrl && !broken) {
-          <img [src]="item.recipe.imageUrl" [alt]="item.recipe.menuName" loading="lazy" referrerpolicy="no-referrer"
-               (error)="broken = true">
-        } @else {
-          <svg class="lc-ph" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 004 0V3M7 11v10M17 21V3c-2 1-3.5 3.5-3.5 7 0 2 1.5 3 3.5 3"/></svg>
-        }
+        <app-menu-image [src]="item.recipe.imageUrl" [alt]="name"></app-menu-image>
       </div>
       <div class="lc-meta">
         <h3 class="lc-name" [title]="item.recipe.menuName">{{ name }}</h3>
@@ -42,8 +38,7 @@ import { LikedRecipe } from '../../../history.service';
     .lc{ display:flex; flex-direction:column; gap:8px; height:100%; }
     .lc-img{ aspect-ratio:1 / 1.12; border-radius:10px; overflow:hidden; background:#F3E3D6;
       display:flex; align-items:center; justify-content:center; }
-    .lc-img img{ width:100%; height:100%; object-fit:cover; display:block; }
-    .lc-ph{ width:40%; height:40%; fill:none; stroke:#B98C7A; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
+    .lc-img app-menu-image{ width:100%; height:100%; }
     .lc-meta{ display:flex; align-items:baseline; justify-content:space-between; gap:6px; min-width:0; }
     .lc-name{ margin:0; font-size:15px; font-weight:700; color:#3a0c0c; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .lc-cal{ flex:none; font-size:11px; color:#B77A82; }
@@ -64,7 +59,6 @@ export class LikedCardComponent {
   @Input() busy = false;
   @Output() unlike = new EventEmitter<LikedRecipe>();
 
-  broken = false;
 
   get name(): string {
     return this.item.displayName || this.item.recipe.menuName;

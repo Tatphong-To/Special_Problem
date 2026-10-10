@@ -119,9 +119,7 @@
             @for (m of result.recommendations; track m.id) {
               <li class="rec">
                 <div class="rec-img">
-                  @if (m.imageUrl && !brokenImages.has(m.id)) {
-                    <img [src]="m.imageUrl" [alt]="m.menuName" loading="lazy" referrerpolicy="no-referrer" (error)="brokenImages.add(m.id)">
-                  }
+                  <app-menu-image [src]="m.imageUrl" [alt]="m.name"></app-menu-image>
                 </div>
                 <div class="rec-meta">
                   <div class="rec-text">

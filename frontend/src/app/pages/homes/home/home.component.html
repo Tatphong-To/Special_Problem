@@ -58,7 +58,7 @@
         *ngFor="let item of menuItems"
         class="menu-card"
         (click)="goToMenuItem(item)">
-        <img [src]="item.imageUrl" [alt]="item.name" class="menu-img">
+        <app-menu-image class="menu-img" [src]="item.imageUrl" [alt]="item.name"></app-menu-image>
         <div class="menu-info">
           <div class="menu-text">
             <p class="menu-name">{{ item.name }}</p>

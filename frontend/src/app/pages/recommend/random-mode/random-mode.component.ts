@@ -1,3 +1,4 @@
+import { MenuImageComponent } from '../../../shared/menu-image/menu-image.component';
 import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -32,7 +33,7 @@ interface ShownResult {
 @Component({
   selector: 'app-random-mode',
   standalone: true,
-  imports: [RouterLink, NavbarComponent, FoodPreferenceDialogComponent],
+  imports: [MenuImageComponent, RouterLink, NavbarComponent, FoodPreferenceDialogComponent],
   templateUrl: './random-mode.component.html',
   // หน้าผลการสุ่มแยกไฟล์ (budget CSS ต่อไฟล์ 8kB)
   styleUrls: ['./random-mode.component.css', './random-result.css']

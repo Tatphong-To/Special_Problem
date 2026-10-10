@@ -1487,3 +1487,13 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - เทสต์: ng build ผ่าน · ProductOffersTest 4 + RecipeDetailProductsTest 2 ผ่าน · ui_menu_shop 71/71 (ใหม่: hover/กด/ทีละกล่อง/
   คลิกนอก/คีย์บอร์ด/ตำแหน่งบน-ล่าง/ขอบซ้าย-ขวา 1440+800/ถูกกว่า/1 ร้าน/ป้ายไม่มีสินค้า/รูป 404 fallback/bottom sheet 390) ·
   ui_spin2 42/42 (ปรับ: กดวัตถุดิบต้องเปิดกล่องแทนแท็บใหม่, ลิงก์ javascript: ในสินค้า → ไม่มีปุ่ม). ไม่ได้รันชุดอื่น (ตามที่สั่ง)
+
+## 2026-10-10 (รูปเมนูไม่ขึ้น: aroifin.com บล็อก IP นี้ด้วย SiteGround SG-Captcha)
+- สาเหตุ: ทุกคำขอไป aroifin.com (รวมไฟล์รูป) ได้ 202 text/html `SG-Captcha: challenge` แทนรูป (บล็อกตาม IP — `y=ipc:`);
+  `<img>` รันหน้าตรวจไม่ได้ → รูปเสีย + ข้อความ alt. Edge ขึ้นบางรูปน่าจะเพราะ cache. ยังไม่ย้ายรูป (เจ้าของสั่ง)
+- [1: shared/menu-image (ใหม่) + home, random-mode (รูปผลสุ่ม), menu-detail (รูปหลัก), history/liked-card, analysis review/result,
+  ai-chat] รูปเมนูทุกจุดใช้ `app-menu-image`: url ไม่ใช่ http(s)/โหลดไม่ได้ → ภาพสำรอง พื้นครีม + ไอคอนจาน (aria-label
+  "{ชื่อ} (ไม่มีรูป)") แทนไอคอนรูปเสีย/ข้อความ alt; ลบ brokenImages/heroBroken ที่ไม่ใช้แล้ว. หน้ารายละเอียด: ไม่มี imageUrl ยังซ่อน
+  รูปหลักเหมือนเดิม (โหลดไม่ได้ → ภาพสำรอง). slide หมุนของโหมดสุ่มยังตัดรูปที่โหลดไม่ได้ออกเหมือนเดิม; Dashboard/kinrai
+  ไม่มีรูปเมนู (มีแต่ภาพตกแต่ง). เทสต์: ng build ผ่าน · ui_menu_image 13/13 (ใหม่: จำลอง 202 HTML → ภาพสำรองทุกการ์ด
+  ขนาดเท่าเดิม ไม่มี alt โผล่ ที่ 1440/390 + รูปหลักหน้ารายละเอียด) · ui_menu_shop 71/71

@@ -1,3 +1,4 @@
+import { MenuImageComponent } from '../../../shared/menu-image/menu-image.component';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
@@ -18,7 +19,7 @@ interface MenuItem {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, RouterModule, NavbarComponent, FoodPreferenceDialogComponent],
+  imports: [MenuImageComponent, CommonModule, RouterModule, NavbarComponent, FoodPreferenceDialogComponent],
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.css']
 })

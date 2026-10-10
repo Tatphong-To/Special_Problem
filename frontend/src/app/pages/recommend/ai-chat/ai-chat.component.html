@@ -110,9 +110,7 @@
   <ng-template #card let-r let-m="m" let-g="g" let-inlineMore="inlineMore">
     <li class="menu">
       <a class="menu-img" [href]="menuUrl(r.id)" target="_blank" rel="noopener" [attr.aria-label]="'ดูรายละเอียด ' + r.displayName + ' (แท็บใหม่)'">
-        @if (r.imageUrl && !brokenImages.has(r.id)) {
-          <img [src]="r.imageUrl" [alt]="r.menuName" referrerpolicy="no-referrer" (error)="brokenImages.add(r.id)">
-        }
+        <app-menu-image [src]="r.imageUrl" [alt]="r.displayName"></app-menu-image>
       </a>
       <a class="menu-name" [href]="menuUrl(r.id)" target="_blank" rel="noopener" [title]="r.menuName">{{ r.displayName }}</a>
       @if (r.calories) { <span class="kcal">{{ r.calories }}</span> }
