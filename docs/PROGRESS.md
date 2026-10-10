@@ -1497,3 +1497,7 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   รูปหลักเหมือนเดิม (โหลดไม่ได้ → ภาพสำรอง). slide หมุนของโหมดสุ่มยังตัดรูปที่โหลดไม่ได้ออกเหมือนเดิม; Dashboard/kinrai
   ไม่มีรูปเมนู (มีแต่ภาพตกแต่ง). เทสต์: ng build ผ่าน · ui_menu_image 13/13 (ใหม่: จำลอง 202 HTML → ภาพสำรองทุกการ์ด
   ขนาดเท่าเดิม ไม่มี alt โผล่ ที่ 1440/390 + รูปหลักหน้ารายละเอียด) · ui_menu_shop 71/71
+- [2: docs/AGENTS.md กติกาข้อ 9, scratchpad stub_images.py] ห้ามสคริปต์/เทสต์เรียก aroifin.com จนกว่าเจ้าของอนุญาต.
+  stub_images ดักทุกคำขอไป *.aroifin.com (http/https, ทุก path) ในเครื่อง — รูป → PNG ทดสอบ, อื่น ๆ → 404 — และทำให้ requests
+  ไป aroifin.com raise; ใส่ `import stub_images` ครบทุกชุด ui_*/api_*/dbg*/real_* (เดิมขาด ui_close, ui_profile, ui_test*, api_*,
+  ชุดใหม่ ui_menu_*). ui_menu_image ตรวจว่ามีคำขอถูกดักและ requests ถูกห้าม

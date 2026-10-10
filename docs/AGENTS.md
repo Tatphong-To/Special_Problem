@@ -113,7 +113,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       menu/menu-detail/         # หน้ารายละเอียดเมนู (/menu/:id) + ingredient-shop (กล่องเปรียบเทียบสินค้า Big C/Lotus's)
       analysis/{review/ (+ analysis-dialog), processing/, result/, analysis-shared.css}   # /analysis/review|processing/:id|result/:id — ต้อง login
       profile/{profile-layout, account/, profile-dashboard}   # /profile (บัญชีของฉัน), /profile/dashboard (?range=7d) — ต้อง login; /profile/history → redirect /history
-    src/app/shared/{auth-layout, navbar, food-preference-dialog, user-avatar, confirm-dialog, otp-input, art-image, guest-empty-state, auth-form.css}
+    src/app/shared/{auth-layout, navbar, food-preference-dialog, user-avatar, confirm-dialog, otp-input, art-image, menu-image, guest-empty-state, auth-form.css}   # menu-image = รูปเมนูทุกจุด + ภาพสำรอง
     src/app/{auth.service.ts, auth.interceptor.ts, auth.validators.ts, auth-return.service.ts,
              food-preference.service.ts, random-spin.service.ts, recipe.service.ts,
              account.service.ts, profile.validators.ts, auth.guard.ts, logout.service.ts, history.service.ts, analysis.service.ts, dashboard.service.ts, ai-recommend.service.ts,
@@ -197,6 +197,13 @@ Special_Problem/      # working dir (branch: Natcha-Update)
 6. **ห้ามลบ/เขียนทับข้อมูลใน `data/raw/`** โดยไม่ backup — ข้อมูลดิบมีค่า ใช้เวลา scrape นาน
 7. **ก่อนเริ่ม task ใหญ่หรือ refactor ใหญ่**: สรุปแผนสั้นๆ ให้เจ้าของโปรเจกต์ confirm ก่อนลงมือจริง
 8. **เขียนโค้ดแบบ modular** ตามโครงสร้างที่มีอยู่แล้ว (scrapers/, processing/) อย่าสร้างไฟล์ลอยนอกโครงสร้าง
+9. **ห้ามเรียก aroifin.com จากสคริปต์/เทสต์ใด ๆ จนกว่าเจ้าของจะอนุญาต** (ตั้งแต่ 2026-10-10 — IP เครื่องนี้โดน SiteGround
+   SG-Captcha บล็อก: ทุกคำขอได้ 202 text/html แทนเนื้อหา/รูป)
+   - รวม `--rescrape-aroifin`, `aroifin_source_check`, `scrapers/recipe/aroifin.py` และสคริปต์ที่ดึงรูปเมนู
+   - Playwright ทุกชุดต้อง `import stub_images` (ใน scratchpad ของ agent) ก่อนเปิด browser: ดักทุกคำขอไป `*.aroifin.com`
+     ในเครื่อง — รูปตอบด้วยรูปทดสอบ PNG, อย่างอื่นตอบ 404; `requests` ไป aroifin.com จะ raise ทันที.
+     ชุดที่จำลองรูปเสียให้ `ctx.route(stub_images.AROIFIN, ...)` เพิ่มเอง (route ที่ลงทีหลังชนะ)
+   - หน้าเว็บยังลิงก์รูปจาก aroifin.com (ยังไม่ย้ายรูป) — รูปที่โหลดไม่ได้แสดงภาพสำรองผ่าน `shared/menu-image`
 
 ## 5. คำสั่งที่ใช้บ่อย (เติมรายละเอียดจริงเมื่อ agent สำรวจโปรเจกต์แล้ว)
 
@@ -216,6 +223,7 @@ python -m scraper.main --clean --export
 python -m scraper.main --match
 python -m scraper.processing.load.db_loader          # dry-run
 python -m scraper.processing.load.db_loader --commit
+# ⚠️ คำสั่งที่ยิง aroifin.com (rescrape, aroifin_source_check) ห้ามรันจนกว่าเจ้าของอนุญาต — ดูกติกาข้อ 4.9
 # ดึงใหม่เฉพาะบาง URL → clean → match → refresh เมนูเดิมใน DB (dry-run ก่อน, --commit เมื่ออนุมัติ)
 python -m scraper.main --rescrape-aroifin scraper/data/audit/<urls>.txt
 python -m scraper.main --clean aroifin && python -m scraper.main --match
