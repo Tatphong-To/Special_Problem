@@ -53,6 +53,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
              build_food_groups.py}   # จัดอาหาร 5 หมู่ให้ ingredient_master (กฎคำสำคัญ + LLM Ollama, cache) → ingredient_food_group.csv
       load/{db_loader.py,       # Phase 3: โหลดครั้งแรก (INSERT, dry-run default); --update-categories, --food-groups
             recipe_refresh.py,  # refresh เมนูที่มีอยู่แล้ว — UPDATE คง menu_id, แทนที่ step/ingredient (dry-run default)
+            demo_analyses.py,   # ข้อมูลสาธิต: ผลวิเคราะห์ย้อนหลังของบัญชีที่ระบุ (is_demo, V17) — สร้าง/ลบ (dry-run default)
             quantity.py}
     tests/             # unittest (stdlib) — python -m unittest discover -s scraper/tests -t .
     data/
@@ -100,10 +101,10 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       allergens.yml        # อาหารที่แพ้: ตัวเลือกมาตรฐาน (key/label) + คำในวัตถุดิบที่ต้องตัด (รวมวัตถุดิบแฝง) + คำยกเว้น + ขีดจำกัดรายการที่เพิ่มเอง
       analysis-rules.yml   # กฎวิเคราะห์พฤติกรรมการกิน (BMI, คะแนน 4 ด้าน, ระดับ, มื้อ, แบบสอบถาม, template คำแนะนำ, advice-check, dashboard) — แก้ได้ไม่ต้องแก้โค้ด
       recipe-quality/suspect-recipes.txt   # menu_id ที่ซ่อนจากการสุ่ม/แบนเนอร์ (app.recipe-quality.*)
-      db/migration/    # V1–V16 apply แล้ว (Flyway ตอน backend start; devtools apply ทันทีที่ save) — ล่าสุด:
+      db/migration/    # V1–V17 apply แล้ว (Flyway ตอน backend start; devtools apply ทันทีที่ save) — ล่าสุด:
         # V4 users_username · V5 normalize_usernames · V6 refresh_token_remember_me · V7 password_reset_otp
         # V8 users_email_unique_lower · V9 random_spin_and_food_preferences · V10 spin_history_guest_and_like_context
-        # V11 users_avatar · V12 otp_purpose_and_email_change_ticket · V13 ingredient_food_group · V14 eating_analysis · V15 ai_recommend · V16 user_meal_log_review_edits
+        # V11 users_avatar · V12 otp_purpose_and_email_change_ticket · V13 ingredient_food_group · V14 eating_analysis · V15 ai_recommend · V16 user_meal_log_review_edits · V17 eating_analysis_demo_flag
   frontend/            # Angular 19 (standalone components)
     src/environments/environment.ts   # สวิตช์ frontend: loadExternalMenuImages (false = ไม่โหลดรูปเมนูจาก aroifin.com)
     src/app/pages/
@@ -115,7 +116,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       recommend/ai-chat/        # แนะนำเมนูด้วย AI แบบแชต (/recommend/ai; /recommend และ /ask-ai redirect มาที่นี่)
       menu/menu-detail/         # หน้ารายละเอียดเมนู (/menu/:id) + ingredient-shop (กล่องเปรียบเทียบสินค้า Big C/Lotus's)
       analysis/{review/ (+ analysis-dialog, add-meal-dialog), processing/, result/, analysis-shared.css}   # /analysis/review|processing/:id|result/:id — ต้อง login
-      profile/{profile-layout, account/, profile-dashboard}   # /profile (บัญชีของฉัน), /profile/dashboard (?range=7d) — ต้อง login; /profile/history → redirect /history
+      profile/{profile-layout, account/, profile-dashboard}   # /profile (บัญชีของฉัน), /profile/dashboard (?range=7d; + dashboard-trends = แนวโน้ม 7/30 วัน กราฟ SVG เขียนเอง) — ต้อง login; /profile/history → redirect /history
     src/app/shared/{auth-layout, navbar, food-preference-dialog, user-avatar, confirm-dialog, otp-input, art-image, menu-image, guest-empty-state, auth-form.css}   # menu-image = รูปเมนูทุกจุด + ภาพสำรอง
     src/app/{auth.service.ts, auth.interceptor.ts, auth.validators.ts, auth-return.service.ts,
              food-preference.service.ts, random-spin.service.ts, recipe.service.ts,
@@ -144,7 +145,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
     `wongnai.com/_api/v1.6/cooking/recipes` — ปัจจุบันแหล่งหลักคือ Aroifin แทน)
 - **Output / DB**: ข้อมูล clean+match โหลดเข้า Postgres แล้ว (Phase 3, `db_loader`); แก้รายเมนูภายหลังด้วย
   `recipe_refresh` (คง `menu_id` เพราะ likes/history ผูก ON DELETE CASCADE)
-- **Backend**: Flyway **V1–V16** — 25 ตาราง (+ email_change_ticket, ingredient_food_group, eating_analysis, eating_analysis_meal, eating_analysis_recommendation, ai_recommend_history, ai_chat_usage): `users, refresh_tokens, password_reset_otp, password_reset_token,
+- **Backend**: Flyway **V1–V17** — 25 ตาราง (+ email_change_ticket, ingredient_food_group, eating_analysis, eating_analysis_meal, eating_analysis_recommendation, ai_recommend_history, ai_chat_usage): `users, refresh_tokens, password_reset_otp, password_reset_token,
   user_preference, recipe, recipe_step, ingredient_master, recipe_ingredient, food_item, food_nutrition_serving,
   ingredient_food_mapping, product, user_activity_log, user_meal_log, user_recipe_likes, random_spin_usage,
   random_spin_history`. มี JWT auth (+ refresh/remember me, forgot password OTP), Browse/Search API, Profile API,
@@ -233,6 +234,9 @@ python -m scraper.main --rescrape-aroifin scraper/data/audit/<urls>.txt
 python -m scraper.main --clean aroifin && python -m scraper.main --match
 python -m scraper.processing.load.recipe_refresh --urls <urls>.txt --old-master <ingredient_master.csv ก่อน match>
 # ตรวจคุณภาพข้อมูล / เทสต์ scraper
+# ข้อมูลสาธิตส่วน "แนวโน้มของคุณ" (รันเมื่อสั่งเอง, ต้องตั้ง $MEALREC_DSN ให้ตรง backend/.env)
+python -m scraper.processing.load.demo_analyses --user <username> [--days 30] [--seed N] --commit
+python -m scraper.processing.load.demo_analyses --user <username> --delete --commit
 python -m scraper.processing.profiling.recipe_consistency
 python -m scraper.processing.profiling.aroifin_source_check   # ยิงเว็บจริง ~1.5 ชม. (resume ได้)
 python -m unittest discover -s scraper/tests -t .

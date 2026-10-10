@@ -1601,3 +1601,37 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - เทสต์: AiRecommendControllerTest 16 (allergyBlocksExactMatch_reasonThenSafeAlternative: "ต้มยำกุ้ง" 2 ครั้ง → เหตุผล + ต้มยำที่ไม่มี
   กุ้ง/กะปิ ชื่อเมนูอยู่ในคำตอบ ไม่ซ้ำกันระหว่าง 2 คำตอบ; "กุ้ง" → แค่เหตุผล) + AiChatServiceMultiMealTest 5 ผ่าน ·
   ui_ai_chat 40/40 (เช่น "…แพ้ ลองเกี๊ยวต้มยำแทนไหม" + การ์ด 1 ใบไม่มีกุ้ง/กะปิ; "กุ้ง" → แค่เหตุผล ไม่มีการ์ด)
+
+## 2026-10-10 (Dashboard: ส่วน "แนวโน้มของคุณ")
+- [สำรวจ] frontend ไม่มีไลบรารีกราฟ (dependencies มีแค่ Angular/rxjs) → กราฟเป็น SVG เขียนเอง ไม่เพิ่ม dependency.
+  bundle เพิ่ม main 823.35 → 843.85 kB (+20.5 kB raw, +3.6 kB gzip) ทั้งหมดเป็นโค้ด/สไตล์ของส่วนนี้
+- [backend: service/dashboard/TrendsService (ใหม่), api/dashboard/dto/TrendDtos (ใหม่), DashboardController]
+  GET /api/users/me/dashboard/trends?days=7|30 (ไม่ส่ง = 7, ค่าอื่น 400, ต้อง login, เฉพาะข้อมูลตัวเอง) →
+  {points[ทุกวันในช่วง: date, score|null, analysisId, level], recordedDays, enough (≥ 2 วัน), average, changeFromPrevious,
+  bands, missingGroups[5 หมู่: missedDays/recordedDays], mostMissedGroup, recommendations[4]}.
+  คะแนนรายวัน = ผลล่าสุดของแต่ละวัน (DailyAnalyses เดียวกับหน้าประวัติ, DONE เท่านั้น); วันไม่มีข้อมูล = null.
+  average = เฉลี่ยวันที่มีผล ปัดจำนวนเต็ม; changeFromPrevious = average − ค่าเฉลี่ยที่ปัดแล้วของช่วงก่อนหน้าที่ยาวเท่ากัน
+  (ตรงกับเลขที่ผู้ใช้เห็น; ช่วงก่อนไม่มีข้อมูล → null). bands จาก levels ใน analysis-rules.yml: ระดับ 1 (≥80) good, ระดับ 2 (60–79) fair, ที่เหลือ low.
+  หมู่ที่ขาดบ่อย = นับ food_groups.missing ของวันที่มีผล (เท่ากัน → ลำดับ config). เมนูแนะนำ 4 เมนูที่มีหมู่นั้น: MenuIndex (มีรูป,
+  ไม่อยู่ในรายการซ่อน) − อาหารที่แพ้ (AllergyService), เรียงตามโปรไฟล์ความชอบ (คะแนน tag) แล้วสุ่มคงที่ต่อผู้ใช้ต่อวัน, ชื่อสั้นไม่ซ้ำ
+- [frontend: pages/profile/dashboard-trends.component.* (ใหม่), profile-dashboard.component.{ts,html}, dashboard.service.ts]
+  การ์ดขาวใต้การ์ดสรุป 3 ใบ ก่อน "ปริมาณสารอาหาร", ปุ่ม 7 วัน / 30 วันของตัวเอง (ค่าเริ่มต้น 7, แยกจาก 1 วัน / 7 วัน).
+  ข้อความ "เฉลี่ย N คะแนน · เพิ่มขึ้น/ลดลง N คะแนนจากช่วงก่อนหน้า" (ไม่มีช่วงก่อน → ไม่แสดงส่วนเทียบ).
+  กราฟ: แกน X วันที่ dd/mm (7 วัน ทุกวัน, 30 วัน ทุก 5 วัน, จอแคบห่างขึ้น), Y 0–100, แถบสีพื้นหลัง + คำอธิบาย, เส้นแดงเข้มต่อเฉพาะวันที่ติดกัน
+  (วันว่างทำให้เส้นขาด ไม่นับ 0), จุดชี้/โฟกัส → tooltip "dd/mm · 72 คะแนน (ดี)", กด/Enter → /analysis/result/:id.
+  ความกว้าง SVG ตามกล่องจริง (ResizeObserver ผ่าน @ViewChild setter — setTimeout หลังโหลดเร็วกว่า CD เพราะ eventCoalescing)
+  ตัวอักษรไม่ย่อบนมือถือ. screen reader: สรุป (เฉลี่ย/เทียบ/สูงสุด/ต่ำสุด) + ตารางข้อมูลซ่อน; จุดเป็น role=link มี aria-label.
+  หมู่ที่ขาดบ่อย: "เกลือแร่ (ผัก) ขาด 5 จาก 7 วันที่บันทึก" + แถบ 5 หมู่ + เมนูแนะนำ 4 การ์ด (app-menu-image, ลิงก์ /menu/:id);
+  ไม่มีหมู่ขาด → "เยี่ยมมาก! คุณกินครบทุกหมู่ในช่วงนี้". < 2 วัน → "วิเคราะห์อย่างน้อย 2 วันเพื่อดูแนวโน้ม" + "ไปวิเคราะห์" (/analysis/review)
+- [ข้อมูลสาธิต: db/migration/V17__eating_analysis_demo_flag.sql (is_demo), scraper/processing/load/demo_analyses.py,
+  scraper/tests/test_demo_analyses.py] สร้างผลวิเคราะห์ DONE ย้อนหลัง N วัน (ไม่รวมวันนี้) ให้บัญชีที่ระบุ: เมนูสุ่มจริงจาก DB วันละ 2–4
+  (snapshot eating_analysis_meal + หมู่อาหารตามเมนู), คะแนนเดินสุ่มมีขึ้นลง, เว้น ~22% ของวัน, ข้ามวันที่มีผลจริง, คำแนะนำขึ้นต้น
+  "[ข้อมูลสาธิต]", ระดับอ่านจาก analysis-rules.yml. dry-run default; มีข้อมูลสาธิตอยู่แล้ว → ปฏิเสธ; --delete ลบเฉพาะ is_demo ของบัญชีนั้น.
+  ยังไม่ได้รันกับบัญชีจริง
+- เทสต์: TrendsControllerTest 4 ใหม่ (401/400; จุด = ผลล่าสุดต่อวัน, FAILED ไม่นับ, วันว่าง null, เฉลี่ย 7/30 วัน + ผลต่าง, ผู้ใช้อื่นไม่เห็น,
+  bands; หมู่ขาดบ่อยนับถูก + เมนูแนะนำมีหมู่นั้น/ไม่มีอาหารที่แพ้/ไม่ซ่อน/มีรูป/คงที่; < 2 วัน, ไม่มีหมู่ขาด) + DashboardControllerTest 5 ผ่าน ·
+  test_demo_analyses 4 (unittest) · สคริปต์กับบัญชีทดสอบ 13/13 (dry-run ไม่บันทึก, สร้าง 20 วันจาก 30 มีช่องว่าง, ข้ามวันจริง, คะแนน 17 ค่า,
+  trends API เห็น, รันซ้ำถูกปฏิเสธ, ลบครบทั้งเมนู, ผลจริงของตัวเอง/บัญชีอื่นไม่ถูกแตะ; ลบบัญชีทดสอบแล้ว) · ng build ผ่าน ·
+  ui_trends 24/24 ใหม่ (ตำแหน่ง, ปุ่มแยก, ข้อความสรุป, จุด/เส้นขาด/แกน/แถบ/tooltip, กดจุด + Enter → ผลวันนั้น, ตาราง sr, 30 วันข้อมูลเปลี่ยน,
+  empty state, ครบทุกหมู่, 390 ไม่ล้น + กราฟกว้าง 330) · ui_dashboard_data 31/31 · ui_ai_chat 40/40.
+  ภาพ: scratchpad shots_trends/{trends_7d_1440, trends_30d_1440, trends_empty_1440, trends_7d_390, trends_empty_390}.png

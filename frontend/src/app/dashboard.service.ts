@@ -30,6 +30,40 @@ export interface DashboardView {
   adviceSource: string | null;
 }
 
+export type TrendDays = 7 | 30;
+
+/** 1 วันในช่วง — ไม่มีผลวิเคราะห์ → score/analysisId/level = null (กราฟเว้นว่าง) */
+export interface TrendPoint {
+  date: string;
+  score: number | null;
+  analysisId: string | null;
+  level: { code: string; label: string; tone: string } | null;
+}
+
+export interface TrendMissingGroup {
+  key: string; label: string; labelWithExample: string; missedDays: number; recordedDays: number;
+}
+
+/** GET /api/users/me/dashboard/trends?days=7|30 */
+export interface TrendsView {
+  days: TrendDays;
+  from: string;
+  to: string;
+  maxScore: number;
+  points: TrendPoint[];
+  recordedDays: number;
+  /** มีผลวิเคราะห์อย่างน้อย 2 วัน */
+  enough: boolean;
+  average: number | null;
+  /** เทียบช่วงก่อนหน้าที่ยาวเท่ากัน — ช่วงก่อนไม่มีข้อมูล = null */
+  changeFromPrevious: number | null;
+  /** แถบสีพื้นหลังกราฟ (good ≥80, fair 60–79, low) */
+  bands: { from: number; to: number; tone: 'good' | 'fair' | 'low' | string; label: string | null }[];
+  missingGroups: TrendMissingGroup[];
+  mostMissedGroup: TrendMissingGroup | null;
+  recommendations: { id: string; name: string; menuName: string; imageUrl: string | null; foodGroups: string[] }[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
 
@@ -37,5 +71,9 @@ export class DashboardService {
 
   get(range: DashboardRange) {
     return this.http.get<DashboardView>('/api/users/me/dashboard', { params: { range } });
+  }
+
+  trends(days: TrendDays) {
+    return this.http.get<TrendsView>('/api/users/me/dashboard/trends', { params: { days } });
   }
 }

@@ -2,6 +2,7 @@ import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ArtImageComponent } from '../../shared/art-image/art-image.component';
+import { DashboardTrendsComponent } from './dashboard-trends.component';
 import { DashboardRange, DashboardService, DashboardView } from '../../dashboard.service';
 
 /**
@@ -12,7 +13,7 @@ import { DashboardRange, DashboardService, DashboardView } from '../../dashboard
 @Component({
   selector: 'app-profile-dashboard',
   standalone: true,
-  imports: [RouterLink, ArtImageComponent],
+  imports: [RouterLink, ArtImageComponent, DashboardTrendsComponent],
   templateUrl: './profile-dashboard.component.html',
   styleUrls: ['./profile-dashboard.component.css', './profile-dashboard-nutrients.css']
 })
