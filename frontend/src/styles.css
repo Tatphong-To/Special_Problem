@@ -1,5 +1,16 @@
 /* You can add global styles to this file, and also import other style files */
 @import './app/shared/auth-form.css';
+
+/* Breakpoint กลางของทั้งเว็บ — @media อ่าน custom property ไม่ได้ จึงต้องเขียนค่าเดียวกันนี้ตรง ๆ ใน @media ทุกไฟล์:
+     sm ≤ 479.98px มือถือ · md ≤ 767.98px มือถือ/แท็บเล็ตเล็ก · lg ≤ 1023.98px แท็บเล็ต · xl ≤ 1199.98px โน้ตบุ๊กเล็ก
+   ใช้เฉพาะ max-width 4 ค่านี้ — `npm run check:breakpoints` ล้มเมื่อเจอค่าอื่น (ค่าในนี้คือแหล่งเดียวที่สคริปต์อ่าน) */
+:root{
+  --bp-sm:479.98px;
+  --bp-md:767.98px;
+  --bp-lg:1023.98px;
+  --bp-xl:1199.98px;
+}
+
 html, body {
   margin: 0;
   padding: 0;

@@ -171,6 +171,6 @@
   outline-offset:4px;
 }
 
-@media (max-width:480px){
+@media (max-width:479.98px){
   .dish{ width:min(140px, 14vh); height:min(140px, 14vh); }
 }

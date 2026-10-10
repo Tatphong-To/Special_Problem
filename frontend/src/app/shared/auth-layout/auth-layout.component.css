@@ -144,7 +144,7 @@
   align-items:center;
 }
 
-@media (max-width:899.98px){
+@media (max-width:1023.98px){
   .auth-page{ grid-template-columns:1fr; }
   .photo-panel{ display:none; }
   /* แถบบนพื้นทึบสีเดียวกับฟอร์ม: เนื้อหาเลื่อนลอดใต้แถบ ปุ่ม X ไม่ทับหัวข้อ/ช่องกรอก */

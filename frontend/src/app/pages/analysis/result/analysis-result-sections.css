@@ -52,7 +52,7 @@
 .end-actions{ display:flex; justify-content:center; gap:34px; flex-wrap:wrap; margin-top:10px; }
 .end-actions a{ min-width:160px; }
 
-@media (max-width:760px){
+@media (max-width:767.98px){
   .scores{ padding:18px 14px; }
   .scores-body{ flex-direction:column; gap:18px; }
   .bars{ width:100%; }

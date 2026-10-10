@@ -6,7 +6,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "check:breakpoints": "node scripts/check-breakpoints.mjs"
   },
   "private": true,
   "dependencies": {

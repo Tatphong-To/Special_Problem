@@ -1797,3 +1797,10 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   หน้าไม่พบ (หน้าขาว); ดูไม่ดี = navbar 768 ตัดบรรทัด, สุ่มเมนูหลังสุ่มที่ 1024 (จานเล็ก ป้ายตัด 4 บรรทัด), แท็บโปรไฟล์ 360/390 "ออกจากระบบ"
   ถูกตัด, images/analysis/waiting.png ไม่มีไฟล์, ปุ่มเล็ก ~30 ชนิด, ตัวอักษร 9.5–10.5px; เล็กน้อย = ตัวอักษร 11–13.5px, จานทับ breadcrumb ที่ 768.
   breakpoint ใน CSS มี 15 ค่า (380–1100) — เสนอรวมเป็น 479.98 / 767.98 / 1023.98 / 1199.98
+
+## 2026-10-10 (responsive ขั้น 2 — breakpoint กลาง)
+- [frontend/src/styles.css, frontend/scripts/check-breakpoints.mjs (ใหม่), frontend/package.json, CSS 40 ไฟล์] ประกาศ breakpoint กลาง
+  `--bp-sm 479.98 / --bp-md 767.98 / --bp-lg 1023.98 / --bp-xl 1199.98` (max-width) ใน styles.css แล้วเปลี่ยน @media เดิม 15 ค่าให้เป็น 4 ค่านี้
+  (380/420/480 → sm; 520/599.98/600/640/700/760 → md; 860/899.98/900 → lg; 1024/1100 → xl — 1024 ไป xl เพื่อให้หน้าประวัติที่ 1024px เหมือนเดิม).
+  @media อ่าน custom property ไม่ได้ จึงเขียนค่าตรง ๆ และมี `npm run check:breakpoints` (อ่านค่าจาก --bp-* ใน styles.css) ล้มเมื่อเจอค่าอื่น/min-width.
+  หน้าตาเปลี่ยนเฉพาะช่วงระหว่างค่าเดิมกับค่าใหม่ (เช่น 641–767px); ที่ 1440 ไม่เปลี่ยน · ng build ผ่าน (budget warning 12 ตัวเท่าเดิม)

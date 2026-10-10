@@ -46,7 +46,7 @@
 :host(.popup) .add-btn{ border-radius:8px; }
 :host(.popup) .note{ font-size:11.5px; }
 
-@media (max-width:599.98px){
+@media (max-width:767.98px){
   :host(.popup) .choice{ padding:7px 12px; font-size:13px; }
 }
 @media (prefers-reduced-motion:reduce){ .choice{ transition:none; } }

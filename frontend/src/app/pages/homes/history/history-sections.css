@@ -55,11 +55,11 @@
 .see-all:focus-visible, .empty-btn:focus-visible, .range select:focus-visible, .pager button:focus-visible{
   outline:3px solid #A9C6F0; outline-offset:2px; }
 
-@media (max-width:1024px){
+@media (max-width:1199.98px){
   .liked-strip{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
 }
 /* มือถือ: การ์ดเมนูเลื่อนแนวนอนเฉพาะแถบ, ตารางเป็นการ์ดแถวละรายการ */
-@media (max-width:700px){
+@media (max-width:767.98px){
   .liked-strip{ display:flex; gap:14px; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory;
     padding-bottom:6px; }
   .liked-strip > li{ flex:0 0 150px; scroll-snap-align:start; }

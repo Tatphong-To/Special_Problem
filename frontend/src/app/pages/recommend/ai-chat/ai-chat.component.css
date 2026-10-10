@@ -43,7 +43,7 @@
 .mini-secondary{ border:1.5px solid #1F2D4D; background:#fff; color:#1F2D4D; }
 .mini-primary:focus-visible, .mini-secondary:focus-visible{ outline:3px solid var(--blue); outline-offset:2px; }
 
-@media (max-width:480px){
+@media (max-width:479.98px){
   .breadcrumb{ font-size:13px; padding:14px 16px; }
   .composer{ margin-bottom:10px; }
 }

@@ -454,7 +454,7 @@
   text-decoration: underline;
 }
 
-@media (max-width:640px) {
+@media (max-width:767.98px) {
   .trends {
     padding: 16px 14px;
   }

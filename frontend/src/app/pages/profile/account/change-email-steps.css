@@ -44,7 +44,7 @@
 .ce-confirm-desc{ margin:6px 0 0; font-size:14px; color:#6F80A6; }
 .ce-confirm-actions{ display:flex; flex-direction:column; align-items:center; width:min(100%, 320px); }
 
-@media (max-width:420px){
+@media (max-width:479.98px){
   .ce-steps li{ width:96px; }
   .ce-steps .label{ font-size:12px; }
 }

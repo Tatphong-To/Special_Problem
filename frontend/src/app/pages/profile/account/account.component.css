@@ -89,7 +89,7 @@
 .toast svg{ width:18px; height:18px; flex:none; fill:none; stroke:var(--cream-text); stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
 @keyframes toast-in{ from{ opacity:0; transform:translate(-50%, -10px); } }
 
-@media (max-width:900px){
+@media (max-width:1023.98px){
   .info{ grid-template-columns:1fr; padding:0; }
   .row, .row.full{ grid-template-columns:minmax(110px, 38%) 1fr; }
 }

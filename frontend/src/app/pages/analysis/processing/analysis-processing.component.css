@@ -24,7 +24,7 @@
 .fail-icon svg{ width:40px; height:40px; fill:none; stroke:#A12A2A; stroke-width:1.8; stroke-linecap:round; }
 .fail-actions{ display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
 
-@media (max-width:640px){
+@media (max-width:767.98px){
   .steps{ flex-direction:column; gap:6px; }
   .arrow{ width:1.5px; height:18px; }
   .arrow::after{ right:-4px; top:auto; bottom:-1px; border:4.5px solid transparent; border-top:7px solid #3a3a3a; border-bottom:none; }

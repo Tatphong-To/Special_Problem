@@ -45,7 +45,7 @@
 .am-btns{ display:flex; gap:10px; margin-left:auto; }
 .am-btns .btn-primary, .am-btns .btn-soft{ padding:9px 22px; font-size:14px; }
 
-@media (max-width:640px){
+@media (max-width:767.98px){
   .am-backdrop{ padding:8px; align-items:stretch; }
   .am-dialog{ max-width:none; height:auto; max-height:none; }
   .am-head{ padding:14px 14px 4px; }

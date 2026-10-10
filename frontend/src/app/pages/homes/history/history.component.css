@@ -41,16 +41,16 @@
 .stat-empty{ font-size:12px; font-weight:400; color:#8a8a8a; }
 
 
-@media (max-width:1024px){
+@media (max-width:1199.98px){
   .hero{ grid-template-columns:110px 1fr; }
   .hero-art-right{ display:none; }
 }
-@media (max-width:700px){
+@media (max-width:767.98px){
   .hero{ grid-template-columns:1fr; padding:18px 16px; }
   .hero-art-left{ display:none; }
   .stats{ grid-template-columns:1fr; }
 }
-@media (max-width:480px){
+@media (max-width:479.98px){
   .breadcrumb{ font-size:15px; padding:16px; }
   .content{ padding:22px 16px 48px; }
 }

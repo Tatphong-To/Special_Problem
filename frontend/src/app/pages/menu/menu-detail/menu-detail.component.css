@@ -168,7 +168,7 @@
   border-top:6px solid #FDEBB0;
 }
 
-@media (max-width:760px){
+@media (max-width:767.98px){
   .hero{ flex-direction:column; gap:18px; }
   .hero-chips{
     position:static;
@@ -179,7 +179,7 @@
   }
   .hero-chips .chip:nth-child(n){ transform:none; }
 }
-@media (max-width:480px){
+@media (max-width:479.98px){
   .breadcrumb{ font-size:15px; padding:16px; }
 }
 @media (prefers-reduced-motion:reduce){

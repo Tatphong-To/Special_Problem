@@ -207,7 +207,7 @@ button.ing-chip{ font-family:inherit; border:0; cursor:pointer; }
 @media (max-width:1023.98px){
   .ingredients{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
 }
-@media (max-width:599.98px){
+@media (max-width:767.98px){
   .ingredients{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px 8px; }
   .ing-box{ padding:16px 10px; }
   .ing-chip{ font-size:13px; padding:6px 12px; }

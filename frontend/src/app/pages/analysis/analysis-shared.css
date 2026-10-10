@@ -29,7 +29,7 @@
 .btn-primary svg, .btn-soft svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 .btn-primary:focus-visible, .btn-soft:focus-visible, .crumb-link:focus-visible{ outline:3px solid #A9C6F0; outline-offset:2px; }
 
-@media (max-width:480px){
+@media (max-width:479.98px){
   .breadcrumb{ font-size:15px; padding:16px; }
   .content{ padding:20px 16px 48px; }
 }

@@ -44,7 +44,7 @@
 .menu-img:focus-visible, .menu-name:focus-visible, .btn-outline:focus-visible, .btn-like:focus-visible, .btn-liked:focus-visible,
 .link-btn:focus-visible{ outline:3px solid #1F2D4D; outline-offset:2px; }
 
-@media (max-width:760px){
+@media (max-width:767.98px){
   .multi .menus{ grid-template-columns:minmax(0, 1fr); justify-items:center; }
   .multi .menu-img{ width:min(220px, 100%); }
   .bubble, .bot-card, .bot-card.multi{ max-width:calc(100% - 40px); }

@@ -267,7 +267,7 @@
   background:var(--maroon-deep);
 }
 
-@media (max-width:640px){
+@media (max-width:767.98px){
   .hero-img{ height:60vw; }
   .feature-section{ gap:18px; margin-top:-40px; }
   .feature-card{ width:100%; max-width:340px; padding:18px 20px; gap:16px; }

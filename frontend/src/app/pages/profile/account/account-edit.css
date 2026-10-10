@@ -62,7 +62,7 @@
 
 button:focus-visible, .radio input:focus-visible{ outline:3px solid #A9C6F0; outline-offset:2px; }
 
-@media (max-width:900px){
+@media (max-width:1023.98px){
   .edit-grid{ grid-template-columns:1fr; padding:0; }
   .field, .field.full{ grid-template-columns:1fr; gap:4px; }
   .field > label, .field > .label{ min-height:auto; }

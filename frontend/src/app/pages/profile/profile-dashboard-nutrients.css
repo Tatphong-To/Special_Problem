@@ -241,7 +241,7 @@
   line-height: 1.6;
 }
 
-@media (max-width:760px) {
+@media (max-width:767.98px) {
   .nt-grid {
     grid-template-columns: 1fr;
     max-width: none;
