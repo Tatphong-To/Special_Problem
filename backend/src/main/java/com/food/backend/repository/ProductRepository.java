@@ -37,6 +37,38 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
             """, nativeQuery = true)
     List<IngredientMedia> findMediaForIngredients(@Param("ingredientIds") java.util.Collection<UUID> ingredientIds);
 
+    /** สินค้าเปรียบเทียบราคาในกล่อง "สนใจซื้อ" (หน้ารายละเอียดเมนู) */
+    interface IngredientOffer {
+        UUID getIngredientId();
+
+        String getSource();
+
+        String getProductName();
+
+        BigDecimal getPrice();
+
+        String getImageUrl();
+
+        String getSourceUrl();
+
+        java.time.Instant getScrapedAt();
+    }
+
+    /**
+     * ร้านละ 1 สินค้าต่อวัตถุดิบ: เฉพาะที่มีทั้งรูปและลิงก์ http(s), เลือกราคาถูกสุดของร้านนั้น (คงที่ด้วย product_id)
+     */
+    @Query(value = """
+            SELECT DISTINCT ON (ingredient_id, lower(source))
+                   ingredient_id AS ingredientId, source, product_name AS productName, price,
+                   image_url AS imageUrl, source_url AS sourceUrl, scraped_at AS scrapedAt
+            FROM product
+            WHERE ingredient_id IN (:ingredientIds)
+              AND image_url ~* '^https?://'
+              AND source_url ~* '^https?://'
+            ORDER BY ingredient_id, lower(source), price ASC NULLS LAST, product_id
+            """, nativeQuery = true)
+    List<IngredientOffer> findOffersForIngredients(@Param("ingredientIds") java.util.Collection<UUID> ingredientIds);
+
     String FILTER_WHERE = """
             WHERE ingredient_id = CAST(:ingredientId AS uuid)
               AND (CAST(:minPrice AS numeric) IS NULL OR price >= CAST(:minPrice AS numeric))

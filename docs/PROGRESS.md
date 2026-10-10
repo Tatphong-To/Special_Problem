@@ -1461,3 +1461,14 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   ชุดเดิม 17 ชุดผ่าน — ปรับ ui_spin2 (เช็กหน้าเมนูให้ตรง layout ใหม่: ลิงก์ = a.ing-link + a.ing-chip-link, ไม่มีลิงก์ = ป้าย,
   "ความสูงเท่ากัน" → "ชิดบนต่อแถว") และ ui_ai_chat (เช็ก "ไม่เอาของหวาน" ใช้นิยามขั้น 5.1 เหมือน bf715ca — เดิมล้มสุ่มเพราะนับ
   ต้มจืด "หวานเค็มกำลังดี"/ไก่หวาน/ขนมจีนซาวน้ำเป็นของหวาน; ผ่าน 3/3 รอบ)
+
+## 2026-10-10 (หน้ารายละเอียดเมนู: กล่องเปรียบเทียบสินค้า Big C / Lotus's)
+- สำรวจข้อมูลสินค้า: product มี ร้าน (source BigC/Lotus), ชื่อ, ราคา (ครบทุกแถว), รูป, ลิงก์ — **ไม่มี** ขนาด/หน่วยขาย แยกคอลัมน์
+  (raw/clean CSV ก็ไม่มี) และ scraped_at เป็น null ทุกแถว. BigC 1,378 ชิ้น (จับคู่วัตถุดิบ 199), Lotus 5,813 (จับคู่ 965);
+  ต่อวัตถุดิบ: BigC สูงสุด 3 เฉลี่ย 1.24, Lotus สูงสุด 3 เฉลี่ย 1.89. วัตถุดิบที่ใช้ในสูตร 2,119 ตัว (นับเฉพาะสินค้าที่มีรูป+ลิงก์ http):
+  2 ร้าน 109 · BigC อย่างเดียว 52 · Lotus อย่างเดียว 402 · ไม่มีเลย 1,556
+- [A: ProductRepository.findOffersForIngredients, service/browse/ProductOffers, RecipeDetail.Ingredient.products/ProductOffer,
+  RecipeQueryService] GET /api/recipes/{id} เพิ่ม `products` ท้าย ingredient (ฟิลด์เดิม/imageUrl/linkUrl ไม่เปลี่ยน):
+  ร้านละ ≤1 = ถูกสุดที่มีรูป+ลิงก์ http(s), เรียง BIGC → LOTUS. size อ่านจากท้ายชื่อสินค้า ("10 แผ่น 200 กรัม"), unit มีเฉพาะ
+  "…กก.ละ" → "กก." (นอกนั้น null), collectedAt = scraped_at (ตอนนี้ null ทั้งหมด → หน้าเว็บแสดง "ราคาอาจเปลี่ยนแปลงได้").
+  เทสต์ ProductOffersTest 4 + RecipeDetailProductsTest 2 ผ่าน

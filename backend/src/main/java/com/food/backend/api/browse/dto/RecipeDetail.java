@@ -37,6 +37,7 @@ public record RecipeDetail(
     /**
      * @param imageUrl รูปจากสินค้าที่จับคู่ได้ (Lotus/Big C) — ไม่มี → null
      * @param linkUrl  ลิงก์สินค้า http/https เท่านั้น — ไม่มี/ไม่ปลอดภัย → null
+     * @param products สินค้าเปรียบเทียบ ร้านละไม่เกิน 1 (ถูกสุดที่มีรูป+ลิงก์), เรียง BIGC ก่อน LOTUS — ไม่มี → []
      */
     public record Ingredient(
             UUID ingredientId,
@@ -46,7 +47,28 @@ public record RecipeDetail(
             String quantityText,
             Integer position,
             String imageUrl,
-            String linkUrl
+            String linkUrl,
+            List<ProductOffer> products
+    ) {
+    }
+
+    /**
+     * @param store       BIGC | LOTUS
+     * @param name        ชื่อสินค้า (ตัดขนาดท้ายชื่อออกไปไว้ที่ size)
+     * @param size        ขนาด/น้ำหนักที่อ่านจากท้ายชื่อ เช่น "500 กรัม" — อ่านไม่ได้ → null
+     * @param unit        หน่วยขาย — ข้อมูลต้นทางไม่มีแยก; มีเฉพาะสินค้าชั่งขาย "…กก.ละ" → "กก." นอกนั้น null
+     * @param price       ไม่มี → null
+     * @param collectedAt วันที่เก็บข้อมูล (product.scraped_at) — ไม่มี → null
+     */
+    public record ProductOffer(
+            String store,
+            String name,
+            String size,
+            String unit,
+            BigDecimal price,
+            String imageUrl,
+            String url,
+            java.time.LocalDate collectedAt
     ) {
     }
 

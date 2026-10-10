@@ -15,6 +15,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -60,13 +61,17 @@ public class RecipeQueryService {
 
         List<RecipeIngredient> rows = recipeIngredients.findByRecipeMenuIdOrderByPosition(id);
         Map<UUID, ProductRepository.IngredientMedia> media = new HashMap<>();
+        Map<UUID, List<ProductRepository.IngredientOffer>> offers = new HashMap<>();
         Set<UUID> ingredientIds = new HashSet<>();
         rows.forEach(ri -> ingredientIds.add(ri.getIngredient().getId()));
         if (!ingredientIds.isEmpty()) {
             products.findMediaForIngredients(ingredientIds).forEach(m -> media.put(m.getIngredientId(), m));
+            products.findOffersForIngredients(ingredientIds)
+                    .forEach(o -> offers.computeIfAbsent(o.getIngredientId(), k -> new ArrayList<>()).add(o));
         }
         List<RecipeDetail.Ingredient> ings = rows.stream()
-                .map(ri -> toIngredient(ri, media.get(ri.getIngredient().getId()))).toList();
+                .map(ri -> toIngredient(ri, media.get(ri.getIngredient().getId()),
+                        offers.getOrDefault(ri.getIngredient().getId(), List.of()))).toList();
         List<RecipeDetail.Step> steps = recipeSteps.findByRecipeMenuIdOrderByStepNumber(id).stream()
                 .map(st -> new RecipeDetail.Step(st.getStepNumber(), st.getInstruction(), null,
                         presentation.stepText(st.getInstruction())))
@@ -81,12 +86,14 @@ public class RecipeQueryService {
         );
     }
 
-    private RecipeDetail.Ingredient toIngredient(RecipeIngredient ri, ProductRepository.IngredientMedia m) {
+    private RecipeDetail.Ingredient toIngredient(RecipeIngredient ri, ProductRepository.IngredientMedia m,
+                                                 List<ProductRepository.IngredientOffer> offers) {
         return new RecipeDetail.Ingredient(
                 ri.getIngredient().getId(), ri.getIngredient().getName(),
                 ri.getQuantity(), ri.getUnit(), blankToNull(ri.getQuantityText()), ri.getPosition(),
                 m == null ? null : RecipePresentation.safeHttpUrl(m.getImageUrl()),
-                m == null ? null : RecipePresentation.safeHttpUrl(m.getSourceUrl())
+                m == null ? null : RecipePresentation.safeHttpUrl(m.getSourceUrl()),
+                ProductOffers.of(offers)
         );
     }
 
