@@ -264,8 +264,10 @@ with sync_playwright() as p:
                   stat(page, "meals").startswith("-") and "ยังไม่มีข้อมูล" in stat(page, "meals")
                   and stat(page, "score").startswith("คะแนนพฤติกรรม -"), [stat(page, "meals"), stat(page, "score")])
             check("empty user: analyses empty state", "ยังไม่มีประวัติการวิเคราะห์ในช่วงนี้" in page.inner_text(".analyses"))
-            check("hero art placeholders show paths", "images/history/hotpot.png" in page.inner_text(".hero")
-                  and "images/history/veggies.png" in page.inner_text(".hero"))
+            art = page.evaluate("""[...document.querySelectorAll('.hero img')].filter(i => i.complete && i.naturalWidth > 0)
+                .map(i => i.getAttribute('src'))""")
+            check("hero art: hotpot + veggies images load (no placeholder)",
+                  "images/history/hotpot.png" in art and "images/history/veggies.png" in art and page.locator(".hero .art-ph").count() == 0, art)
             page.click(".liked .empty-btn"); page.wait_for_url("**/recommend/random")
             check("'ไปสุ่มเมนู' → /recommend/random", page.url.endswith("/recommend/random"))
             page.go_back(); page.wait_for_selector(".liked .empty")

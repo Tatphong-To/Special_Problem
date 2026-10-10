@@ -1827,3 +1827,7 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - [pages/profile/profile-layout.component.css, tests/e2e/ui_dashboard.py] ≤ 479.98px แท็บ บัญชีของฉัน/Dashboard/ประวัติ/ออกจากระบบ เป็นตาราง 2×2
   (เดิมแถวเดียวเลื่อนได้ "ออกจากระบบ" ถูกตัดที่ขอบขวาโดยไม่มีอะไรบอก); ช่องสูง ≥ 44px ตัวอักษร 14px (เดิม 12.5). 768+ ไม่เปลี่ยน.
   ui_dashboard ตรวจ 2 แถวแทน 1 แถว → 13/13 · ui_profile 45/45 · ui_dashboard_data 31/31
+
+## 2026-10-10 (เทสต์ ui_history ที่ล้าสมัย)
+- [tests/e2e/ui_history.py] ข้อ "hero art placeholders show paths" ล้มเพราะรูป images/history/hotpot.png, veggies.png ถูกเพิ่มแล้ว (6fbde06)
+  → เปลี่ยนเป็นตรวจว่ารูปทั้งสองโหลดได้และไม่มี placeholder · ui_history 52/52
