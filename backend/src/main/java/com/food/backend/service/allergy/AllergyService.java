@@ -62,8 +62,19 @@ public class AllergyService {
 
     /** เมนูที่ต้องตัดสำหรับผู้ใช้คนนี้ (ไม่ login / ไม่มีอาหารที่แพ้ → ว่าง) */
     public Set<UUID> blockedMenus(UUID userId) {
-        Allergies a = of(userId);
-        if (a.isEmpty()) return Set.of();
+        return blockedMenus(of(userId));
+    }
+
+    /**
+     * login → ค่าจาก DB เสมอ (ไม่สนค่าที่ส่งมา); guest → ค่าที่ส่งมากับคำขอ (ตรวจด้วย {@link #validate} แล้ว, ใช้ในหน่วยความจำเท่านั้น)
+     */
+    public Allergies effective(UUID userId, Allergies guest) {
+        return userId != null ? of(userId) : guest == null ? Allergies.NONE : guest;
+    }
+
+    /** เมนูที่ต้องตัดสำหรับอาหารที่แพ้ชุดนี้ (ว่าง → ว่าง) */
+    public Set<UUID> blockedMenus(Allergies a) {
+        if (a == null || a.isEmpty()) return Set.of();
         Set<UUID> out = new HashSet<>();
         index().forEach((id, m) -> { if (matcher.blocked(m.shortName(), m.ingredients(), a)) out.add(id); });
         return out;
@@ -74,8 +85,11 @@ public class AllergyService {
      * เรียงตามจำนวนเมนูที่ตัด (มากก่อน) ไม่เกิน limit รายการ
      */
     public List<String> causes(UUID userId, Collection<UUID> menuIds, int limit) {
-        Allergies a = of(userId);
-        if (a.isEmpty() || menuIds.isEmpty()) return List.of();
+        return causes(of(userId), menuIds, limit);
+    }
+
+    public List<String> causes(Allergies a, Collection<UUID> menuIds, int limit) {
+        if (a == null || a.isEmpty() || menuIds.isEmpty()) return List.of();
         Map<UUID, MenuText> idx = index();
         Map<String, Integer> count = new LinkedHashMap<>();
         for (UUID id : menuIds) {

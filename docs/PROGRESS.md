@@ -1635,3 +1635,16 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   ui_trends 24/24 ใหม่ (ตำแหน่ง, ปุ่มแยก, ข้อความสรุป, จุด/เส้นขาด/แกน/แถบ/tooltip, กดจุด + Enter → ผลวันนั้น, ตาราง sr, 30 วันข้อมูลเปลี่ยน,
   empty state, ครบทุกหมู่, 390 ไม่ล้น + กราฟกว้าง 330) · ui_dashboard_data 31/31 · ui_ai_chat 40/40.
   ภาพ: scratchpad shots_trends/{trends_7d_1440, trends_30d_1440, trends_empty_1440, trends_7d_390, trends_empty_390}.png
+
+## 2026-10-10 (pop-up ความชอบ: ขั้น "อาหารที่แพ้" — ส่วน backend)
+- [service/allergy/AllergyService (effective, blockedMenus(Allergies), causes(Allergies,…)), api/random/RandomSpinController
+  (SpinRequest + allergies), service/random/RandomSpinService.spin(…, guestAllergies), api/airecommend/AiRecommendController
+  (ChatRequest + allergies), service/airecommend/AiChatService (Subject + guestAllergies, constructor 4 ตัวเดิมยังใช้ได้)]
+  guest ส่งอาหารที่แพ้ {keys, custom} มากับ body ของ POST /api/recommend/random/spin และ /api/recommend/ai/chat →
+  ตรวจด้วย AllergyService.validate เดียวกับ PATCH /api/users/me ก่อนตัดโควตา (ผิด → 400 fieldErrors.allergies, โควตาไม่หาย)
+  แล้วกรองด้วย blockedMenus เดิม ในหน่วยความจำเท่านั้น (ไม่บันทึกที่ไหน). login → ใช้ users.allergies จาก DB เสมอ ไม่สนค่าใน body.
+  แบนเนอร์ (GET) ไม่รับอาหารที่แพ้ของ guest — ไม่ใส่ข้อมูลสุขภาพใน URL/query (เข้า access log)
+- เทสต์: GuestAllergyControllerTest 4 ใหม่ (guest สุ่ม 6 ครั้งแพ้กุ้ง+ผักชี ไม่ได้เมนูที่ถูกตัด + แพ้ทุกอย่าง → 503; ค่าผิด/ยาวเกิน 30 → 400
+  และโควตายัง 1; login ส่งค่าปลอม → ใช้ DB ทั้งสองทาง; แชต guest แพ้กุ้ง "ต้มยำกุ้ง" → เหตุผล + ไม่มีเมนูที่ถูกตัด, ค่าผิด 400,
+  login ส่งแพ้กุ้งปลอม → ได้ต้มยำกุ้งปกติ) · AiRecommendControllerTest 16, AiChatServiceMultiMealTest 5, RandomSpinRollbackTest 1,
+  RandomMenuPickerTest 7, AllergenMatcherTest 5, AccountControllerTest 10 ผ่าน

@@ -48,7 +48,8 @@ public class RandomSpinController {
     }
 
     /** guest ต้องส่ง preferences; ผู้ใช้ login ไม่ต้อง (ใช้โปรไฟล์ความชอบจาก DB) */
-    public record SpinRequest(List<String> preferences) {
+    /** guest: preferences + allergies (อาหารที่แพ้ — ใช้ในหน่วยความจำ ไม่บันทึก); login: ไม่สนทั้งสองช่อง (ใช้ค่าใน DB) */
+    public record SpinRequest(List<String> preferences, com.food.backend.api.account.dto.ProfileFields.AllergiesInput allergies) {
     }
 
     /** spinId ใช้อ้างอิงตอนกดถูกใจ; liked = เมนูนี้ถูกใจไว้แล้ว (guest = false เสมอ) */
@@ -96,12 +97,16 @@ public class RandomSpinController {
                              HttpServletRequest request, HttpServletResponse response) {
         Subject subject = subject(principal, request, response);
         List<String> guestPreferences = null;
+        var guestAllergies = com.food.backend.service.allergy.Allergies.NONE;
         if (subject instanceof GuestSubject) {
-            // ตรวจก่อนตัดโควตา — preference ผิดต้องไม่เสียสิทธิ์
+            // ตรวจก่อนตัดโควตา — preference / อาหารที่แพ้ผิดต้องไม่เสียสิทธิ์ (กฎเดียวกับ PATCH /api/users/me)
             guestPreferences = body == null ? null : body.preferences();
             requireValid(guestPreferences);
+            if (body != null && body.allergies() != null) {
+                guestAllergies = allergies.validate(body.allergies().keys(), body.allergies().custom());
+            }
         }
-        var out = spins.spin(subject, guestPreferences);
+        var out = spins.spin(subject, guestPreferences, guestAllergies);
         Quota q = out.quota();
         return new SpinResponse(q.remaining(), q.limit(), q.resetsAt(), out.spinId(), out.recipe(), out.liked());
     }

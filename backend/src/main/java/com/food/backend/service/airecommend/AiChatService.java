@@ -50,7 +50,13 @@ public class AiChatService {
     private static final int LOCK_STRIPES = 256;
 
     /** ผู้ถาม: login (userId) หรือ guest (anonId ใน cookie, anonKey = HMAC สำหรับเก็บประวัติ, ipHash) */
-    public record Subject(UUID userId, String anonId, String anonKey, String ipHash) {
+    /** guestAllergies = อาหารที่แพ้ที่ guest ส่งมากับคำขอ (ตรวจแล้ว, ไม่บันทึก) — login ใช้ค่าใน DB เสมอ */
+    public record Subject(UUID userId, String anonId, String anonKey, String ipHash,
+                          com.food.backend.service.allergy.Allergies guestAllergies) {
+        public Subject(UUID userId, String anonId, String anonKey, String ipHash) {
+            this(userId, anonId, anonKey, ipHash, com.food.backend.service.allergy.Allergies.NONE);
+        }
+
         String lockKey() {
             return userId != null ? "u:" + userId : "g:" + anonKey;
         }
@@ -385,11 +391,11 @@ public class AiChatService {
      * (ไม่เกิน 3 รายการ); ไม่ใช่สาเหตุ / ไม่ login / ไม่มีอาหารที่แพ้ → ว่าง (ใช้ข้อความ "ไม่พบ" เดิม)
      */
     private List<String> allergyCauses(Subject s, java.util.function.Function<Collection<Menu>, List<UUID>> pool) {
-        if (s.userId() == null) return List.of();
-        Set<UUID> blocked = allergies.blockedMenus(s.userId());
-        if (blocked.isEmpty()) return List.of();
+        var a = allergies.effective(s.userId(), s.guestAllergies());
+        Set<UUID> blocked = allergies.blockedMenus(a);
+        if (blocked == null || blocked.isEmpty()) return List.of();
         List<UUID> hidden = pool.apply(index.menus().values()).stream().filter(blocked::contains).distinct().toList();
-        return allergies.causes(s.userId(), hidden, ALLERGY_CAUSES_MAX);
+        return allergies.causes(a, hidden, ALLERGY_CAUSES_MAX);
     }
 
     /**
@@ -428,9 +434,9 @@ public class AiChatService {
 
     /** เมนูทั้งหมดที่ไม่มีอาหารที่ผู้ใช้แพ้ (allergens.yml) — ตัดก่อนสร้างกอง จึงเป็นข้อห้ามเด็ดขาดทุกโหมด */
     private Collection<Menu> allowedMenus(Subject s) {
-        Set<UUID> blocked = allergies.blockedMenus(s.userId());
+        Set<UUID> blocked = allergies.blockedMenus(allergies.effective(s.userId(), s.guestAllergies()));
         Collection<Menu> all = index.menus().values();
-        return blocked.isEmpty() ? all : all.stream().filter(m -> !blocked.contains(m.id())).toList();
+        return blocked == null || blocked.isEmpty() ? all : all.stream().filter(m -> !blocked.contains(m.id())).toList();
     }
 
     private static JsonNode json(Set<String> tags) {

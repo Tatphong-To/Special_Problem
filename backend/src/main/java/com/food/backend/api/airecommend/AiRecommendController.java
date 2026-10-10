@@ -34,8 +34,9 @@ public class AiRecommendController {
      * mode: new (ข้อความใหม่, นับโควตา) | more ("ขอเมนูอื่น" ใช้ conditionsToken, ไม่นับโควตา).
      * meal + excludeIds: "ขอเมนูอื่น" ของมื้อเดียวในคำตอบหลายมื้อ — excludeIds = เมนูที่กำลังแสดงในคำตอบนั้น (ไม่เลือกซ้ำ)
      */
+    /** allergies: อาหารที่แพ้ของ guest (หน่วยความจำของหน้าเว็บ ไม่บันทึก) — login ไม่สนช่องนี้ (ใช้ค่าใน DB) */
     public record ChatRequest(String message, List<ChatTurn> history, String mode, String conditionsToken, String meal,
-                              List<UUID> excludeIds) {
+                              List<UUID> excludeIds, com.food.backend.api.account.dto.ProfileFields.AllergiesInput allergies) {
     }
 
     /** groups: คำขอหลายมื้อ → เมนูแยกต่อมื้อ (ว่าง = มื้อเดียว/ไม่ระบุ); recipes = ทุกเมนูรวมกัน */
@@ -53,8 +54,11 @@ public class AiRecommendController {
     private final AiChatService chat;
     private final AnonymousIdService anonIds;
     private final IpHasher ipHasher;
+    private final com.food.backend.service.allergy.AllergyService allergies;
 
-    public AiRecommendController(AiChatService chat, AnonymousIdService anonIds, IpHasher ipHasher) {
+    public AiRecommendController(AiChatService chat, AnonymousIdService anonIds, IpHasher ipHasher,
+                                 com.food.backend.service.allergy.AllergyService allergies) {
+        this.allergies = allergies;
         this.chat = chat;
         this.anonIds = anonIds;
         this.ipHasher = ipHasher;
@@ -72,6 +76,11 @@ public class AiRecommendController {
     public ChatResponse chat(@AuthenticationPrincipal AuthPrincipal principal, @RequestBody ChatRequest body,
                              HttpServletRequest request, HttpServletResponse response) {
         Subject s = subject(principal, request, response);
+        if (s.userId() == null && body.allergies() != null) {
+            // ตรวจก่อนนับโควตา (กฎเดียวกับ PATCH /api/users/me) — ผิด → 400 fieldErrors.allergies
+            s = new Subject(null, s.anonId(), s.anonKey(), s.ipHash(),
+                    allergies.validate(body.allergies().keys(), body.allergies().custom()));
+        }
         List<UUID> exclude = body.excludeIds() == null ? List.of()
                 : body.excludeIds().stream().filter(java.util.Objects::nonNull).limit(MAX_EXCLUDE).toList();
         var r = chat.chat(s, body.message(), body.history(), body.mode(), body.conditionsToken(), body.meal(), exclude);

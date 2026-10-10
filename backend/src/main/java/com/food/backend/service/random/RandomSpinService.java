@@ -87,6 +87,13 @@ public class RandomSpinService {
      */
     @Transactional
     public SpinOutcome spin(Subject subject, List<String> guestPreferences) {
+        return spin(subject, guestPreferences, com.food.backend.service.allergy.Allergies.NONE);
+    }
+
+    /** @param guestAllergies อาหารที่แพ้ที่ guest ส่งมา (ตรวจแล้ว) — login ไม่ใช้ค่านี้ (ใช้ users.allergies เสมอ) */
+    @Transactional
+    public SpinOutcome spin(Subject subject, List<String> guestPreferences,
+                            com.food.backend.service.allergy.Allergies guestAllergies) {
         Quota q = quota.consume(subject);
 
         Owner owner;
@@ -102,9 +109,10 @@ public class RandomSpinService {
             owner = Owner.guest(anonIds.hashKey(((GuestSubject) subject).anonId()));
             popupKeys = guestPreferences;
             profile = profiles.fromPopup(guestPreferences);
+            blocked = allergies.blockedMenus(guestAllergies);
         }
 
-        Set<UUID> allergyBlocked = blocked;   // อาหารที่แพ้ (login) — ตัดเสมอ
+        Set<UUID> allergyBlocked = blocked;   // อาหารที่แพ้ (login: DB, guest: ค่าที่ส่งมา) — ตัดเสมอ
         OffsetDateTime now = OffsetDateTime.now(clock);
         var recent = history.recentRecipeIds(owner, now.minusDays(pickProps.recentDays()));
         var candidates = recipes.findBannerCandidates().stream()
