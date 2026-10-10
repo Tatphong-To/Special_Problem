@@ -149,6 +149,11 @@ public class PoolBuilder {
                 && c.includeKeywords().stream().allMatch(w -> includeLevel(m, w) != Level.NONE);
     }
 
+    /** ตรงอย่างน้อย 1 คำที่พูดถึง (เมนูใกล้เคียงตอนเมนูที่ตรงทุกคำถูกตัดเพราะอาหารที่แพ้) */
+    boolean matchesAnyInclude(Menu m, Conditions c) {
+        return m != null && c.includeKeywords().stream().anyMatch(w -> includeLevel(m, w) != Level.NONE);
+    }
+
     /** text มีคำนั้น หลังลบคำยกเว้น (เช่น ฟักทอง ใน "เมล็ดฟักทอง" ไม่นับ) */
     private boolean has(String text, String w) {
         if (text == null) return false;

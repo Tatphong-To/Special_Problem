@@ -281,13 +281,30 @@ class AiRecommendControllerTest {
     }
 
     @Test
-    void notFoundBecauseOfAllergyTellsTheReason() throws Exception {
+    void allergyBlocksExactMatch_reasonThenSafeAlternative() throws Exception {
         Session s = register();
         jdbc.update("UPDATE users SET allergies = '{\"keys\":[\"shrimp\"],\"custom\":[]}'::jsonb WHERE id = ?", s.userId());
-        JsonNode r = ask(s, "ต้มยำกุ้ง");
-        assertThat(r.get("recipes")).isEmpty();
-        assertThat(r.get("reply").asText())
-                .isEqualTo("เมนูที่ตรงกับที่ขอมีกุ้งซึ่งคุณระบุว่าแพ้ ลองบอกความต้องการแบบอื่นดูนะ");
+        Map<UUID, MenuIndex.Menu> menus = index.menus();
+
+        // ต้มยำกุ้ง → เหตุผล (template) + ต้มยำที่ไม่มีกุ้ง/กะปิ ในคำตอบเดียว; ถามซ้ำ → ลำดับกันซ้ำ (ไม่ซ้ำเมนูเดิมทันที)
+        Set<String> seen = new HashSet<>();
+        for (int i = 0; i < 2; i++) {
+            JsonNode r = ask(s, "ต้มยำกุ้ง");
+            assertThat(r.get("recipes")).isNotEmpty();
+            String reply = r.get("reply").asText();
+            assertThat(reply).startsWith("เมนูที่ตรงกับที่ขอมีกุ้งซึ่งคุณระบุว่าแพ้ ลอง").endsWith("แทนไหม");
+            for (String id : ids(r)) {
+                MenuIndex.Menu m = menus.get(UUID.fromString(id));
+                assertThat(m.text()).contains("ต้มยำ").doesNotContain("กุ้ง").doesNotContain("กะปิ");
+                assertThat(reply).contains(m.shortName());
+                assertThat(seen.add(id)).as("ไม่ซ้ำกับคำตอบก่อน").isTrue();
+            }
+        }
+
+        // ไม่มีเมนูใกล้เคียง (ทุกเมนูที่มีคำว่ากุ้งถูกตัด) → แค่เหตุผล ไม่มีเมนู
+        JsonNode only = ask(s, "กุ้ง");
+        assertThat(only.get("recipes")).isEmpty();
+        assertThat(only.get("reply").asText()).isEqualTo("เมนูที่ตรงกับที่ขอมีกุ้งซึ่งคุณระบุว่าแพ้ ลองบอกความต้องการแบบอื่นดูนะ");
 
         // ไม่ได้แพ้ → เจอเมนูตามปกติ (ยืนยันว่าสาเหตุคืออาหารที่แพ้)
         jdbc.update("UPDATE users SET allergies = '[]'::jsonb WHERE id = ?", s.userId());
