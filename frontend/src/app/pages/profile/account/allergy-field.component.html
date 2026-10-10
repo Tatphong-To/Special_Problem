@@ -1,0 +1,38 @@
+@if (!editing) {
+  @if (viewLabels.length) {
+    <ul class="tags" aria-label="อาหารที่แพ้">
+      @for (t of viewLabels; track t) { <li class="tag">{{ t }}</li> }
+    </ul>
+  } @else {
+    <span class="muted">ไม่มี</span>
+  }
+} @else {
+  <div class="edit">
+    @if (options) {
+      <div class="choices" role="group" aria-label="อาหารที่แพ้ (ตัวเลือกมาตรฐาน)">
+        @for (o of options.items; track o.key) {
+          <button type="button" class="choice" [class.on]="selected(o.key)" [attr.aria-pressed]="selected(o.key)"
+                  (click)="toggle(o.key)">{{ o.label }}</button>
+        }
+      </div>
+    }
+    @if (value.custom.length) {
+      <ul class="tags custom" aria-label="อาหารที่แพ้ที่เพิ่มเอง">
+        @for (c of value.custom; track c) {
+          <li class="tag">{{ c }}
+            <button type="button" class="tag-x" [attr.aria-label]="'ลบ ' + c" (click)="remove(c)">✕</button>
+          </li>
+        }
+      </ul>
+    }
+    <div class="add-row">
+      <input id="pf-allergy-add" class="add-input" type="text" [value]="draft" (input)="draft = $any($event.target).value; error = ''"
+             (keydown)="onKeydown($event)" [attr.maxlength]="maxLength + 10"
+             placeholder="พิมพ์อาหารที่แพ้เพิ่มเอง แล้วกด Enter" aria-label="เพิ่มอาหารที่แพ้เอง"
+             [attr.aria-invalid]="!!error" aria-describedby="pf-allergy-error pf-allergy-note">
+      <button type="button" class="add-btn" (click)="add()" [disabled]="!draft.trim()">เพิ่ม</button>
+    </div>
+    @if (error) { <p id="pf-allergy-error" class="field-error" role="alert">{{ error }}</p> }
+    <p id="pf-allergy-note" class="note">ระบบกรองจากข้อมูลวัตถุดิบในสูตร อาจไม่ครบทุกส่วนผสม กรุณาตรวจสอบรายการวัตถุดิบก่อนรับประทาน</p>
+  </div>
+}

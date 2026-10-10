@@ -78,6 +78,10 @@
               {{ account.heightCm ?? '-' }}@if (account.heightCm !== null) {<span class="unit">ซม.</span>}
             </dd>
           </div>
+          <div class="row full allergy-row">
+            <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>อาหารที่แพ้</dt>
+            <dd><app-allergy-field [value]="allergyForm"></app-allergy-field></dd>
+          </div>
         </dl>
       } @else {
         <form class="edit-grid" (ngSubmit)="primaryAction()" novalidate>
@@ -163,6 +167,14 @@
                 <span class="unit-in" aria-hidden="true">ซม.</span>
               </div>
               @if (shownError('heightCm')) { <p id="pf-height-error" class="field-error" role="alert">{{ shownError('heightCm') }}</p> }
+            </div>
+          </div>
+          <div class="field full">
+            <span class="label" id="pf-allergy-label">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>อาหารที่แพ้
+            </span>
+            <div class="control" role="group" aria-labelledby="pf-allergy-label">
+              <app-allergy-field [editing]="true" [value]="allergyForm" (valueChange)="allergyForm = $event"></app-allergy-field>
             </div>
           </div>
           @if (formError) { <p class="form-error full" role="alert">{{ formError }}</p> }

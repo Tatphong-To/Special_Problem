@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { AllergyValue } from './allergy.service';
 
 export type Gender = 'male' | 'female' | 'other';
 
@@ -14,6 +15,8 @@ export interface Account {
   weightKg: number | null;
   heightCm: number | null;
   avatarUrl: string | null;
+  /** อาหารที่แพ้ — ไม่มี = keys/custom ว่าง (backend เก่าอาจไม่ส่ง) */
+  allergies?: AllergyValue;
 }
 
 /** ส่ง OTP สำเร็จ — cooldownSeconds = รอกี่วินาทีจึงขอใหม่ได้, expiresInSeconds = อายุรหัส */
@@ -30,6 +33,8 @@ export interface ProfileFields {
   gender: Gender | null;
   weightKg: number | null;
   heightCm: number | null;
+  /** ไม่ส่ง = ไม่เปลี่ยน; {keys: [], custom: []} = ล้าง */
+  allergies?: AllergyValue;
 }
 
 /** API หน้า "บัญชีของฉัน" (/api/users/me) — ต้อง login (interceptor แนบ JWT ให้) */

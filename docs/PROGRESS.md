@@ -1523,3 +1523,9 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   รับ allergies (null = ไม่เปลี่ยน, key ผิด/เกิน 10 รายการ/ยาวเกิน 30 → 400 fieldErrors.allergies). เมนูที่ถูกตัดต่อ key (จาก 711):
   shrimp 134 · crab 21 · shellfish 149 · fish 256 (น้ำปลา) · peanut 43 · soy 214 · milk 124 · egg 193 · wheat 146 · sesame 61.
   เทสต์: AllergenMatcherTest 4 (คำแฝง/คำยกเว้น/custom/array เดิม/ทุก key ตัดบางเมนู) + AccountControllerTest 10 (+2 allergies) ผ่าน
+- [B: frontend allergy.service.ts (ใหม่), pages/profile/account/allergy-field.component.* (ใหม่), account.component.{ts,html},
+  account.service.ts] แถว "อาหารที่แพ้" ใต้ส่วนสูง: โหมดดู = ป้ายแดงอ่อน (ว่าง → "ไม่มี"); โหมดแก้ไข = ป้ายตัวเลือกมาตรฐาน 10 ตัว
+  (จาก GET /api/allergens) กดเลือก/ยกเลิก + ช่องพิมพ์เพิ่มเอง (Enter เพิ่มเป็นป้าย ไม่ส่งฟอร์ม, ✕ ลบ, เตือนเกิน 30 ตัวอักษร/10 รายการ)
+  + ข้อความเล็ก "ระบบกรองจากข้อมูลวัตถุดิบในสูตร…". ใช้ปุ่ม ยกเลิก/บันทึกการเปลี่ยนแปลง เดิม (dirty รวมอาหารที่แพ้), error
+  fieldErrors.allergies แสดงในฟอร์ม. เทสต์: ng build ผ่าน · ui_allergy 15/15 (API validate 3 + โปรไฟล์ 12).
+  หมายเหตุเทสต์: app ใช้ eventCoalescing → DOM อัปเดตเฟรมถัดไป ต้องรอสั้น ๆ หลังกดก่อนอ่านค่า

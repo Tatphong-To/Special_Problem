@@ -10,6 +10,8 @@ import { ProfileStateService } from '../profile-state.service';
 import { ConfirmDialogComponent } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { ChangePasswordDialogComponent } from './change-password-dialog.component';
 import { ChangeEmailDialogComponent } from './change-email-dialog.component';
+import { AllergyFieldComponent } from './allergy-field.component';
+import { AllergyValue, NO_ALLERGIES, sameAllergies } from '../../../allergy.service';
 
 type Field = 'username' | 'age' | 'gender' | 'weightKg' | 'heightCm';
 
@@ -32,7 +34,7 @@ const TOAST_MS = 3500;
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [FormsModule, ConfirmDialogComponent, ChangePasswordDialogComponent, ChangeEmailDialogComponent],
+  imports: [AllergyFieldComponent, FormsModule, ConfirmDialogComponent, ChangePasswordDialogComponent, ChangeEmailDialogComponent],
   templateUrl: './account.component.html',
   styleUrls: ['./account.component.css', './account-edit.css']
 })
@@ -43,6 +45,9 @@ export class AccountComponent implements OnInit, OnDestroy, LeaveGuarded {
   loadError = '';
   editing = false;
   form: PersonalForm = this.toForm(null);
+  /** อาหารที่แพ้ (แยกจากช่องข้อความ — ป้ายกดเลือก/เพิ่มเอง) */
+  allergyForm: AllergyValue = NO_ALLERGIES;
+  private allergyOriginal: AllergyValue = NO_ALLERGIES;
   private original: PersonalForm = this.toForm(null);
   private touched = new Set<Field>();
   serverErrors: Partial<Record<Field, string>> = {};
@@ -76,6 +81,7 @@ export class AccountComponent implements OnInit, OnDestroy, LeaveGuarded {
       if (acc && !this.editing) {
         this.original = this.toForm(acc);
         this.form = { ...this.original };
+        this.resetAllergies(acc);
       }
     });
   }
@@ -115,7 +121,7 @@ export class AccountComponent implements OnInit, OnDestroy, LeaveGuarded {
   private readonly fields: Field[] = ['username', 'age', 'gender', 'weightKg', 'heightCm'];
 
   get dirty(): boolean {
-    return this.editing && this.fields.some(f => !this.same(f));
+    return this.editing && (this.fields.some(f => !this.same(f)) || !sameAllergies(this.allergyForm, this.allergyOriginal));
   }
 
   /** error ปัจจุบันของทุกช่อง (ใช้ตัดสินปุ่มบันทึก) */
@@ -161,6 +167,7 @@ export class AccountComponent implements OnInit, OnDestroy, LeaveGuarded {
     this.pwNeedsEmail = false;
     this.original = this.toForm(this.account);
     this.form = { ...this.original };
+    this.resetAllergies(this.account);
     this.touched.clear();
     this.serverErrors = {};
     this.formError = '';
@@ -190,6 +197,7 @@ export class AccountComponent implements OnInit, OnDestroy, LeaveGuarded {
     this.serverErrors = {};
     this.formError = '';
     this.form = { ...this.original };
+    this.allergyForm = this.allergyOriginal;
   }
 
   private profileFields(): ProfileFields {
@@ -198,7 +206,8 @@ export class AccountComponent implements OnInit, OnDestroy, LeaveGuarded {
       age: toNumberOrNull(this.form.age),
       gender: this.form.gender || null,
       weightKg: toNumberOrNull(this.form.weightKg),
-      heightCm: toNumberOrNull(this.form.heightCm)
+      heightCm: toNumberOrNull(this.form.heightCm),
+      allergies: { keys: [...this.allergyForm.keys], custom: [...this.allergyForm.custom] }
     };
   }
 
@@ -208,6 +217,7 @@ export class AccountComponent implements OnInit, OnDestroy, LeaveGuarded {
     this.state.account.set(acc);
     this.original = this.toForm(acc);
     this.form = { ...this.original };
+    this.resetAllergies(acc);
     this.auth.updateUser({ username: acc.username, email: acc.email, displayName: acc.displayName, avatarUrl: acc.avatarUrl });
     this.showToast('บันทึกข้อมูลแล้ว');
   }
@@ -221,7 +231,8 @@ export class AccountComponent implements OnInit, OnDestroy, LeaveGuarded {
       if (this.fields.includes(f)) mapped[f] = msg;
     }
     this.serverErrors = mapped;
-    this.formError = Object.keys(mapped).length ? '' : (e.message || 'บันทึกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
+    this.formError = Object.keys(mapped).length ? ''
+      : (e.fields['allergies'] || e.message || 'บันทึกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
   }
 
   // ---------- เปลี่ยน / เพิ่มอีเมล (pop-up: รหัสผ่าน → อีเมลใหม่ → OTP) ----------
@@ -328,6 +339,12 @@ export class AccountComponent implements OnInit, OnDestroy, LeaveGuarded {
   }
 
   // ---------- helpers ----------
+
+  private resetAllergies(acc: Account | null): void {
+    const a = acc?.allergies;
+    this.allergyOriginal = { keys: [...(a?.keys ?? [])], custom: [...(a?.custom ?? [])] };
+    this.allergyForm = this.allergyOriginal;
+  }
 
   private toForm(acc: Account | null): PersonalForm {
     const num = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
