@@ -15,6 +15,7 @@ import { RegisterComponent } from './pages/homes/register/register.component';
 import { ProfileLayoutComponent } from './pages/profile/profile-layout.component';
 import { AccountComponent } from './pages/profile/account/account.component';
 import { ProfileDashboardComponent } from './pages/profile/profile-dashboard.component';
+import { NotFoundComponent } from './pages/not-found/not-found.component';
 import { authGuard, loginOrGuestPage, unsavedChangesGuard } from './auth.guard';
 
 export const routes: Routes = [
@@ -53,5 +54,7 @@ export const routes: Routes = [
   { path: 'register', component: RegisterComponent },
   { path: 'signup', redirectTo: 'register' },
   // หน้า forgot-password เดิมเปลี่ยนเป็น pop-up บนหน้า Login
-  { path: 'forgot-password', redirectTo: '/login?forgot=1' }
+  { path: 'forgot-password', redirectTo: '/login?forgot=1' },
+  // URL ที่ไม่มีอยู่จริง → หน้าไม่พบ (ต้องอยู่ท้ายสุด)
+  { path: '**', component: NotFoundComponent }
 ]; 

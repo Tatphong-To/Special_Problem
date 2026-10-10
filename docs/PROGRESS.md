@@ -1812,3 +1812,7 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   aria-expanded + aria-controls; เปิดแผงแล้ว dropdown ผู้ใช้ปิด และกลับกัน. ชื่อผู้ใช้ยังแสดงที่ 360 (พอดี: โลโก้ 60 + ☰ 44 + ปุ่ม 170 ≤ 308px).
   768–1023.98px: ขอบ navbar 100+50 → 16+24px, ระยะแท็บ 60 → 28px, `white-space:nowrap` ที่แท็บ/ปุ่มเข้าสู่ระบบ → ไม่ตัด 2 บรรทัด ไม่ชิดกัน.
   1024 / 1440 ไม่เปลี่ยน · ui_navbar_mobile 48/48 · ui_usermenu 54/54 · ng build ผ่าน
+
+## 2026-10-10 (responsive ขั้น 2 — หน้าไม่พบ)
+- [pages/not-found/ (ใหม่), app.routes.ts] เดิม URL ที่ไม่มีอยู่จริงได้หน้าขาว (ไม่มี route `**`) → หน้าไม่พบ: navbar, "404",
+  "ไม่พบหน้าที่คุณต้องการ", ปุ่มกลับหน้าหลัก (สูง 48px); URL คงเดิม ไม่ redirect · ทดสอบใน ui_navbar_mobile (360 / 1440)
