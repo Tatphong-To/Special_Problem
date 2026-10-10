@@ -150,8 +150,8 @@ with sync_playwright() as p:
           and page.locator(".cards").count() == 1 and page.locator("#guest-title").count() == 0)
     # มีไฟล์ภาพ → <img>, ยังไม่มี → กรอบบอก path (เจ้าของทยอยวางไฟล์)
     check("5 food-group images (real file or placeholder path)", all(
-        page.locator(f".groups li >> nth={i} >> img[src='images/analysis/groups/{k}.png']").count() == 1
-        or f"images/analysis/groups/{k}.png" in page.inner_text(f".groups li >> nth={i}")
+        page.locator(f".groups li >> nth={i} >> img[src='images/analysis/groups/{k}.webp']").count() == 1
+        or f"images/analysis/groups/{k}.webp" in page.inner_text(f".groups li >> nth={i}")
         for i, k in enumerate(["protein", "carb", "mineral", "vitamin", "fat"])))
     ctx.close()
 

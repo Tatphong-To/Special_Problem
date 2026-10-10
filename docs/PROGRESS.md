@@ -1772,3 +1772,15 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   (ป้ายเปลี่ยน: "ท้วม" → "น้ำหนักเกิน", ≥ 25 "อ้วน" → "อ้วนระดับ 1/2"; ปัด HALF_UP ขั้นเดียวแทนปัด 2 ขั้น)
 - เทสต์: ProfileControllerTest 1 ใหม่ (401, ไม่มีค่า → null, 73.8/92/100 กก. @200 ซม. = 18.5 ปกติ / 23.0 น้ำหนักเกิน / 25.0 อ้วนระดับ 1 และ
   เท่ากับ bmi ของ /api/users/me) · AccountControllerTest 12, AnalysisControllerTest 9, AnalysisRulesTest 7 ผ่าน
+
+## 2026-10-10 (รูปที่ยังเกิน 300KB → WebP)
+- [frontend/public/images/{analysis/groups/vitamin|carb|protein|fat|mineral, analysis/health-banner, dashboard/banner-left|right,
+  main/bg, main/login, banner/b4|b11|b12}.webp (แทน .png), analysis-dialog.component.html, homes/analysis/analysis.component.html,
+  homes/home/home.component.html, kinrai.component.ts, profile-dashboard.component.html, tests/e2e/ui_analysis.py, .gitignore]
+  แปลงรูปที่ยังเกิน 300KB 13 รูปเป็น WebP quality 85 ขนาดพิกเซลเท่าเดิม (bg 1914×901 คงเดิม) รวม 7,347KB → 761KB (ทุกรูป ≤ 110KB).
+  รูปโปร่งใสจริง (banner b4/b11/b12) คง alpha; อีก 10 รูปเป็น RGBA แต่ทึบทั้งรูป (min alpha 255) → WebP ไม่มี alpha (ไม่เสียอะไร).
+  แก้ทุกจุดที่อ้างชื่อไฟล์ (รวม groups ที่ประกอบชื่อแบบ dynamic) และลบ .png เดิม; main/login.png ไม่มีโค้ดที่ไหนอ้าง (แปลงตามกฎแต่ไม่ได้ใช้).
+  ต้นฉบับ (ก่อนย่อ/แปลง ทั้ง 37 รูป) ย้ายจาก scratchpad มาไว้ frontend/images_originals/ (.gitignore). สคริปต์แปลงเป็นงานครั้งเดียว
+  (รายชื่อไฟล์ตายตัว) จึงไม่ commit และไม่เพิ่ม Pillow ใน requirements (Pillow อยู่ใน venv ของ scraper แล้ว)
+- ตรวจ: ภาพหน้าจอก่อน/หลัง 1440 + 390 (หน้า /, /home, /analysis, pop-up วิเคราะห์, Dashboard) ไม่มีรูปเสีย; ต่างกันเฉลี่ย 0.2–0.4/255
+  (ส่วนที่ต่างมากคือชื่อผู้ใช้ทดสอบใน navbar), หน้า / ต่าง 4/255 เพราะแบนเนอร์เลื่อนอยู่ (ภาพเหมือนกัน) · ng build ผ่าน · ui_analysis 68/68

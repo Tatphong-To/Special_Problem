@@ -1,6 +1,6 @@
 <!-- ---------- แบนเนอร์ ---------- -->
 <section class="banner" aria-labelledby="db-title">
-  <app-art-image class="ban-art left" src="images/dashboard/banner-left.png"></app-art-image>
+  <app-art-image class="ban-art left" src="images/dashboard/banner-left.webp"></app-art-image>
   <div class="ban-text">
     <h1 id="db-title">สรุปผลโภชนาการของคุณ</h1>
     <p>สรุปผลพฤติกรรมการกินของผู้ใช้เป็นราย วัน / สัปดาห์</p>
@@ -10,7 +10,7 @@
       <button type="button" class="tg" [class.on]="range === r.value" [attr.aria-pressed]="range === r.value" (click)="setRange(r.value)">{{ r.label }}</button>
     }
   </div>
-  <app-art-image class="ban-art right" src="images/dashboard/banner-right.png"></app-art-image>
+  <app-art-image class="ban-art right" src="images/dashboard/banner-right.webp"></app-art-image>
 </section>
 
 @if (loading && !data) {
