@@ -8,6 +8,7 @@ import requests
 API = e2e_config.API + "/api/auth"
 MAIL = e2e_config.MAIL + "/api/v1"
 S = e2e_config.OUT
+PW, NEW_PW = e2e_config.PW, e2e_config.NEW_PW
 R = random.randint(1000, 9999)
 import test_cleanup; test_cleanup.track(R)   # ลบบัญชี/ข้อมูลของรอบนี้ตอนจบ แม้ล้มกลางทาง
 import stub_images  # noqa: F401  — ห้ามยิง aroifin.com (AGENTS.md)
@@ -72,8 +73,8 @@ if len(sys.argv) > 1 and sys.argv[1] == "iplimit":
     sys.exit()
 
 # ---------------- fixtures ----------------
-h_old = open(f"{S}/h_old.txt").read().strip()
-h_valid = open(f"{S}/h_valid.txt").read().strip()
+h_old = e2e_config.bcrypt_hash("oldpassword")   # บัญชีเดิมที่รหัสผ่านไม่ตามกฎ 9 ตัว
+h_valid = e2e_config.bcrypt_hash(PW)
 emails = {k: f"{k}{R}@example.com" for k in ("old", "happy", "wrong", "expire", "cool", "limit", "smtp")}
 rows = [("old", h_old)] + [(k, h_valid) for k in ("happy", "wrong", "expire", "cool", "limit", "smtp")]
 sql("".join(f"INSERT INTO users(username,email,password_hash) VALUES ('fx{k}{R}','{emails[k]}','{h}');\n" for k, h in rows))
@@ -145,7 +146,10 @@ t0 = time.time(); c, b, _ = post("forgot-password", {"email": emails["smtp"]}); 
 check("SMTP down → 503 MAIL_DELIVERY_FAILED", c == 503 and b.get("error") == "MAIL_DELIVERY_FAILED"
       and b.get("message") == "ส่งอีเมลไม่สำเร็จ กรุณาลองใหม่ภายหลัง", f"{c} ({dt:.1f}s)")
 check("SMTP down → OTP row rolled back", otp_rows(emails["smtp"]) == 0)
-subprocess.run(["docker", "start", "kinrai-mailpit-test"], capture_output=True)
+# README เปิด Mailpit ด้วย --rm → stop แล้ว container ถูกลบ, start ไม่ได้ → run ใหม่
+if subprocess.run(["docker", "start", "kinrai-mailpit-test"], capture_output=True).returncode != 0:
+    subprocess.run(["docker", "run", "-d", "--rm", "--name", "kinrai-mailpit-test", "-p", "1025:1025", "-p", "8025:8025",
+                    "axllent/mailpit"], capture_output=True)
 for _ in range(40):
     try:
         requests.get(f"{MAIL}/messages", timeout=2); break

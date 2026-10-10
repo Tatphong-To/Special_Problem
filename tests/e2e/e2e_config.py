@@ -75,3 +75,16 @@ def shots(name: str) -> str:
     path = os.path.join(OUT, name)
     os.makedirs(path, exist_ok=True)
     return path
+
+
+def bcrypt_hash(password: str) -> str:
+    """bcrypt ($2a$, cost 10 — ตัวเดียวกับ Spring BCryptPasswordEncoder) สำหรับบัญชี fixture ที่ใส่ตรงเข้า DB.
+    ใช้ pgcrypto ที่ติดตั้งใน DB อยู่แล้ว (SELECT อย่างเดียว ไม่เขียน DB) — venv ไม่ต้องมี bcrypt; ห้ามใช้กับรหัสผ่านจริง"""
+    import subprocess
+    lit = password.replace("'", "''")
+    out = subprocess.run(["docker", "exec", "-i", PG_CONTAINER, "psql", "-U", "mealrec_user", "-d", "mealrec", "-tA"],
+                         input=f"SELECT crypt('{lit}', gen_salt('bf', 10))", capture_output=True, text=True, encoding="utf-8")
+    h = out.stdout.strip()
+    if not h.startswith("$2a$"):
+        raise RuntimeError("สร้าง bcrypt hash ไม่สำเร็จ: " + out.stderr.strip())
+    return h

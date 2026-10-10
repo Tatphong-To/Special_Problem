@@ -7,6 +7,7 @@ from playwright.sync_api import sync_playwright
 BASE = e2e_config.BASE
 MAIL = e2e_config.MAIL + "/api/v1"
 S = e2e_config.OUT
+PW = e2e_config.PW
 SHOTS = os.path.join(S, "shots3"); os.makedirs(SHOTS, exist_ok=True)
 R = random.randint(1000, 9999)
 import test_cleanup; test_cleanup.track(R)   # ลบบัญชี/ข้อมูลของรอบนี้ตอนจบ แม้ล้มกลางทาง
@@ -67,7 +68,7 @@ def errs(page):
     return [e.inner_text() for e in page.locator(".auth-error").all()]
 
 
-h_valid = open(f"{S}/h_valid.txt").read().strip()
+h_valid = e2e_config.bcrypt_hash(PW)
 U1, E1 = f"popup{R}", f"popup{R}@example.com"          # Flow A (fixture)
 sql(f"INSERT INTO users(username,email,password_hash) VALUES ('{U1}','{E1}','{h_valid}');")
 for e in (E1,):

@@ -1,7 +1,7 @@
 """Playwright + API: อาหารที่แพ้ (โปรไฟล์ + กรองเมนู). ต้องเปิด 8082 + 4300 (+ mock LLM 11501).
 บัญชีทดสอบลบตอนจบ (test_cleanup.track). ไม่ยิง aroifin.com (stub_images). --c = ตรวจการกรอง/แถบเตือน (ส่วน C) ด้วย"""
 import e2e_config
-import os, random, subprocess
+import os, random, subprocess, sys
 import requests
 from playwright.sync_api import sync_playwright
 import stub_images  # noqa: F401  — ห้ามยิง aroifin.com (AGENTS.md)

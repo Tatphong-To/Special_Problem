@@ -1,7 +1,7 @@
 """Playwright: app-menu-image (สวิตช์ environment.loadExternalMenuImages=false → ไม่โหลดรูป aroifin.com) (ภาพสำรองเมื่อรูปเมนูโหลดไม่ได้) + การ์ดหน้าแรก (ชื่อสั้น, ไม่แสดง 0 กิโลแคลอรี่).
 ไม่ยิง aroifin.com: stub_images ตอบรูปทดสอบในเครื่อง; จำลองบล็อก SG-Captcha ด้วย 202 text/html. ต้องเปิด 8082 + 4300."""
 import e2e_config
-import os, re
+import os, re, sys
 from playwright.sync_api import sync_playwright
 import stub_images
 

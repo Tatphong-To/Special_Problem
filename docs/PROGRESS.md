@@ -1853,3 +1853,15 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   check-breakpoints สแกน styles แบบ inline ใน *.component.ts ด้วย.
 - ผลที่ 360/390: ตัวอักษร < 12px 0 จุด (เดิม 40+ จุด); ไม่มี scroll แนวนอน/ข้อความล้น.
   analysis-review.component.css 7.98kB (เดิม 7.86kB) ใกล้ budget error 8kB ของ angular.json — แก้ไฟล์นี้ต่อควรย้ายบางส่วนไปไฟล์ร่วม
+
+## 2026-10-11 (ชุดเทสต์ e2e ที่รันไม่ได้หลังย้ายเข้า repo)
+- [tests/e2e/{api_test3, ui_test3, ui_allergy, ui_menu_image, ui_menu_ingredients, ui_menu_shop}.py, menu_picks.py (ใหม่), e2e_config.py]
+  6 ชุดล้มตั้งแต่บรรทัดแรก ๆ (ไม่เกี่ยวกับหน้าเว็บ): ขาด `import sys` (ui_allergy, ui_menu_image), ไม่ได้ประกาศ PW (api_test3, ui_test3),
+  อ่านไฟล์ fixture ที่เคยอยู่ใน scratchpad (h_old/h_valid.txt = bcrypt hash, picks.json = เมนูตัวอย่าง).
+  → `e2e_config.bcrypt_hash()` สร้าง hash ตอนรันด้วย pgcrypto ใน DB (SELECT อย่างเดียว; รหัสผ่านเทสต์สุ่มใหม่ทุกรอบจึงเก็บไฟล์ไม่ได้),
+  `menu_picks.load()` หาเมนู "ไม่มีรูปสินค้าเลย"/"มีครบ" จาก DB + API แล้วเก็บ shots/picks.json.
+  api_test3 ปิด Mailpit เพื่อจำลอง SMTP ล่ม แล้ว `docker start` — แต่ README เปิดด้วย --rm (stop = ลบ) → start ไม่ได้ ทำให้ชุดถัดไปล้ม;
+  ตอนนี้ถ้า start ไม่ได้จะ `docker run` ใหม่.
+- ผล: api_test3 49/49, ui_test3 48/48, ui_allergy 16/16, ui_menu_image 15/15, ui_menu_shop 71/71.
+  ui_menu_ingredients 62/69 — 7 ข้อที่ล้มล้าสมัย: คาดว่าการ์ดวัตถุดิบเป็น <a target=_blank> แต่ตั้งแต่ ed94fb3 เป็นปุ่มเปิดกล่องเปรียบเทียบสินค้า
+  (ui_menu_shop ตรวจพฤติกรรมใหม่แล้ว) + ข้อจำลองรูป 404 → ยังไม่ได้แก้ (รอเจ้าของตัดสินว่าจะเขียนชุดนี้ใหม่หรือรวมกับ ui_menu_shop)

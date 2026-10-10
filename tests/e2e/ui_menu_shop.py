@@ -14,7 +14,8 @@ SHOTS = os.path.join(S, "shots_shop"); os.makedirs(SHOTS, exist_ok=True)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 TOMYUM = "1d4b56dd-3706-4d01-8e1e-db97861fe4db"     # ต้มยำไก่: เครื่องในไก่ = 2 ร้าน (BigC ถูกกว่า), พริกแดงจินดา = Lotus ร้านเดียว
 YENTAFO = "50ef4bde-56d4-44a1-98c5-978fd9ca0447"
-picks = json.load(open(os.path.join(S, "picks.json")))
+import menu_picks
+picks = menu_picks.load()
 NONE_IMG = picks["none"][0][0]
 results = []
 

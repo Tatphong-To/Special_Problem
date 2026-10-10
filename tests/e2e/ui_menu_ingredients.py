@@ -12,7 +12,8 @@ S = e2e_config.OUT
 SHOTS = os.path.join(S, "shots_ingredients"); os.makedirs(SHOTS, exist_ok=True)
 TOMYUM = "1d4b56dd-3706-4d01-8e1e-db97861fe4db"     # ต้มยำไก่ (เมนูในภาพที่แนบ)
 YENTAFO = "50ef4bde-56d4-44a1-98c5-978fd9ca0447"    # ก๋วยเตี๋ยวเย็นตาโฟ (36 วัตถุดิบ)
-picks = json.load(open(os.path.join(S, "picks.json")))
+import menu_picks
+picks = menu_picks.load()
 NONE_IMG = picks["none"][0][0]
 ALL_IMG = picks["all"][0][0]
 results = []
