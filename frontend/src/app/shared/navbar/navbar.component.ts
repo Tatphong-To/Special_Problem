@@ -11,6 +11,8 @@ import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
  * (ออกจากระบบใช้ LogoutService ตัวเดียวกับ sidebar หน้าโปรไฟล์); ยังไม่ login = ปุ่ม "เข้าสู่ระบบ".
  * ชื่อ/รูปมาจาก AuthService.currentUser → แก้ในหน้าโปรไฟล์แล้วเปลี่ยนทันที.
  * dropdown: ปิดเมื่อกดปุ่มซ้ำ / คลิกข้างนอก / Esc (focus กลับปุ่ม) / เลือกเมนู / เปลี่ยนหน้า; ลูกศรขึ้นลงเลื่อนเมนู.
+ * จอ ≤ 767px: แท็บซ่อนหลังปุ่ม ☰ (navOpen) — ปิดเมื่อเลือกแท็บ / เปลี่ยนหน้า / Esc (focus กลับปุ่ม) / คลิกนอกแผง;
+ * เปิดแผงนี้แล้ว dropdown ผู้ใช้ปิด และกลับกัน.
  */
 @Component({
   selector: 'app-navbar',
@@ -26,15 +28,20 @@ export class NavbarComponent {
   private logout = inject(LogoutService);
 
   menuOpen = false;
+  navOpen = false;
 
   @ViewChild('profileArea') profileArea?: ElementRef<HTMLElement>;
+  @ViewChild('navStart') navStart?: ElementRef<HTMLElement>;
   @ViewChild('menuButton') menuButton?: ElementRef<HTMLButtonElement>;
   @ViewChildren('menuItem') menuItems!: QueryList<ElementRef<HTMLButtonElement>>;
 
   constructor() {
     this.router.events
       .pipe(filter(e => e instanceof NavigationStart), takeUntilDestroyed(inject(DestroyRef)))
-      .subscribe(() => (this.menuOpen = false));
+      .subscribe(() => {
+        this.menuOpen = false;
+        this.navOpen = false;
+      });
     // ออกจากระบบแล้วปุ่มหาย → ปิดเมนูด้วย
     effect(() => {
       if (!this.authService.currentUser()) this.menuOpen = false;
@@ -46,6 +53,18 @@ export class NavbarComponent {
     return this.router.url.startsWith('/menu/');
   }
 
+  // ---------- เมนู ☰ (จอแคบ) ----------
+
+  toggleNav(): void {
+    this.navOpen = !this.navOpen;
+    if (this.navOpen) this.menuOpen = false;
+  }
+
+  /** เลือกแท็บเดิม (ไม่มี NavigationStart) ก็ปิดแผง */
+  onNavLinkClick(event: MouseEvent): void {
+    if ((event.target as HTMLElement).closest('a')) this.navOpen = false;
+  }
+
   goToLogin(): void {
     this.router.navigate(['/login']);
   }
@@ -54,6 +73,7 @@ export class NavbarComponent {
 
   /** คลิกเมาส์ = เปิด/ปิด; Enter/Space (click ที่ detail = 0) = เปิดแล้ว focus เมนูแรก */
   toggleMenu(event?: MouseEvent): void {
+    this.navOpen = false;
     if (this.menuOpen) {
       this.closeMenu(false);
     } else if (event && event.detail === 0) {
@@ -116,12 +136,21 @@ export class NavbarComponent {
   @HostListener('document:keydown.escape')
   onEscape(): void {
     if (this.menuOpen) this.closeMenu(true);
+    if (this.navOpen) {
+      this.navOpen = false;
+      this.navStart?.nativeElement.querySelector<HTMLButtonElement>('.menu-toggle')?.focus();
+    }
   }
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-    if (this.menuOpen && !this.profileArea?.nativeElement.contains(event.target as Node)) {
+    const target = event.target as Node;
+    if (this.menuOpen && !this.profileArea?.nativeElement.contains(target)) {
       this.closeMenu(false);
+    }
+    if (this.navOpen && !this.navStart?.nativeElement.contains(target)
+        && !(target instanceof Element && target.closest('#main-menu'))) {
+      this.navOpen = false;
     }
   }
 }

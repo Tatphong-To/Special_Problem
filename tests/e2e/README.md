@@ -63,6 +63,7 @@ bash run_suites.sh ui_random ui_spin2    # เฉพาะบางชุด
 | `api_test3` | สมัคร/อีเมล, login, ลืมรหัสผ่าน (OTP) — `python api_test3.py iplimit` = ทดสอบเพดาน IP | Mailpit, backend `ip-max-requests=100` |
 | `api_random` | ความชอบ, likes, โควตาสุ่ม — `python api_random.py restart` หลังรีสตาร์ต backend = โควตาไม่รีเซ็ต | |
 | `api_spin2` | สุ่มจริง, latest, like + spinId, รายละเอียดเมนู | |
+| `ui_navbar_mobile` | navbar ตามขนาดจอ (เมนู ☰ ≤ 767px, แท็บบรรทัดเดียว 768–1440) + หน้าไม่พบ (route `**`) | |
 | `ui_test3`, `ui_close` | หน้า Login / Register / ลืมรหัสผ่าน, ปุ่ม X | Mailpit (`ui_test3`) |
 | `ui_usermenu`, `ui_profile` | เมนูผู้ใช้, หน้าโปรไฟล์ (รวมรูป, อาหารที่แพ้) | Mailpit (`ui_profile`) |
 | `ui_password_otp`, `ui_email_change` | เปลี่ยนรหัสผ่าน / อีเมลด้วย OTP | Mailpit |

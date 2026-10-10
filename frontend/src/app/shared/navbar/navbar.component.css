@@ -23,6 +23,7 @@
   z-index:10;
 }
 
+.nav-start{ display:flex; align-items:center; gap:10px; }
 .brand{ display:flex; align-items:center; gap:10px; text-decoration:none; }
 
 .brand-logo{
@@ -35,6 +36,7 @@
 .nav-links{ display:flex; gap:60px; }
 
 .nav-link{
+  white-space:nowrap;
   color:var(--ink);
   opacity:.55;
   text-decoration:none;
@@ -63,6 +65,7 @@
   font-weight:700;
   font-size:14px;
   padding:12px 26px;
+  white-space:nowrap;
   border-radius:999px;
   cursor:pointer;
   transition: transform .15s ease, background .15s ease;
@@ -138,16 +141,65 @@
 .item-icon{ width:24px; height:24px; flex:none; fill:#1F2D4D; }
 .dropdown-item.danger .item-icon{ fill:none; stroke:#E53935; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
+/* ---------- ปุ่ม ☰ (แสดงเฉพาะจอ ≤ 767px) ---------- */
+.menu-toggle{
+  display:none;
+  align-items:center;
+  justify-content:center;
+  width:44px;
+  height:44px;
+  padding:0;
+  border:none;
+  border-radius:12px;
+  background:transparent;
+  color:var(--ink);
+  cursor:pointer;
+}
+.menu-toggle svg{ width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; }
+.menu-toggle:hover{ background:rgba(0,0,0,.06); }
+.menu-toggle:focus-visible{ outline:3px solid var(--periwinkle); outline-offset:2px; }
+
 .dropdown-divider{
   height:1px;
   background:rgba(0,0,0,.1);
   margin:6px 4px;
 }
 
+@media (max-width:1023.98px){
+  .navbar{ padding:10px 24px; margin:0 16px; }
+  .nav-links{ gap:28px; }
+  .profile-btn{ max-width:190px; }
+}
 @media (max-width:767.98px){
   .navbar{ padding:12px 18px; margin:0 8px; }
-  .nav-links{ display:none; }
+  .menu-toggle{ display:inline-flex; }
+  /* แผงเมนูลงมาจากใต้ navbar */
+  .nav-links{
+    display:none;
+    position:absolute;
+    top:100%;
+    left:0;
+    right:0;
+    flex-direction:column;
+    gap:0;
+    padding:6px 12px 12px;
+    background:var(--cream);
+    border-radius:0 0 16px 16px;
+    box-shadow:0 12px 24px rgba(0,0,0,.18);
+    z-index:25;
+  }
+  .nav-links.open{ display:flex; animation: dropIn .15s ease both; }
+  .nav-link{
+    display:flex;
+    align-items:center;
+    min-height:48px;
+    padding:0 12px;
+    border-bottom:none;
+    border-left:4px solid transparent;
+    border-radius:6px;
+  }
+  .nav-link.active, .nav-link.active-section{ border-left-color:#930400; background:rgba(147,4,0,.06); }
   .profile-btn{ font-size:15px; padding-left:14px; max-width:170px; }
   .dropdown{ min-width:200px; }
 }
-@media (prefers-reduced-motion: reduce){ .dropdown{ animation:none; } }
+@media (prefers-reduced-motion: reduce){ .dropdown, .nav-links.open{ animation:none; } }
