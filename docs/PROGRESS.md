@@ -1831,3 +1831,7 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 ## 2026-10-10 (เทสต์ ui_history ที่ล้าสมัย)
 - [tests/e2e/ui_history.py] ข้อ "hero art placeholders show paths" ล้มเพราะรูป images/history/hotpot.png, veggies.png ถูกเพิ่มแล้ว (6fbde06)
   → เปลี่ยนเป็นตรวจว่ารูปทั้งสองโหลดได้และไม่มี placeholder · ui_history 52/52
+
+## 2026-10-10 (responsive ขั้น 2 — รูปหน้าประมวลผล)
+- [frontend/public/images/analysis/waiting.png] รูปของเจ้าของ (720×502, 85KB) วางตรง path ที่ analysis-processing ใช้อยู่แล้ว
+  (`images/analysis/waiting.png`) → ไม่มีกรอบ placeholder อีก ไม่ต้องแก้โค้ด (ตรวจในภาพ after ของ ui_responsive_audit)
