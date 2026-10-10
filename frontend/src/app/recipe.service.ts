@@ -10,6 +10,22 @@ export interface RecipeIngredientView {
   imageUrl: string | null;
   /** ลิงก์สินค้า http/https (backend กรองแล้ว) — ไม่มี → null */
   linkUrl: string | null;
+  /** สินค้าเปรียบเทียบ ร้านละ ≤1 เรียง BIGC → LOTUS — ไม่มี → [] (backend เก่าอาจไม่ส่ง) */
+  products?: IngredientProductView[];
+}
+
+export interface IngredientProductView {
+  store: 'BIGC' | 'LOTUS';
+  name: string;
+  /** ขนาดจากท้ายชื่อสินค้า เช่น "500 กรัม" — ไม่มี → null */
+  size: string | null;
+  /** หน่วยขาย เช่น "กก." — ไม่มี → null */
+  unit: string | null;
+  price: number | null;
+  imageUrl: string;
+  url: string;
+  /** YYYY-MM-DD — ไม่มี → null */
+  collectedAt: string | null;
 }
 
 export interface RecipeStepView {

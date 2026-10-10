@@ -76,18 +76,18 @@
   overflow:hidden;
   overflow-wrap:anywhere;
 }
-.ing-name .ext{ flex:none; margin-top:4px; }
+.ing-name .basket{ flex:none; margin-top:4px; }
 .ing-qty{ font-size:12px; color:#7a6a6a; }
 .ing-link{ cursor:pointer; transition:background .15s ease, transform .15s ease; }
 .ing-link:hover{ background:#FFF3F2; transform:translateY(-2px); }
 .ing-link:hover .ing-name-text{ text-decoration:underline; text-underline-offset:3px; }
 .ing-link:focus-visible,
 .ing-chip-link:focus-visible{ outline:3px solid #A9C6F0; outline-offset:2px; }
-.ext{
+.basket{
   display:inline-block;
   width:12px;
   height:12px;
-  margin-left:3px;
+  margin-left:4px;
   vertical-align:-1px;
   fill:none;
   stroke:var(--maroon);
@@ -204,7 +204,7 @@
   .ing-box{ padding:16px 10px; }
   .ing-chip{ font-size:13px; padding:6px 12px; }
   .ing-name{ font-size:13px; }
-  .ing-name .ext{ margin-top:3px; }
+  .ing-name .basket{ margin-top:3px; }
   .steps{ padding-left:4px; }
   .steps::before{ left:17px; }
   .step{ gap:12px; }

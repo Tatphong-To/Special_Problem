@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { NavbarComponent } from '../../../shared/navbar/navbar.component';
-import { RecipeDetailView, RecipeIngredientView, RecipeService, safeExternalUrl } from '../../../recipe.service';
+import { IngredientProductView, RecipeDetailView, RecipeIngredientView, RecipeService, safeExternalUrl } from '../../../recipe.service';
 
 const TOAST_MS = 3000;
 
@@ -13,6 +13,8 @@ interface IngredientItem {
   idx: number;
   href: string | null;
   src: string | null;
+  /** สินค้าเปรียบเทียบที่ลิงก์ปลอดภัย (BIGC → LOTUS) — ว่าง = ไม่มีสินค้า */
+  products: IngredientProductView[];
 }
 
 /**
@@ -42,7 +44,8 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
    */
   ingredientCards: IngredientItem[] = [];
   ingredientChips: IngredientItem[] = [];
-  private brokenImages = new Set<number>();
+  /** idx → จำนวนรูปที่ลองแล้วโหลดไม่ได้ (รูปเดิมก่อน แล้วไล่รูปสินค้าแต่ละร้าน) */
+  private brokenImages = new Map<number, number>();
 
   private sub?: Subscription;
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -109,19 +112,27 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
   }
 
   onImageError(item: IngredientItem): void {
-    this.brokenImages.add(item.idx);
+    this.brokenImages.set(item.idx, (this.brokenImages.get(item.idx) ?? 0) + 1);
     this.groupIngredients();
   }
 
   private groupIngredients(): void {
-    const items: IngredientItem[] = (this.recipe?.ingredients ?? []).map((ing, idx) => ({
-      ing,
-      idx,
-      href: safeExternalUrl(ing.linkUrl),
-      src: this.brokenImages.has(idx) ? null : safeExternalUrl(ing.imageUrl),
-    }));
-    this.ingredientCards = items.filter(x => x.href && x.src);
-    this.ingredientChips = items.filter(x => !(x.href && x.src));
+    const items: IngredientItem[] = (this.recipe?.ingredients ?? []).map((ing, idx) => {
+      const products = (ing.products ?? []).filter(p => safeExternalUrl(p.url));
+      // รูปการ์ด = logic เดิม (imageUrl) ก่อน; โหลดไม่ได้ → ลองรูปสินค้าแต่ละร้าน
+      const candidates = [ing.imageUrl, ...products.map(p => p.imageUrl)]
+        .map(u => safeExternalUrl(u)).filter((u, i, a): u is string => !!u && a.indexOf(u) === i);
+      return {
+        ing,
+        idx,
+        href: safeExternalUrl(ing.linkUrl),
+        src: candidates[this.brokenImages.get(idx) ?? 0] ?? null,
+        products,
+      };
+    });
+    // การ์ดรูป = มีสินค้าอย่างน้อย 1 ร้าน (และมีรูปที่โหลดได้); ที่เหลือเป็นป้าย
+    this.ingredientCards = items.filter(x => x.products.length && x.src);
+    this.ingredientChips = items.filter(x => !(x.products.length && x.src));
   }
 
   private showToast(message: string): void {
