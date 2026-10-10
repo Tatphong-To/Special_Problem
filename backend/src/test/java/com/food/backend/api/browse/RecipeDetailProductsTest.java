@@ -87,6 +87,20 @@ class RecipeDetailProductsTest {
         assertThat(twoStores).isPositive();
     }
 
+    /** GET /api/recipes (list ที่หน้าแรกใช้): ชื่อสั้น displayName + calories null (ยังไม่มีข้อมูล — ห้ามเป็น 0) */
+    @Test
+    void list_hasShortDisplayName_andNullCalories() throws Exception {
+        JsonNode content = json.readTree(mvc.perform(get("/api/recipes").param("size", "10"))
+                .andReturn().getResponse().getContentAsString()).get("content");
+        assertThat(content.size()).isPositive();
+        for (JsonNode r : content) {
+            assertThat(r.get("menuName").asText()).isNotBlank();
+            assertThat(r.get("displayName").asText()).isNotBlank().doesNotStartWith("วิธีทำ");
+            assertThat(r.get("displayName").asText().length()).isLessThanOrEqualTo(r.get("menuName").asText().length());
+            assertThat(r.has("calories") && r.get("calories").isNull()).isTrue();
+        }
+    }
+
     @Test
     void ingredientWithoutProducts_hasEmptyList() throws Exception {
         String menu = jdbc.queryForObject("""

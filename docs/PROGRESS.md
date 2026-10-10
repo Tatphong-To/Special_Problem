@@ -1501,3 +1501,8 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   stub_images ดักทุกคำขอไป *.aroifin.com (http/https, ทุก path) ในเครื่อง — รูป → PNG ทดสอบ, อื่น ๆ → 404 — และทำให้ requests
   ไป aroifin.com raise; ใส่ `import stub_images` ครบทุกชุด ui_*/api_*/dbg*/real_* (เดิมขาด ui_close, ui_profile, ui_test*, api_*,
   ชุดใหม่ ui_menu_*). ui_menu_image ตรวจว่ามีคำขอถูกดักและ requests ถูกห้าม
+- [3: RecipeSummary (+displayName, calories ท้าย record), RecipeQueryService.browse, home.component.{ts,html}] การ์ด "เมนูแนะนำ
+  น่าลอง" ใช้ชื่อสั้นแบบหน้าอื่น (RecipePresentation.shortName; ชื่อเต็มใน title) และซ่อนแคลอรี่เมื่อไม่มีข้อมูล (เดิมฮาร์ดโค้ด
+  "0 กิโลแคลอรี่"). ตรวจหน้าอื่น: ai-chat/liked-card/random-mode/analysis result/menu-detail ซ่อนอยู่แล้วเมื่อไม่มีข้อมูล — ไม่มีที่อื่น
+  แสดง 0. GET /api/likes ยังได้ displayName null (ไม่ได้ใช้). เทสต์: ng build ผ่าน · RecipeDetailProductsTest 3 (+list ชื่อสั้น/
+  calories null) + ProductOffersTest 4 · ui_menu_image --home-text 15/15

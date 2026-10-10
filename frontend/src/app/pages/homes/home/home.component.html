@@ -61,8 +61,8 @@
         <app-menu-image class="menu-img" [src]="item.imageUrl" [alt]="item.name"></app-menu-image>
         <div class="menu-info">
           <div class="menu-text">
-            <p class="menu-name">{{ item.name }}</p>
-            <p class="menu-cal">{{ item.calories }} กิโลแคลอรี่</p>
+            <p class="menu-name" [title]="item.fullName">{{ item.name }}</p>
+            <p class="menu-cal" *ngIf="item.calories">{{ item.calories }}</p>
           </div>
           <span class="menu-arrow">➜</span>
         </div>

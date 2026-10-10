@@ -11,7 +11,9 @@ import { FoodPreferenceDialogComponent } from '../../../shared/food-preference-d
 interface MenuItem {
   id: string;
   name: string;
-  calories: number;
+  fullName: string;
+  /** ยังไม่มีข้อมูลแคลอรี่รายเมนู → null (ซ่อน ไม่แสดง 0) */
+  calories: string | null;
   imageUrl: string;
   category: string;
 }
@@ -73,16 +75,18 @@ export class HomeComponent implements OnInit {
     };
     const tag = tagByCategory[category];
 
-    this.http.get<{ content: Array<{ id: string; menuName: string; imageUrl: string }> }>('/api/recipes', {
+    this.http.get<{ content: Array<{ id: string; menuName: string; displayName: string | null; imageUrl: string; calories: string | null }> }>('/api/recipes', {
       params: { tags: tag, size: '10', sort: 'newest' }
     }).subscribe({
       next: (response) => {
         this.menuItems = response.content.map((recipe) => ({
           id: recipe.id,
-          name: recipe.menuName,
+          // ชื่อสั้นแบบหน้าอื่น (backend ตัด "วิธีทำ …"/คำโปรย) — ไม่มี → ชื่อเต็ม
+          name: recipe.displayName || recipe.menuName,
+          fullName: recipe.menuName,
           imageUrl: recipe.imageUrl,
           category,
-          calories: 0
+          calories: recipe.calories ?? null
         }));
         this.isLoadingMenu = false;
       },

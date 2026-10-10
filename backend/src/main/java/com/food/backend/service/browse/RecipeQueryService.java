@@ -52,7 +52,7 @@ public class RecipeQueryService {
         String tagsArr = tags.isEmpty() ? null : toPgArray(tags);
         return PageResponse.of(
                 recipes.browse(blankToNull(search), tagsJson, tagsArr, tagsAny, pageable),
-                RecipeSummary::of
+                r -> RecipeSummary.of(r, presentation.shortName(r.getMenuName()))
         );
     }
 
