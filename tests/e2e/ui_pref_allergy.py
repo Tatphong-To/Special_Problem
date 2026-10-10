@@ -1,6 +1,7 @@
 """Playwright: pop-up ความชอบ 2 ขั้น (ความชอบ → อาหารที่แพ้) — guest (หน่วยความจำ) / login (users.allergies). 4300 → 8082.
 ไม่พิมพ์รหัสผ่าน/token."""
 import e2e_config
+import quota_reset; quota_reset.reset_ai_chat()  # โควตาแชต guest/IP ของวันนี้ (เพดาน IP 30/วัน)
 import json, os, random, subprocess
 import requests
 from playwright.sync_api import sync_playwright

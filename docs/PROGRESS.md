@@ -1715,3 +1715,18 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   env, ตารางชุดเทสต์ + สิ่งที่ต้องใช้ + อาร์กิวเมนต์พิเศษ (api_random restart, api_test3 iplimit, ui_allergy --c, ui_menu_image --home-text)
 - ยืนยันจากตำแหน่งใหม่ (bash tests/e2e/run_suites.sh ui_random ui_pref_allergy api_spin2 test_demo_script): 47/47, 35/35, 27/27, 13/13,
   บัญชีทดสอบไม่ค้าง, ledger ว่าง
+
+## 2026-10-10 (บั๊ก: แชต AI เปิดหน้ารายละเอียดเมนูในแท็บใหม่แล้วหลุด login)
+- [frontend ai-chat-state.service.ts (ใหม่), pages/recommend/ai-chat/ai-chat.component.{ts,html}] สาเหตุ: ลิงก์รูป/ชื่อเมนูและ
+  "ถูกใจแล้ว · ดูรายละเอียด" ใช้ target="_blank" — ผู้ใช้ที่ไม่ติ๊ก "จำฉัน" มี session ใน sessionStorage ซึ่งแยกตามแท็บ → แท็บใหม่ไม่ได้ login.
+  แก้: ลิงก์ไป /menu/:id ใช้ routerLink ในแท็บเดิม; แชต (ข้อความ, conditionsToken, สถานะถูกใจในการ์ด, ข้อความที่พิมพ์ค้าง, ตำแหน่ง scroll)
+  ย้ายไป AiChatStateService ระดับ root (หน่วยความจำเท่านั้น) → กดย้อนกลับแล้วแชตครบและเลื่อนไปตำแหน่งเดิม (requestAnimationFrame หลัง render).
+  รีเฟรช = ว่างเหมือนเดิม; service ดู auth.currentUser() ด้วย effect — id ผู้ใช้เปลี่ยน (logout, login, สลับบัญชี, guest → login) → ล้างแชตทันที.
+  ออกจากหน้าระหว่างรอคำตอบ → คำขอถูกยกเลิก ข้อความโหลดถูกแทนด้วย "ยังไม่ได้คำตอบเพราะออกจากหน้านี้ ลองถามใหม่อีกครั้งนะ" (ไม่ค้างตอนกลับมา)
+- ตรวจลิงก์เปิดแท็บใหม่ทั้ง frontend: เหลือแค่ปุ่ม "สนใจซื้อ" ในกล่องเปรียบเทียบสินค้า (menu-detail/ingredient-shop → เว็บร้านค้าภายนอก) — คงแท็บใหม่ไว้;
+  ไม่มีลิงก์ภายในเว็บที่เปิดแท็บใหม่แล้ว
+- [tests/e2e/ui_ai_chat.py, tests/e2e/quota_reset.py (+reset_ai_chat)] เทสต์: login ไม่ติ๊ก "จำฉัน" (session ใน sessionStorage เท่านั้น) → แชต →
+  ถูกใจ 2 เมนู → ลิงก์ไม่มี target → "ถูกใจแล้ว · ดูรายละเอียด" เปิด /menu/:id แท็บเดิม ยัง login → ย้อนกลับ: ข้อความครบ ไม่รีโหลด, ปุ่มยังถูกใจแล้ว,
+  scroll กลับตำแหน่งกลางหน้า (หน้ารายละเอียดเลื่อนไปบนสุดก่อน) → "ขอเมนูอื่น" ใช้ token เดิมได้; รีเฟรช → ว่าง; logout แล้วเข้า /recommend/ai
+  ในแอป → ว่าง; guest แชตแล้ว login → ว่าง. ui_ai_chat ใช้ login_helper.fill_login และล้างโควตาแชต guest/IP ของวันนี้ตอนเริ่ม
+  (เพดาน IP 30/วัน ชนหลังรันหลายรอบ — ui_pref_allergy ด้วย). ผล ui_ai_chat 51/51 · ng build ผ่าน

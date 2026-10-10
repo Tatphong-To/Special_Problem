@@ -3,51 +3,41 @@ import { AfterViewChecked, Component, ElementRef, HostListener, OnDestroy, OnIni
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { NavbarComponent } from '../../../shared/navbar/navbar.component';
 import { UserAvatarComponent } from '../../../shared/user-avatar/user-avatar.component';
 import { AuthService } from '../../../auth.service';
 import { AiChatResponse, AiChatTurn, AiMealGroup, AiRecipe, AiRecommendService } from '../../../ai-recommend.service';
+import { AiChatStateService, ChatMessage } from '../../../ai-chat-state.service';
 
 const DEFAULT_CHIPS = ['เมนูอาหารเย็น', 'ของทอด', 'อาหารเผ็ด', 'ขอ 3 เมนูคลีน'];
 const COUNTER_FROM = 250;
 
-interface ChatMessage {
-  role: 'user' | 'assistant';
-  text: string;
-  loading?: boolean;
-  recipes?: AiRecipe[];
-  notices?: string[];
-  token?: string;
-  limitHit?: boolean;
-  error?: boolean;
-  likeBusy?: Set<string>;
-  /** คำขอหลายมื้อ → การ์ดแยกตามมื้อ */
-  groups?: AiMealGroup[];
-  /** มื้อที่กำลัง "ขอเมนูอื่น" (ทีละมื้อ) */
-  groupBusy?: string;
-}
-
 /**
  * แนะนำเมนูด้วย AI แบบแชต (/recommend/ai) — login และ guest ใช้ได้.
- * แชตอยู่ในหน่วยความจำของหน้า (รีเฟรช = ว่าง) แต่ประวัติการแนะนำอยู่ใน DB (กันซ้ำยังทำงาน).
+ * แชตอยู่ใน AiChatStateService (หน่วยความจำ ระดับ root): ไปหน้ารายละเอียดเมนู (แท็บเดิม) แล้วกดย้อนกลับ → แชต สถานะถูกใจ และ
+ * ตำแหน่ง scroll กลับมาครบ; รีเฟรช = ว่าง, เปลี่ยนผู้ใช้ = ล้าง. ประวัติการแนะนำอยู่ใน DB (กันซ้ำยังทำงาน).
+ * ลิงก์ไปหน้ารายละเอียดเปิดในแท็บเดิม — แท็บใหม่ไม่มี session ของผู้ใช้ที่ไม่ติ๊ก "จำฉัน" (sessionStorage แยกตามแท็บ)
  * ทุกข้อความแสดงเป็น text ธรรมดา ({{ }} — ไม่ render HTML)
  */
 @Component({
   selector: 'app-ai-chat',
   standalone: true,
-  imports: [MenuImageComponent, NavbarComponent, UserAvatarComponent, FormsModule, NgTemplateOutlet],
+  imports: [MenuImageComponent, NavbarComponent, UserAvatarComponent, FormsModule, NgTemplateOutlet, RouterLink],
   templateUrl: './ai-chat.component.html',
   styleUrls: ['./ai-chat.component.css', './ai-chat-messages.css', './ai-chat-meals.css']
 })
 export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   private api = inject(AiRecommendService);
+  private state = inject(AiChatStateService);
   private router = inject(Router);
   readonly auth = inject(AuthService);
   private subs = new Subscription();
   private scrollPending = false;
+  /** กลับมาจากหน้าอื่น → เลื่อนไปตำแหน่งเดิมหลัง render */
+  private restoreScroll = 0;
 
   @ViewChild('thread') thread?: ElementRef<HTMLElement>;
   @ViewChild('input') input?: ElementRef<HTMLTextAreaElement>;
@@ -55,13 +45,19 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   readonly user = computed(() => this.auth.currentUser());
   chips = DEFAULT_CHIPS;
   maxLength = 300;
-  messages: ChatMessage[] = [];
-  draft = '';
   busy = false;
   announcement = '';
   guestLikePrompt = false;
 
+  /** ข้อความแชต / ข้อความที่พิมพ์ค้าง — อยู่ใน service (รอดการเปลี่ยนหน้า) */
+  get messages(): ChatMessage[] { return this.state.messages; }
+  get draft(): string { return this.state.draft; }
+  set draft(v: string) { this.state.draft = v; }
+
   ngOnInit(): void {
+    // สถานะชั่วคราวของคำขอที่ค้าง (ปุ่มกำลังโหลด) ไม่ต้องคืนกลับ
+    this.messages.forEach(m => { m.likeBusy = new Set(); m.groupBusy = undefined; });
+    this.restoreScroll = this.messages.length ? this.state.scrollY : 0;
     this.subs.add(this.api.config().subscribe({
       next: c => { this.chips = c.chips?.length ? c.chips : DEFAULT_CHIPS; this.maxLength = c.maxLength || 300; },
       error: () => { /* ใช้ค่าเริ่มต้น */ }
@@ -69,10 +65,23 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   ngOnDestroy(): void {
+    this.state.scrollY = window.scrollY;
     this.subs.unsubscribe();
+    // ออกจากหน้าระหว่างรอคำตอบ → คำขอถูกยกเลิก: แทนสถานะโหลดด้วยข้อความ ไม่ให้ค้างตอนกลับมา
+    this.messages.forEach((m, i) => {
+      if (m.loading) this.messages[i] = { role: 'assistant', text: 'ยังไม่ได้คำตอบเพราะออกจากหน้านี้ ลองถามใหม่อีกครั้งนะ', error: true };
+    });
   }
 
   ngAfterViewChecked(): void {
+    if (this.restoreScroll && this.thread) {
+      const y = this.restoreScroll;
+      this.restoreScroll = 0;
+      this.scrollPending = false;
+      // รอ layout (รูปเมนู/ภาพสำรอง) 1 เฟรมก่อนเลื่อน
+      requestAnimationFrame(() => window.scrollTo({ top: y }));
+      return;
+    }
     if (this.scrollPending && this.thread) {
       this.scrollPending = false;
       const el = this.thread.nativeElement;
@@ -226,7 +235,7 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.router.navigate(['/login'], { queryParams: { returnUrl: '/recommend/ai' } });
   }
 
-  menuUrl(id: string): string {
-    return '/menu/' + encodeURIComponent(id);
+  menuLink(id: string): string[] {
+    return ['/menu', id];
   }
 }

@@ -1,5 +1,6 @@
 """Playwright: แนะนำเมนูด้วย AI (/recommend/ai) — 4300 → 8082, LLM = mock_ollama 11501. ไม่พิมพ์รหัสผ่าน/token."""
 import e2e_config
+import quota_reset; quota_reset.reset_ai_chat()  # โควตาแชต guest/IP ของวันนี้ (เพดาน IP 30/วัน)
 import os, random, subprocess, time
 from datetime import datetime, timedelta, timezone
 import requests
@@ -38,8 +39,8 @@ def register(u):
 
 
 def login(page, u):
-    page.wait_for_selector("#login-username")
-    page.fill("#login-username", u); page.fill("#login-password", PW); page.click(".auth-submit")
+    from login_helper import fill_login
+    fill_login(page, u, PW)   # รอฟอร์มพร้อมและตรวจค่าก่อนกด (กันกดตอนช่องว่าง)
 
 
 def no_hscroll(page, w):
@@ -107,8 +108,8 @@ with sync_playwright() as p:
     check("answer: 1 menu card with 'ขอเมนูอื่น' + 'ถูกใจเมนูนี้'", page.locator(".menu").count() == 1
           and page.locator(".menu .btn-outline").inner_text().strip() == "ขอเมนูอื่น"
           and "ถูกใจเมนูนี้" in page.locator(".menu .btn-like").inner_text())
-    check("menu name/image open /menu/:id in new tab", page.get_attribute(".menu-name", "target") == "_blank"
-          and page.get_attribute(".menu-name", "href").startswith("/menu/") and page.get_attribute(".menu-img", "target") == "_blank")
+    check("menu name/image link to /menu/:id in the same tab", page.get_attribute(".menu-name", "target") is None
+          and page.get_attribute(".menu-name", "href").startswith("/menu/") and page.get_attribute(".menu-img", "target") is None)
     check("AI reply announced via aria-live", len(page.inner_text("[aria-live=polite].sr-only")) > 0)
     shot(page, "4_answer_1440.png")
     page.fill("#ai-input", ""); page.click(".menu .btn-like"); page.wait_for_selector(".mini-dialog")
@@ -153,10 +154,44 @@ with sync_playwright() as p:
     check("like 2 menus in one answer → 'ถูกใจแล้ว · ดูรายละเอียด', source AI, stays on page",
           page.url.endswith("/recommend/ai") and page.inner_text(".row.bot >> nth=-1 >> .menu >> nth=0 >> .btn-liked").strip() == "ถูกใจแล้ว · ดูรายละเอียด"
           and liked_src == "AI,AI", liked_src)
+    # ---- ดูรายละเอียดในแท็บเดิม (login ไม่ติ๊ก "จำฉัน" = session ใน sessionStorage แยกตามแท็บ) → ย้อนกลับ แชตครบ ----
+    check("login without 'จำฉัน' → session in sessionStorage only",
+          page.evaluate("!!sessionStorage.getItem('kinrai_jwt_token') && !localStorage.getItem('kinrai_jwt_token')"))
+    check("menu links in chat open in the same tab (no target=_blank)",
+          page.locator(".row.bot a[target]").count() == 0
+          and page.get_attribute(".row.bot >> nth=-1 >> .menu >> nth=0 >> .btn-liked", "href").startswith("/menu/"))
+    texts_before = page.locator(".row").all_inner_texts()
+    page.set_viewport_size({"width": 1440, "height": 360})   # จอเตี้ย → หน้าเลื่อนได้จริง
+    page.wait_for_timeout(200)
+    page.evaluate("window.__noReload = 1; window.scrollTo(0, Math.round((document.documentElement.scrollHeight - innerHeight) / 2))")
+    page.wait_for_timeout(250)
+    y_before = page.evaluate("window.scrollY")
+    tabs_before = len(ctx.pages)
+    liked_id = first3[0]
+    page.click(".row.bot >> nth=-1 >> .menu >> nth=0 >> .btn-liked")
+    page.wait_for_url(f"**/menu/{liked_id}", timeout=8000); page.wait_for_selector(".name")
+    check("'ถูกใจแล้ว · ดูรายละเอียด' → /menu/:id in the same tab", len(ctx.pages) == tabs_before)
+    nav = page.inner_text("app-navbar")
+    check("detail page: still logged in", page.locator(".profile-btn").count() == 1 and page.locator(".login-btn").count() == 0, nav[:60])
+    page.evaluate("window.scrollTo(0, 0)"); page.wait_for_timeout(150)   # ตำแหน่งที่ได้ตอนกลับต้องมาจากการคืนค่า ไม่ใช่ค้างจากหน้านี้
+    page.go_back(); page.wait_for_url("**/recommend/ai", timeout=8000)
+    page.wait_for_function(f"document.querySelectorAll('.row').length === {len(texts_before)}", timeout=8000)
+    page.wait_for_timeout(300)
+    check("back → whole chat restored (same messages, no reload)", page.locator(".row").all_inner_texts() == texts_before
+          and page.evaluate("window.__noReload === 1"))
+    check("back → liked buttons still 'ถูกใจแล้ว · ดูรายละเอียด'",
+          [t.strip() for t in page.locator(".row.bot >> nth=-1 >> .btn-liked").all_inner_texts()] == ["ถูกใจแล้ว · ดูรายละเอียด"] * 2)
+    y_after = page.evaluate("window.scrollY")
+    check("back → scroll position restored (mid-page, not top/bottom)", y_before > 80 and abs(y_after - y_before) <= 40,
+          (y_before, y_after, page.evaluate("document.documentElement.scrollHeight - innerHeight")))
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.click(".row.bot >> nth=-1 >> .menu-name"); page.wait_for_url("**/menu/**"); page.go_back(); page.wait_for_url("**/recommend/ai")
+    page.wait_for_function(f"document.querySelectorAll('.row').length === {len(texts_before)}", timeout=8000)
     page.click(".row.bot >> nth=-1 >> .more-all")
     page.wait_for_function(f"document.querySelectorAll('.row.bot:not([aria-busy])').length > {n0 + 1}", timeout=20000)
     more3 = last_ids(page)
-    check("'ขอเมนูอื่น' → new set of 3, different menus", len(more3) == 3 and not set(more3) & set(first3))
+    check("'ขอเมนูอื่น' after coming back (conditionsToken kept) → new set of 3, different menus",
+          len(more3) == 3 and not set(more3) & set(first3))
 
     # ถามคำเดิม 3 ครั้ง → ไม่ซ้ำ, รีเฟรชแล้วยังไม่ซ้ำ
     got = []
@@ -290,6 +325,24 @@ with sync_playwright() as p:
     tops = page.eval_on_selector_all(".row.bot >> nth=-1 >> .menu", "els => els.map(e => Math.round(e.getBoundingClientRect().top))")
     check("390 multi: cards stacked, no horizontal scroll", len(set(tops)) == 3 and no_hscroll(page, 390), tops)
     shot(page, "5_multi_390.png")
+
+    # ---- เปลี่ยนผู้ใช้ → ล้างแชต (นำทางในแอป ไม่รีโหลด — จอกว้างให้เห็นลิงก์ใน navbar) ----
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.evaluate("window.__noReload = 2")
+    check("before logout: chat has messages", page.locator(".row").count() > 0)
+    page.click(".profile-btn"); page.click("#user-menu >> text=ออกจากระบบ"); page.wait_for_selector(".cd-dialog"); page.click(".cd-confirm")
+    page.wait_for_selector(".login-btn", timeout=8000)
+    page.click(".nav-link:has-text('แนะนำ')"); page.wait_for_url("**/recommend/ai", timeout=8000); page.wait_for_selector("#ai-title")
+    check("logout → chat cleared (in-app navigation, no reload)", page.locator(".row").count() == 0
+          and page.evaluate("window.__noReload === 2"))
+    ask(page, "อาหารเผ็ด")
+    check("guest chat before login", page.locator(".row").count() >= 2)
+    page.click(".login-btn"); login(page, U)
+    page.wait_for_function("location.pathname !== '/login'", timeout=8000)
+    page.click(".nav-link:has-text('แนะนำ')"); page.wait_for_url("**/recommend/ai", timeout=8000); page.wait_for_selector("#ai-title")
+    check("login again → guest chat not carried over (empty)", page.locator(".row").count() == 0
+          and page.evaluate("window.__noReload === 2"))
+    page.set_viewport_size({"width": 390, "height": 844})
 
     # โควตา
     sql(f"""insert into ai_chat_usage (subject_type, subject_key, usage_date, count) values ('USER', '{uid}', '{TODAY}', 30)

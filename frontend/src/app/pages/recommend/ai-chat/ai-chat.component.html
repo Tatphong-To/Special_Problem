@@ -109,10 +109,10 @@
   <!-- การ์ดเมนู 1 ใบ: g = มื้อ (คำขอหลายมื้อ) หรือ null (แบบเดิม); inlineMore = มีเมนูเดียว → ปุ่มขอเมนูอื่นอยู่ในการ์ด -->
   <ng-template #card let-r let-m="m" let-g="g" let-inlineMore="inlineMore">
     <li class="menu">
-      <a class="menu-img" [href]="menuUrl(r.id)" target="_blank" rel="noopener" [attr.aria-label]="'ดูรายละเอียด ' + r.displayName + ' (แท็บใหม่)'">
+      <a class="menu-img" [routerLink]="menuLink(r.id)" [attr.aria-label]="'ดูรายละเอียด ' + r.displayName">
         <app-menu-image [src]="r.imageUrl" [alt]="r.displayName"></app-menu-image>
       </a>
-      <a class="menu-name" [href]="menuUrl(r.id)" target="_blank" rel="noopener" [title]="r.menuName">{{ r.displayName }}</a>
+      <a class="menu-name" [routerLink]="menuLink(r.id)" [title]="r.menuName">{{ r.displayName }}</a>
       @if (r.calories) { <span class="kcal">{{ r.calories }}</span> }
       <div class="menu-actions">
         @if (inlineMore) {
@@ -125,7 +125,7 @@
           }
         }
         @if (r.liked) {
-          <a class="btn-liked" [href]="menuUrl(r.id)" target="_blank" rel="noopener">ถูกใจแล้ว · ดูรายละเอียด</a>
+          <a class="btn-liked" [routerLink]="menuLink(r.id)">ถูกใจแล้ว · ดูรายละเอียด</a>
         } @else {
           <button type="button" class="btn-like" (click)="like(m, r)" [disabled]="m.likeBusy?.has(r.id)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V10l4.5-7c1.4 0 2.2 1.1 1.9 2.4L12.7 9H19a2 2 0 012 2.3l-1.4 7.6A2.5 2.5 0 0117.1 21zM3 10h3v11H3z"/></svg>
