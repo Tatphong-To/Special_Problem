@@ -1763,3 +1763,12 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   AnalysisRulesTest 7 ผ่าน · ng build ผ่าน · tests/e2e/ui_bmi 13/13 ใหม่ (แถว BMI ตำแหน่งถูก, ไม่มีค่า → "-" + ข้อความ, พิมพ์แล้วอัปเดตก่อนบันทึก,
   ค่าขอบเกณฑ์ขณะพิมพ์ = ที่คาด = backend ทุกค่า, ล้างส่วนสูง/ค่าผิด → "-", บันทึกแล้วโหมดดูตรง, การ์ด Dashboard ใบที่ 4 แถวเดียว + ไม่มีค่า → ลิงก์
   กรอกข้อมูล, 390 ไม่ล้น) · ui_profile 45/45 · ui_dashboard_data 31/31
+
+## 2026-10-10 (ลบ BMI ชุดเก่าใน Profile API)
+- [api/profile/dto/BmiInfo.java (ลบ), service/profile/BmiCategory.java (ลบ), api/profile/dto/ProfileResponse, service/profile/ProfileService]
+  BMI ชุดเก่ามีที่ใช้ที่เดียว: GET/PATCH /api/profile/me (ไม่มีหน้าเว็บเรียก) — เปลี่ยนให้คำนวณด้วย AnalysisRules.bmiOrNull (สูตร/เกณฑ์
+  analysis-rules.yml ตัวเดียวกับผลวิเคราะห์และ /api/users/me) แล้วลบ BmiInfo + BmiCategory. รูปแบบ bmi ของ /api/profile/me เปลี่ยนจาก
+  {value, category (enum), categoryLabelTh, basis, disclaimer} เป็น {value, category, tone} เหมือน /api/users/me
+  (ป้ายเปลี่ยน: "ท้วม" → "น้ำหนักเกิน", ≥ 25 "อ้วน" → "อ้วนระดับ 1/2"; ปัด HALF_UP ขั้นเดียวแทนปัด 2 ขั้น)
+- เทสต์: ProfileControllerTest 1 ใหม่ (401, ไม่มีค่า → null, 73.8/92/100 กก. @200 ซม. = 18.5 ปกติ / 23.0 น้ำหนักเกิน / 25.0 อ้วนระดับ 1 และ
+  เท่ากับ bmi ของ /api/users/me) · AccountControllerTest 12, AnalysisControllerTest 9, AnalysisRulesTest 7 ผ่าน

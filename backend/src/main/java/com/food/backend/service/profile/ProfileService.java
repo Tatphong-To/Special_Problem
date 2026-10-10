@@ -1,24 +1,27 @@
 package com.food.backend.service.profile;
 
-import com.food.backend.api.profile.dto.BmiInfo;
+import com.food.backend.api.account.dto.AccountResponse;
 import com.food.backend.api.profile.dto.ProfileResponse;
 import com.food.backend.api.profile.dto.UpdateProfileRequest;
 import com.food.backend.domain.user.User;
 import com.food.backend.exception.InvalidCredentialsException;
 import com.food.backend.repository.UserRepository;
+import com.food.backend.service.analysis.AnalysisRules;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
-/** อ่าน/แก้ profile ของผู้ใช้ที่ล็อกอินอยู่ (ตาราง users) + คำนวณ BMI สด. */
+/** อ่าน/แก้ profile ของผู้ใช้ที่ล็อกอินอยู่ (ตาราง users) + คำนวณ BMI สดด้วย AnalysisRules.bmi (ที่เดียวทั้งระบบ). */
 @Service
 public class ProfileService {
 
     private final UserRepository users;
+    private final AnalysisRules rules;
 
-    public ProfileService(UserRepository users) {
+    public ProfileService(UserRepository users, AnalysisRules rules) {
         this.users = users;
+        this.rules = rules;
     }
 
     @Transactional(readOnly = true)
@@ -50,8 +53,13 @@ public class ProfileService {
                 u.getEmail(), u.getDisplayName(), u.getAge(), u.getGender(),
                 u.getActivityLevel(), u.getDietGoal(), u.getDietType(), u.getAllergies(),
                 u.getHeightCm(), u.getWeightKg(),
-                BmiInfo.from(u.getHeightCm(), u.getWeightKg())
+                bmi(u)
         );
+    }
+
+    private AccountResponse.Bmi bmi(User u) {
+        AnalysisRules.Bmi b = rules.bmiOrNull(u.getWeightKg(), u.getHeightCm());
+        return b == null ? null : new AccountResponse.Bmi(b.value(), b.category(), b.tone());
     }
 
     private static String blankToNull(String s) {
