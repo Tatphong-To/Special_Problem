@@ -73,36 +73,55 @@
       @if (recipe.ingredients.length) {
         <section class="block" aria-labelledby="ing-title">
           <h2 id="ing-title" class="block-title">ส่วนประกอบ</h2>
-          <ul class="ingredients">
-            @for (ing of recipe.ingredients; track $index) {
-              <li>
-                @if (link(ing); as href) {
-                  <a class="ing ing-link" [href]="href" target="_blank" rel="noopener noreferrer"
-                     [attr.aria-label]="'ดูข้อมูล ' + ing.name + ' (เปิดในแท็บใหม่)'">
-                    @if (image(ing); as src) {
-                      <img [src]="src" alt="" class="ing-img" loading="lazy" referrerpolicy="no-referrer" (error)="onImageError(ing)">
-                    }
-                    <span class="ing-name">{{ ing.name }}
-                      <svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>
-                    </span>
-                    @if (ing.quantityText) {
-                      <span class="ing-qty">{{ ing.quantityText }}</span>
-                    }
-                  </a>
-                } @else {
-                  <div class="ing">
-                    @if (image(ing); as src) {
-                      <img [src]="src" alt="" class="ing-img" loading="lazy" referrerpolicy="no-referrer" (error)="onImageError(ing)">
-                    }
-                    <span class="ing-name">{{ ing.name }}</span>
-                    @if (ing.quantityText) {
-                      <span class="ing-qty">{{ ing.quantityText }}</span>
-                    }
-                  </div>
+          <div class="ing-box">
+            @if (ingredientCards.length) {
+              <ul class="ingredients">
+                @for (item of ingredientCards; track item.idx) {
+                  <li>
+                    <a class="ing ing-link" [href]="item.href" target="_blank" rel="noopener noreferrer"
+                       [attr.aria-label]="'ดูข้อมูล ' + item.ing.name + ' (เปิดในแท็บใหม่)'">
+                      <img [src]="item.src" alt="" class="ing-img" loading="lazy" referrerpolicy="no-referrer" (error)="onImageError(item)">
+                      <span class="ing-name">
+                        <span class="ing-name-text" [title]="item.ing.name">{{ item.ing.name }}</span>
+                        <svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>
+                      </span>
+                      @if (item.ing.quantityText) {
+                        <span class="ing-qty">{{ item.ing.quantityText }}</span>
+                      }
+                    </a>
+                  </li>
                 }
-              </li>
+              </ul>
             }
-          </ul>
+            @if (ingredientCards.length && ingredientChips.length) {
+              <h3 class="ing-other-title">วัตถุดิบอื่น ๆ</h3>
+            }
+            @if (ingredientChips.length) {
+              <ul class="ing-chips">
+                @for (item of ingredientChips; track item.idx) {
+                  <li>
+                    @if (item.href) {
+                      <a class="ing-chip ing-chip-link" [href]="item.href" target="_blank" rel="noopener noreferrer"
+                         [attr.aria-label]="'ดูข้อมูล ' + item.ing.name + ' (เปิดในแท็บใหม่)'">
+                        <b>{{ item.ing.name }}</b>
+                        @if (item.ing.quantityText) {
+                          <span class="chip-qty">· {{ item.ing.quantityText }}</span>
+                        }
+                        <svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>
+                      </a>
+                    } @else {
+                      <span class="ing-chip">
+                        <b>{{ item.ing.name }}</b>
+                        @if (item.ing.quantityText) {
+                          <span class="chip-qty">· {{ item.ing.quantityText }}</span>
+                        }
+                      </span>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          </div>
         </section>
       }
 

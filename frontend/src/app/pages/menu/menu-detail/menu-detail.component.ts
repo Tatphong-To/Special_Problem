@@ -7,6 +7,14 @@ import { RecipeDetailView, RecipeIngredientView, RecipeService, safeExternalUrl 
 
 const TOAST_MS = 3000;
 
+/** วัตถุดิบหนึ่งรายการที่เตรียมไว้แสดง — idx = ลำดับในสูตร (ใช้ track + จำว่ารูปไหนเสีย) */
+interface IngredientItem {
+  ing: RecipeIngredientView;
+  idx: number;
+  href: string | null;
+  src: string | null;
+}
+
 /**
  * หน้ารายละเอียดเมนู (/menu/:id) — ใครก็เข้าดูได้.
  * หลักการ: ข้อมูลไหนมีให้แสดง ไม่มีให้ซ่อนทั้งส่วน (ไม่แสดงช่องว่าง/placeholder/0/ข้อความแต่ง).
@@ -28,7 +36,13 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
   toast = '';
   /** รูปที่โหลดไม่ได้ → ซ่อน (แสดงแค่ชื่อ) ไม่ทิ้งวงกลมว่าง */
   heroBroken = false;
-  private brokenImages = new Set<string>();
+  /**
+   * ส่วนประกอบแบ่ง 2 กลุ่ม (เปลี่ยนแค่การแสดงผล — ลำดับใน API/DB ไม่แตะ เพราะ AI ใช้ลำดับในสูตรบอกวัตถุดิบหลัก):
+   * cards = มีทั้งรูปและลิงก์, chips = ขาดอย่างใดอย่างหนึ่ง/รูปโหลดไม่ได้. ภายในกลุ่มเรียงตามสูตร
+   */
+  ingredientCards: IngredientItem[] = [];
+  ingredientChips: IngredientItem[] = [];
+  private brokenImages = new Set<number>();
 
   private sub?: Subscription;
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -64,10 +78,12 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
       next: (r) => {
         this.recipe = r;
         this.loading = false;
+        this.groupIngredients();
       },
       error: (err: HttpErrorResponse) => {
         this.loading = false;
         this.recipe = null;
+        this.groupIngredients();
         // 404 = ไม่มีเมนูนี้, 400 = id ไม่ใช่ UUID → ถือว่าไม่พบเหมือนกัน
         if (err.status === 404 || err.status === 400) {
           this.notFound = true;
@@ -92,16 +108,20 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
     ].filter((x): x is { label: string; value: number; icon: string } => x.value !== null && x.value !== undefined);
   }
 
-  link(ing: RecipeIngredientView): string | null {
-    return safeExternalUrl(ing.linkUrl);
+  onImageError(item: IngredientItem): void {
+    this.brokenImages.add(item.idx);
+    this.groupIngredients();
   }
 
-  image(ing: RecipeIngredientView): string | null {
-    return this.brokenImages.has(ing.ingredientId) ? null : safeExternalUrl(ing.imageUrl);
-  }
-
-  onImageError(ing: RecipeIngredientView): void {
-    this.brokenImages.add(ing.ingredientId);
+  private groupIngredients(): void {
+    const items: IngredientItem[] = (this.recipe?.ingredients ?? []).map((ing, idx) => ({
+      ing,
+      idx,
+      href: safeExternalUrl(ing.linkUrl),
+      src: this.brokenImages.has(idx) ? null : safeExternalUrl(ing.imageUrl),
+    }));
+    this.ingredientCards = items.filter(x => x.href && x.src);
+    this.ingredientChips = items.filter(x => !(x.href && x.src));
   }
 
   private showToast(message: string): void {

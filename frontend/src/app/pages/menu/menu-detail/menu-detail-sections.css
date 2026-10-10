@@ -17,25 +17,29 @@
   color:var(--navy);
 }
 
-/* ---------- ส่วนประกอบ ---------- */
-.ingredients{
-  list-style:none;
-  margin:0;
+/* ---------- ส่วนประกอบ ----------
+   กลุ่มหน้า = การ์ดรูป (มีรูป+ลิงก์) ชิดบนทุกใบ; กลุ่มหลัง = ป้ายข้อความใต้เส้นคั่น */
+.ing-box{
   padding:22px 18px;
   border:1.5px solid var(--maroon);
   border-radius:18px;
+}
+.ingredients{
+  list-style:none;
+  margin:0;
+  padding:0;
   display:grid;
   grid-template-columns:repeat(6, minmax(0, 1fr));
-  grid-auto-rows:1fr;            /* ทุกแถวสูงเท่ากัน แม้บางรายการไม่มีรูป */
+  align-items:start;
   gap:18px 14px;
 }
 .ingredients li{ min-width:0; display:flex; }
 .ing{
   flex:1;
+  min-width:0;
   display:flex;
   flex-direction:column;
   align-items:center;
-  justify-content:center;      /* ไม่มีรูป → ชื่อกึ่งกลางในความสูงเดียวกัน */
   gap:8px;
   padding:6px 4px;
   border-radius:12px;
@@ -44,26 +48,41 @@
   text-decoration:none;
 }
 .ing-img{
+  box-sizing:border-box;
   width:100%;
   max-width:112px;
   aspect-ratio:1 / 1;
+  padding:12%;                  /* contain ภายในวงกลม — มุมรูปไม่ถูกตัด */
   border-radius:50%;
-  object-fit:cover;
-  background:#f5f1ea;
+  object-fit:contain;
+  background:#fff;
   border:1px solid #eee5dc;
   box-shadow:0 2px 8px rgba(0,0,0,.08);
 }
 .ing-name{
+  max-width:100%;
+  display:flex;
+  justify-content:center;
+  align-items:flex-start;
   font-size:15px;
   font-weight:500;
   line-height:1.35;
+}
+.ing-name-text{
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  line-clamp:2;
+  overflow:hidden;
   overflow-wrap:anywhere;
 }
+.ing-name .ext{ flex:none; margin-top:4px; }
 .ing-qty{ font-size:12px; color:#7a6a6a; }
 .ing-link{ cursor:pointer; transition:background .15s ease, transform .15s ease; }
 .ing-link:hover{ background:#FFF3F2; transform:translateY(-2px); }
-.ing-link:hover .ing-name{ text-decoration:underline; text-underline-offset:3px; }
-.ing-link:focus-visible{ outline:3px solid #A9C6F0; outline-offset:2px; }
+.ing-link:hover .ing-name-text{ text-decoration:underline; text-underline-offset:3px; }
+.ing-link:focus-visible,
+.ing-chip-link:focus-visible{ outline:3px solid #A9C6F0; outline-offset:2px; }
 .ext{
   display:inline-block;
   width:12px;
@@ -76,6 +95,42 @@
   stroke-linecap:round;
   stroke-linejoin:round;
 }
+
+.ing-other-title{
+  margin:22px 0 12px;
+  padding-top:16px;
+  border-top:1px solid #e6dccf;
+  font-size:14px;
+  font-weight:600;
+  color:#8a8080;
+}
+.ing-chips{
+  list-style:none;
+  margin:0;
+  padding:0;
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+}
+.ing-chip{
+  display:inline-flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:4px;
+  padding:7px 14px;
+  border-radius:999px;
+  background:#F3EADB;
+  color:var(--navy);
+  font-size:14px;
+  line-height:1.4;
+  text-decoration:none;
+  overflow-wrap:anywhere;
+}
+.ing-chip b{ font-weight:600; }
+.chip-qty{ color:#7a6a6a; font-size:13px; }
+.ing-chip-link{ transition:background .15s ease; }
+.ing-chip-link:hover{ background:#EBDCC6; }
+.ing-chip-link:hover b{ text-decoration:underline; text-underline-offset:3px; }
 
 /* ---------- วิธีทำ (timeline) ---------- */
 .steps{
@@ -145,8 +200,11 @@
   .ingredients{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width:599.98px){
-  .ingredients{ grid-template-columns:repeat(3, minmax(0, 1fr)); padding:16px 10px; gap:14px 8px; }
+  .ingredients{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px 8px; }
+  .ing-box{ padding:16px 10px; }
+  .ing-chip{ font-size:13px; padding:6px 12px; }
   .ing-name{ font-size:13px; }
+  .ing-name .ext{ margin-top:3px; }
   .steps{ padding-left:4px; }
   .steps::before{ left:17px; }
   .step{ gap:12px; }
