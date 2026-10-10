@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription } from 'rxjs';
 import { NavbarComponent } from '../../../shared/navbar/navbar.component';
-import { AnalysisResult, AnalysisService, GROUP_CLASS } from '../../../analysis.service';
+import { AnalysisResult, AnalysisService, GROUP_CLASS, SCORE_ICON_SRC } from '../../../analysis.service';
 import { formatThaiDate } from '../../../history.service';
 
 /**
@@ -26,6 +26,9 @@ export class AnalysisResultComponent implements OnInit, OnDestroy {
   private sub?: Subscription;
 
   readonly groupClass = GROUP_CLASS;
+  readonly scoreIconSrc = SCORE_ICON_SRC;
+  /** key ของไอคอนคะแนนที่รูปโหลดไม่ได้ → แสดง emoji เดิม */
+  readonly brokenScoreIcons = new Set<string>();
   readonly circumference = 2 * Math.PI * 40;
   result: AnalysisResult | null = null;
   loading = true;

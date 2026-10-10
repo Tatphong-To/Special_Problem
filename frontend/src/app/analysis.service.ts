@@ -157,6 +157,14 @@ export const GROUP_CLASS: Record<string, string> = {
   protein: 'g-protein', carb: 'g-carb', mineral: 'g-mineral', vitamin: 'g-vitamin', fat: 'g-fat'
 };
 
+/** รูปไอคอนคะแนน 4 ด้าน (key = AnalysisProperties ใน backend) — ที่เดียวที่กำหนด path; โหลดไม่ได้ → ใช้ emoji จาก ScoreInfo.icon */
+export const SCORE_ICON_SRC: Record<string, string> = {
+  beneficial: 'images/analysis/score/beneficial.webp',
+  limit: 'images/analysis/score/limit.webp',
+  'sweet-fat-salt': 'images/analysis/score/sweet-fat-salt.webp',
+  pattern: 'images/analysis/score/pattern.webp'
+};
+
 /** วันที่ yyyy-mm-dd ± n วัน (คิดแบบปฏิทิน ไม่แปลง timezone) */
 export function shiftDate(iso: string, days: number): string {
   const [y, m, d] = iso.split('-').map(Number);

@@ -1,5 +1,7 @@
 /* ใช้ร่วมทุกหน้าในฟีเจอร์วิเคราะห์ (review / processing / result) */
-:host{ --maroon:#6E1E1E; --maroon-deep:#5E0F0F; --navy:#1F2D4D; --cream:#FFFDF7; display:block; font-family:'Prompt', sans-serif; }
+:host{ --maroon:#6E1E1E; --maroon-deep:#5E0F0F; --navy:#1F2D4D; --cream:#FFFDF7; display:block; font-family:'Prompt', sans-serif;
+  /* สีระดับ (tone ใน analysis-rules.yml) ชุดเดียวกับป้ายระดับ/หน้าประวัติ — ตัวอักษรบนพื้นขาว ≥ 4.5:1 (เขียว ~10:1, แดง ~7.6:1) */
+  --tone-good-fg:#2F4A10; --tone-good-bg:#E6F4C8; --tone-bad-fg:#9b1c1c; --tone-bad-bg:#FCDADA; }
 *{ box-sizing:border-box; }
 .page{ min-height:100vh; display:flex; flex-direction:column; background:var(--cream); overflow-x:hidden; }
 .breadcrumb{ display:flex; gap:6px; flex-wrap:wrap; background:var(--maroon); color:#fff; font-weight:700; font-size:18px;

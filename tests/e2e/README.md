@@ -74,6 +74,7 @@ bash run_suites.sh ui_random ui_spin2    # เฉพาะบางชุด
 | `ui_menu_shop` | ส่วนประกอบหน้ารายละเอียดเมนู (การจัดวางการ์ด/ป้าย, คอลัมน์ตามขนาดจอ) + กล่องเปรียบเทียบสินค้า | |
 | `ui_ai_chat` | แชตแนะนำเมนู AI | Ollama จำลอง |
 | `ui_analysis`, `ui_review_edit` | วิเคราะห์พฤติกรรมการกิน, แก้รายการมื้อก่อนวิเคราะห์ | Ollama จำลอง |
+| `ui_analysis_result` | หน้าผลวิเคราะห์: การ์ด 5 หมู่ เขียว/แดง + contrast, ไอคอนคะแนนเป็นรูป (โหลดไม่ได้ → emoji), กรอบคำแนะนำกว้างเท่าการ์ดคะแนน | |
 | `ui_history`, `ui_dashboard`, `ui_dashboard_data`, `ui_trends` | ประวัติ, Dashboard, แนวโน้ม | |
 | `ui_bmi` | BMI ในหน้าโปรไฟล์ (ดู / ขณะพิมพ์ — ตรงกับ backend ที่ขอบเกณฑ์) + การ์ด BMI ใน Dashboard | |
 | `test_demo_script` | สคริปต์ข้อมูลสาธิต `scraper.processing.load.demo_analyses` (สร้าง/ลบ) | `MEALREC_DSN` หรือ `backend/.env` |
