@@ -166,6 +166,33 @@ class GuestAllergyControllerTest {
         }
     }
 
+    @Test
+    void banner_postBody_guestFiltersAllergies_loginUsesDb() throws Exception {
+        Set<UUID> blocked = blocked(SHRIMP_CORIANDER);
+        JsonNode g = call(post("/api/recommend/random/banner"), null, null,
+                Map.of("preferences", List.of("noodle", "soup_curry"), "allergies", SHRIMP_CORIANDER), 200);
+        assertThat(g).isNotEmpty();
+        g.forEach(b -> assertThat(blocked).doesNotContain(UUID.fromString(b.get("id").asText())));
+        // ถ้าไม่ส่งอาหารที่แพ้ แบนเนอร์เดียวกันมีเมนูที่ถูกตัด (ยืนยันว่ากรองจริง)
+        boolean anyBlocked = false;
+        for (int i = 0; i < 5 && !anyBlocked; i++) {
+            for (JsonNode b : call(post("/api/recommend/random/banner"), null, null, Map.of("preferences", List.of("noodle", "soup_curry")), 200)) {
+                anyBlocked |= blocked.contains(UUID.fromString(b.get("id").asText()));
+            }
+        }
+        assertThat(anyBlocked).isTrue();
+        call(post("/api/recommend/random/banner"), null, null,
+                Map.of("preferences", List.of("noodle"), "allergies", Map.of("keys", List.of("bad"), "custom", List.of())), 400);
+        call(post("/api/recommend/random/banner"), null, null, Map.of("preferences", List.of("unknown")), 400);
+
+        Session s = register();   // DB ไม่แพ้อะไร + body "แพ้ทุกอย่าง" → ไม่สน body
+        assertThat(call(post("/api/recommend/random/banner"), s.access(), null, Map.of("allergies", EVERYTHING), 200)).isNotEmpty();
+        jdbc.update("UPDATE users SET allergies = '{\"keys\":[\"shrimp\"],\"custom\":[]}'::jsonb WHERE id = ?", s.userId());
+        Set<UUID> shrimp = allergies.blockedMenus(s.userId());
+        call(post("/api/recommend/random/banner"), s.access(), null, Map.of(), 200)
+                .forEach(b -> assertThat(shrimp).doesNotContain(UUID.fromString(b.get("id").asText())));
+    }
+
     // ---------------- แชต AI ----------------
 
     @Test

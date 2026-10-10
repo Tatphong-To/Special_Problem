@@ -48,7 +48,7 @@ public class RandomSpinController {
     }
 
     /** guest ต้องส่ง preferences; ผู้ใช้ login ไม่ต้อง (ใช้โปรไฟล์ความชอบจาก DB) */
-    /** guest: preferences + allergies (อาหารที่แพ้ — ใช้ในหน่วยความจำ ไม่บันทึก); login: ไม่สนทั้งสองช่อง (ใช้ค่าใน DB) */
+    /** POST /spin และ POST /banner — guest: preferences + allergies (อาหารที่แพ้ — ใช้ในหน่วยความจำ ไม่บันทึก); login: ไม่สนทั้งสองช่อง (ใช้ค่าใน DB) */
     public record SpinRequest(List<String> preferences, com.food.backend.api.account.dto.ProfileFields.AllergiesInput allergies) {
     }
 
@@ -120,7 +120,7 @@ public class RandomSpinController {
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
-    /** login: ตามโปรไฟล์ความชอบ (pop-up + like); guest: ตาม ?preferences=spicy,noodle */
+    /** login: ตามโปรไฟล์ความชอบ (pop-up + like); guest: ตาม ?preferences=spicy,noodle (ไม่กรองอาหารที่แพ้ — ใช้ POST แทน) */
     @GetMapping("/banner")
     public List<BannerItem> banner(@AuthenticationPrincipal AuthPrincipal principal,
                                    @RequestParam(required = false) List<String> preferences,
@@ -131,6 +131,24 @@ public class RandomSpinController {
         rejectStaleToken(request);
         requireValid(preferences);
         return banner.banner(profiles.fromPopup(preferences));
+    }
+
+    /**
+     * แบนเนอร์แบบส่งค่าใน body (หน้าเว็บใช้ตัวนี้) — guest: preferences + allergies (อาหารที่แพ้ ไม่ใส่ใน URL เพราะเข้า access log;
+     * ตรวจแบบ PATCH /api/users/me, ใช้ในหน่วยความจำ ไม่บันทึก); login: ไม่สน body ใช้โปรไฟล์ความชอบ + อาหารที่แพ้จาก DB
+     */
+    @PostMapping("/banner")
+    public List<BannerItem> bannerFor(@AuthenticationPrincipal AuthPrincipal principal,
+                                      @RequestBody(required = false) SpinRequest body, HttpServletRequest request) {
+        if (principal != null) {
+            return banner.banner(profiles.profileFor(principal.userId()), allergies.blockedMenus(principal.userId()));
+        }
+        rejectStaleToken(request);
+        List<String> preferences = body == null ? null : body.preferences();
+        requireValid(preferences);
+        var guestAllergies = body == null || body.allergies() == null ? com.food.backend.service.allergy.Allergies.NONE
+                : allergies.validate(body.allergies().keys(), body.allergies().custom());
+        return banner.banner(profiles.fromPopup(preferences), allergies.blockedMenus(guestAllergies));
     }
 
     private Subject subject(AuthPrincipal principal, HttpServletRequest request, HttpServletResponse response) {

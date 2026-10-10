@@ -75,9 +75,10 @@ export class RandomSpinService {
       .pipe(map((r: HttpResponse<LatestSpin>) => (r.status === 204 ? null : r.body)));
   }
 
+  /** POST — อาหารที่แพ้ของ guest ไปใน body (ไม่ใส่ใน URL); login ส่ง null → backend ใช้ค่าใน DB */
   banner(preferences: FoodPreferenceKey[] | null) {
-    const params: Record<string, string> = preferences ? { preferences: preferences.join(',') } : {};
-    return this.http.get<BannerItem[]>('/api/recommend/random/banner', { params });
+    return this.http.post<BannerItem[]>('/api/recommend/random/banner',
+      preferences ? { preferences, ...this.foodPreferences.guestAllergyBody() } : {});
   }
 
   /** ถูกใจเมนู (login เท่านั้น) — spinId = ผลการสุ่มที่ถูกใจ (null ได้) */

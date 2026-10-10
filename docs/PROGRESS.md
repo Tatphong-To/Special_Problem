@@ -1681,3 +1681,8 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   (+partialPatch_omittedFieldsKept_explicitNullClears) · ui_profile 45/45 · ui_allergy 15/15 · ui_pref_allergy 33/33.
   หมายเหตุ: ไม่มี container Mailpit ในเครื่องแล้ว — รัน `docker run -d --rm --name kinrai-mailpit-test -p 1025:1025 -p 8025:8025 axllent/mailpit`
   ก่อนชุดที่ใช้ OTP (ui_profile)
+- [2: api/random/RandomSpinController (POST /api/recommend/random/banner), frontend random-spin.service.ts]
+  แบนเนอร์หน้าสุ่มของ guest กรองอาหารที่แพ้: POST /banner body {preferences, allergies} (ตรวจแบบ PATCH /me, ไม่บันทึก, ไม่อยู่ใน URL);
+  login ไม่สน body ใช้โปรไฟล์ + users.allergies. GET /banner เดิมยังอยู่ (ไม่กรองอาหารที่แพ้ของ guest) — หน้าเว็บเปลี่ยนไปใช้ POST.
+  เทสต์: GuestAllergyControllerTest 5 (+banner: guest ไม่มีเมนูที่ถูกตัด, ไม่ส่ง → มี, ค่าผิด 400, login ไม่สน body / ใช้ DB) ·
+  ui_pref_allergy 34/34 (+แบนเนอร์ guest เป็น POST มี allergies ใน body ไม่มีอะไรใน URL; รอคำขอแชตแทน sleep) · ui_random 47/47
