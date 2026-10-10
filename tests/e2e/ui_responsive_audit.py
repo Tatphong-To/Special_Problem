@@ -104,7 +104,11 @@ MEASURE = r"""(mobile) => {
     }
     const cs = getComputedStyle(el);
     const ownText = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim().length > 1);
-    if (ownText && el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0 && !['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) {
+    // ::after ของ .hit44 (พื้นที่กดบนมือถือ) ทำให้ scrollWidth เกินโดยข้อความไม่ล้น → ตัวที่มี .hit44 วัดความกว้างข้อความด้วย Range แทน
+    const hasHit = el.matches('.hit44') || !!el.querySelector('.hit44');
+    const textW = () => { const rg = document.createRange(); rg.selectNodeContents(el); return rg.getBoundingClientRect().width; };
+    if (ownText && el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0 && !['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)
+        && (!hasHit || textW() > el.clientWidth + 2)) {
       const item = { sel: sel(el), text: el.textContent.trim().slice(0, 40), sw: el.scrollWidth, cw: el.clientWidth, box: [r.left, r.top, r.width, r.height] };
       if (cs.textOverflow === 'ellipsis') res.truncated.push(item);
       else if (cs.overflowX === 'visible') res.textOverflow.push(item);
@@ -113,14 +117,23 @@ MEASURE = r"""(mobile) => {
     if (ownText && cs.overflowY === 'hidden' && el.scrollHeight > el.clientHeight + 3 && el.clientHeight > 0 && cs.webkitLineClamp === 'none')
       res.truncated.push({ sel: sel(el), text: el.textContent.trim().slice(0, 40), vertical: true, box: [r.left, r.top, r.width, r.height] });
     if (mobile) {
-      const interactive = el.matches('a[href], button, input:not([type=hidden]), select, textarea, [role=button], [role=link], [role=radio], label[for]');
-      if (interactive && (r.width < 44 || r.height < 44) && !el.closest('.sr-only')) {
+      // label ไม่นับ (เป้าหมายจริงคือ input ที่วัดแยกอยู่แล้ว); พื้นที่กดจริง = กล่อง + ::before/::after ที่ position:absolute
+      // (ถ้าตัวเองไม่ overflow:hidden — ไม่งั้น pseudo ถูกตัด)
+      const interactive = el.matches('a[href], button, input:not([type=hidden]), select, textarea, [role=button], [role=link], [role=radio]');
+      let ew = r.width, eh = r.height;
+      if (interactive && cs.overflow === 'visible') {
+        for (const ps of ['::before', '::after']) {
+          const pc = getComputedStyle(el, ps);
+          if (pc.content !== 'none' && pc.position === 'absolute') { ew = Math.max(ew, parseFloat(pc.width) || 0); eh = Math.max(eh, parseFloat(pc.height) || 0); }
+        }
+      }
+      if (interactive && (ew < 43.5 || eh < 43.5) && !el.closest('.sr-only')) {
         const inlineLink = el.tagName === 'A' && cs.display === 'inline' && el.parentElement && el.parentElement.textContent.trim().length > el.textContent.trim().length + 10;
         const inputInBox = ['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName) && r.height >= 36;
         const key = sel(el) + (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 20);
         if (!seen.has(key) && !inlineLink && !(el.type === 'radio' || el.type === 'checkbox') && !inputInBox) {
           seen.add(key);
-          res.smallTargets.push({ sel: sel(el), label: (el.getAttribute('aria-label') || el.textContent || el.value || '').trim().slice(0, 30), w: Math.round(r.width), h: Math.round(r.height), box: [r.left, r.top, r.width, r.height] });
+          res.smallTargets.push({ sel: sel(el), label: (el.getAttribute('aria-label') || el.textContent || el.value || '').trim().slice(0, 30), w: Math.round(ew), h: Math.round(eh), box: [r.left, r.top, r.width, r.height] });
         }
       }
       const fs = parseFloat(cs.fontSize);
@@ -190,6 +203,9 @@ def safe(fn, *a):
 def guest_states(page, w):
     go(page, "/", ".dish-img"); record(page, "landing", w, "guest")
     go(page, "/home", ".hero-img"); record(page, "home", w, "guest")
+    if page.locator(".menu-toggle").is_visible():   # เมนู ☰ (≤ 767px)
+        page.click(".menu-toggle"); page.wait_for_selector(".nav-links.open"); record(page, "navbar-menu-open", w, "guest")
+        page.click(".menu-toggle")
     go(page, "/login", "#login-username"); record(page, "login", w, "guest")
     page.click("text=ลืมรหัสผ่าน?"); page.wait_for_selector(".fp-dialog"); record(page, "popup-forgot-password", w, "guest")
     go(page, "/register", "#reg-username"); record(page, "register", w, "guest")
