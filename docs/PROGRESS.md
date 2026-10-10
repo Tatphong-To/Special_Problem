@@ -1730,3 +1730,17 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   scroll กลับตำแหน่งกลางหน้า (หน้ารายละเอียดเลื่อนไปบนสุดก่อน) → "ขอเมนูอื่น" ใช้ token เดิมได้; รีเฟรช → ว่าง; logout แล้วเข้า /recommend/ai
   ในแอป → ว่าง; guest แชตแล้ว login → ว่าง. ui_ai_chat ใช้ login_helper.fill_login และล้างโควตาแชต guest/IP ของวันนี้ตอนเริ่ม
   (เพดาน IP 30/วัน ชนหลังรันหลายรอบ — ui_pref_allergy ด้วย). ผล ui_ai_chat 51/51 · ng build ผ่าน
+
+## 2026-10-10 (แชต AI ของผู้ใช้ที่ login อยู่รอดหลังรีเฟรช)
+- [frontend ai-chat-state.service.ts, app.component.ts, pages/recommend/ai-chat/ai-chat.component.{ts,html}]
+  ผู้ใช้ที่ login: บันทึกแชต (ข้อความ, conditionsToken, สถานะถูกใจ, ข้อความที่พิมพ์ค้าง) ลง sessionStorage key `kinrai_ai_chat:<user id>`
+  (payload มี userId ด้วย) ทุกครั้งที่แชตเปลี่ยน — ไม่เก็บสถานะโหลด/ปุ่มกำลังทำงาน, เก็บไม่เกิน 50 ข้อความล่าสุด, ห่อ try/catch ทุกครั้ง
+  (อ่าน/เขียนไม่ได้ → หน่วยความจำ; ข้อมูลเสีย → ลบทิ้ง). รีเฟรช → โหลดกลับ; ปิดแท็บ = หาย (sessionStorage แยกตามแท็บ).
+  user id เปลี่ยน (logout, login, สลับบัญชี, guest → login) → ลบ key ของเจ้าของเดิม + key อื่นทั้งหมด และล้างหน่วยความจำ;
+  key/payload ไม่ตรงกับผู้ใช้ปัจจุบัน → ลบ. AppComponent สร้าง service ตั้งแต่เปิดแอป → logout ล้างทันทีแม้ยังไม่เคยเข้าหน้าแชต.
+  guest: หน่วยความจำอย่างเดียวเหมือนเดิม (ไม่เก็บข้อมูล guest). conditionsToken หมดอายุ (อ่าน exp จาก body ของ token — base64url JSON,
+  ไม่ต้องใช้กุญแจ) หรือ backend ตอบ 400 → "ขอเมนูอื่น" ของข้อความนั้น (ทั้งปุ่มรวมและรายมื้อ) กดไม่ได้ + title บอกเหตุผล
+- [tests/e2e/ui_ai_chat.py] login → แชต → key เดียวใน sessionStorage (ไม่มีใน localStorage) → รีเฟรช: ข้อความ + ปุ่มถูกใจแล้วครบ,
+  "ขอเมนูอื่น" ใช้ได้ → แก้ exp ของ token ที่เก็บให้หมดอายุ → รีเฟรช: ปุ่มกดไม่ได้; คำตอบใหม่กดได้; login แบบ "จำฉัน" แชตในแท็บหนึ่ง →
+  ปิดแท็บ เปิดแท็บใหม่ → ยัง login แต่แชตว่าง; logout → แชตว่าง + ไม่มี key; guest ไม่เก็บอะไร + รีเฟรช → ว่าง; ส่วนที่ต้องเริ่มแชตใหม่ล้าง key ก่อน.
+  ผล ui_ai_chat 60/60 · ng build ผ่าน

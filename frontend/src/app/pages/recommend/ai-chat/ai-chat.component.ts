@@ -9,15 +9,16 @@ import { NavbarComponent } from '../../../shared/navbar/navbar.component';
 import { UserAvatarComponent } from '../../../shared/user-avatar/user-avatar.component';
 import { AuthService } from '../../../auth.service';
 import { AiChatResponse, AiChatTurn, AiMealGroup, AiRecipe, AiRecommendService } from '../../../ai-recommend.service';
-import { AiChatStateService, ChatMessage } from '../../../ai-chat-state.service';
+import { AiChatStateService, ChatMessage, tokenExpired } from '../../../ai-chat-state.service';
 
 const DEFAULT_CHIPS = ['เมนูอาหารเย็น', 'ของทอด', 'อาหารเผ็ด', 'ขอ 3 เมนูคลีน'];
 const COUNTER_FROM = 250;
 
 /**
  * แนะนำเมนูด้วย AI แบบแชต (/recommend/ai) — login และ guest ใช้ได้.
- * แชตอยู่ใน AiChatStateService (หน่วยความจำ ระดับ root): ไปหน้ารายละเอียดเมนู (แท็บเดิม) แล้วกดย้อนกลับ → แชต สถานะถูกใจ และ
- * ตำแหน่ง scroll กลับมาครบ; รีเฟรช = ว่าง, เปลี่ยนผู้ใช้ = ล้าง. ประวัติการแนะนำอยู่ใน DB (กันซ้ำยังทำงาน).
+ * แชตอยู่ใน AiChatStateService ระดับ root: ไปหน้ารายละเอียดเมนู (แท็บเดิม) แล้วกดย้อนกลับ → แชต สถานะถูกใจ และตำแหน่ง scroll
+ * กลับมาครบ; ผู้ใช้ที่ login รีเฟรชแล้วแชตยังอยู่ (sessionStorage ต่อ user id), guest รีเฟรช = ว่าง, เปลี่ยนผู้ใช้ = ล้าง.
+ * conditionsToken หมดอายุ → "ขอเมนูอื่น" ของข้อความนั้นกดไม่ได้. ประวัติการแนะนำอยู่ใน DB (กันซ้ำยังทำงาน).
  * ลิงก์ไปหน้ารายละเอียดเปิดในแท็บเดิม — แท็บใหม่ไม่มี session ของผู้ใช้ที่ไม่ติ๊ก "จำฉัน" (sessionStorage แยกตามแท็บ)
  * ทุกข้อความแสดงเป็น text ธรรมดา ({{ }} — ไม่ render HTML)
  */
@@ -52,7 +53,14 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   /** ข้อความแชต / ข้อความที่พิมพ์ค้าง — อยู่ใน service (รอดการเปลี่ยนหน้า) */
   get messages(): ChatMessage[] { return this.state.messages; }
   get draft(): string { return this.state.draft; }
-  set draft(v: string) { this.state.draft = v; }
+  set draft(v: string) { this.state.draft = v; this.state.save(); }
+
+  readonly expiredHint = 'เงื่อนไขของคำตอบนี้หมดอายุแล้ว ลองพิมพ์ถามใหม่';
+
+  /** "ขอเมนูอื่น" ได้เมื่อ conditionsToken ยังไม่หมดอายุ (backend เคยตอบว่าใช้ไม่ได้ → ปิดด้วย) */
+  canMore(m: ChatMessage): boolean {
+    return !!m.token && !m.tokenExpired && !tokenExpired(m.token);
+  }
 
   ngOnInit(): void {
     // สถานะชั่วคราวของคำขอที่ค้าง (ปุ่มกำลังโหลด) ไม่ต้องคืนกลับ
@@ -71,6 +79,7 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.messages.forEach((m, i) => {
       if (m.loading) this.messages[i] = { role: 'assistant', text: 'ยังไม่ได้คำตอบเพราะออกจากหน้านี้ ลองถามใหม่อีกครั้งนะ', error: true };
     });
+    this.state.save();
   }
 
   ngAfterViewChecked(): void {
@@ -127,8 +136,8 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   more(msg: ChatMessage): void {
-    if (this.busy || !msg.token) return;
-    this.request(this.api.more(msg.token, this.history()));
+    if (this.busy || !this.canMore(msg)) return;
+    this.request(this.api.more(msg.token!, this.history()), msg);
   }
 
   /**
@@ -136,11 +145,11 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
    * ทำได้ทีละมื้อ; ไม่นับโควตา
    */
   moreMeal(msg: ChatMessage, g: AiMealGroup): void {
-    if (this.busy || msg.groupBusy || !msg.token) return;
+    if (this.busy || msg.groupBusy || !this.canMore(msg)) return;
     const showing = (msg.groups ?? []).flatMap(x => x.recipes.map(r => r.id));
     msg.groupBusy = g.meal;
     this.announcement = `กำลังหาเมนู${g.label}อื่นให้`;
-    this.subs.add(this.api.moreMeal(msg.token, g.meal, showing, this.history()).subscribe({
+    this.subs.add(this.api.moreMeal(msg.token!, g.meal, showing, this.history()).subscribe({
       next: r => {
         msg.groupBusy = undefined;
         const fresh = r.groups?.find(x => x.meal === g.meal);
@@ -152,25 +161,30 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
         this.announcement = fresh?.recipes.length
           ? `${g.label}: ${fresh.recipes.map(x => x.displayName).join(', ')}`
           : `ไม่พบเมนู${g.label}อื่นตามเงื่อนไขแล้ว`;
+        this.state.save();
       },
-      error: () => {
+      error: (err: HttpErrorResponse) => {
         msg.groupBusy = undefined;
-        this.announcement = 'ขอเมนูอื่นไม่สำเร็จ กรุณาลองใหม่';
+        if (err.status === 400) { msg.tokenExpired = true; this.state.save(); }
+        this.announcement = err.status === 400 ? this.expiredHint : 'ขอเมนูอื่นไม่สำเร็จ กรุณาลองใหม่';
       }
     }));
   }
 
-  private request(obs: ReturnType<AiRecommendService['ask']>): void {
+  /** from = ข้อความที่กด "ขอเมนูอื่น" (400 = token ใช้ไม่ได้แล้ว → ปิดปุ่มของข้อความนั้น) */
+  private request(obs: ReturnType<AiRecommendService['ask']>, from?: ChatMessage): void {
     const loading: ChatMessage = { role: 'assistant', text: '', loading: true };
     this.messages.push(loading);
     this.busy = true;
     this.scrollPending = true;
+    this.state.save();
     this.subs.add(obs.subscribe({
       next: r => this.replace(loading, this.fromResponse(r)),
       error: (err: HttpErrorResponse) => {
         if (err.status === 429) {
           this.replace(loading, { role: 'assistant', text: 'วันนี้ถามครบแล้ว กลับมาใหม่พรุ่งนี้นะ', limitHit: true });
         } else {
+          if (err.status === 400 && from) from.tokenExpired = true;
           const msg = err.status === 400 ? (err.error?.message || 'ส่งข้อความไม่สำเร็จ กรุณาลองใหม่')
             : 'ขอโทษนะ ระบบขัดข้องชั่วคราว ลองใหม่อีกครั้ง';
           this.replace(loading, { role: 'assistant', text: msg, error: true });
@@ -192,6 +206,7 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     const i = this.messages.indexOf(loading);
     if (i >= 0) this.messages[i] = msg;
     this.busy = false;
+    this.state.save();
     this.scrollPending = true;
     const names = msg.recipes?.map(x => x.displayName).join(', ');
     this.announcement = msg.text + (names ? ' เมนู: ' + names : '');
@@ -216,7 +231,7 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     }
     msg.likeBusy?.add(r.id);
     this.subs.add(this.api.like(r.id).subscribe({
-      next: () => { msg.likeBusy?.delete(r.id); r.liked = true; this.announcement = `ถูกใจ ${r.displayName} แล้ว`; },
+      next: () => { msg.likeBusy?.delete(r.id); r.liked = true; this.state.save(); this.announcement = `ถูกใจ ${r.displayName} แล้ว`; },
       error: () => { msg.likeBusy?.delete(r.id); this.announcement = 'บันทึกเมนูที่ชอบไม่สำเร็จ กรุณาลองใหม่'; }
     }));
   }

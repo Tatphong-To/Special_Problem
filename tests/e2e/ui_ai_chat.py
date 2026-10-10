@@ -58,6 +58,10 @@ def ask(page, text, wait=True):
         page.wait_for_function(f"document.querySelectorAll('.row.bot:not([aria-busy])').length > {n}", timeout=20000)
 
 
+def clear_saved_chat(page):
+    page.evaluate("Object.keys(sessionStorage).filter(k => k.startsWith('kinrai_ai_chat:')).forEach(k => sessionStorage.removeItem(k))")
+
+
 def shot(page, name):
     page.screenshot(path=os.path.join(SHOTS, name), full_page=True)
 
@@ -118,6 +122,10 @@ with sync_playwright() as p:
     page.set_viewport_size({"width": 390, "height": 844}); page.wait_for_timeout(300)
     check("390 answer: no horizontal scroll", no_hscroll(page, 390))
     shot(page, "4_answer_390.png")
+    check("guest: chat not stored anywhere", page.evaluate("Object.keys(sessionStorage).filter(k => k.startsWith('kinrai_ai_chat:'))") == []
+          and not any(k.startswith("kinrai_ai_chat") for k in page.evaluate("Object.keys(localStorage)")))
+    page.reload(); page.wait_for_selector("#ai-title")
+    check("guest: refresh → chat empty", page.locator(".row").count() == 0)
     ctx.close()
 
     # ================= 390: สถานะเริ่มต้น / พิมพ์ / โหลด =================
@@ -197,10 +205,49 @@ with sync_playwright() as p:
     got = []
     for _ in range(3):
         ask(page, "อาหารเผ็ด"); got += last_ids(page)
-    page.reload(); page.wait_for_selector("#ai-title")
-    check("refresh → chat empty", page.locator(".row").count() == 0)
+    texts_before = page.locator(".row").all_inner_texts()
+    liked_before = page.locator(".btn-liked").count()
+    check("login: chat saved in sessionStorage under user id only (nothing in localStorage)",
+          page.evaluate("Object.keys(sessionStorage).filter(k => k.startsWith('kinrai_ai_chat:'))") == [f"kinrai_ai_chat:{uid}"]
+          and not any(k.startswith("kinrai_ai_chat") for k in page.evaluate("Object.keys(localStorage)")))
+    page.reload(); page.wait_for_selector(".row", timeout=8000); page.wait_for_timeout(300)
+    check("login: refresh → chat still there (messages, liked buttons)",
+          page.locator(".row").all_inner_texts() == texts_before and page.locator(".btn-liked").count() == liked_before == 2,
+          (len(texts_before), liked_before))
+    check("login: refresh → 'ขอเมนูอื่น' still usable (token kept)", page.is_enabled(".row.bot >> nth=-1 >> button:has-text('ขอเมนูอื่น')"))
+    # token หมดอายุ (แก้ exp ในข้อมูลที่เก็บ) → ปุ่ม "ขอเมนูอื่น" ของข้อความนั้นกดไม่ได้
+    page.evaluate(r"""() => {
+        const key = Object.keys(sessionStorage).find(k => k.startsWith('kinrai_ai_chat:'));
+        const data = JSON.parse(sessionStorage.getItem(key));
+        const m = data.messages.filter(x => x.token).pop();
+        const [body, sig] = [m.token.slice(0, m.token.lastIndexOf('.')), m.token.slice(m.token.lastIndexOf('.') + 1)];
+        const p = JSON.parse(atob(body.replace(/-/g, '+').replace(/_/g, '/')));
+        p.exp = Math.floor(Date.now() / 1000) - 60;
+        m.token = btoa(JSON.stringify(p)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + '.' + sig;
+        sessionStorage.setItem(key, JSON.stringify(data));
+    }""")
+    page.reload(); page.wait_for_selector(".row", timeout=8000); page.wait_for_timeout(300)
+    check("expired conditionsToken → that message's 'ขอเมนูอื่น' disabled (with hint)",
+          not page.is_enabled(".row.bot >> nth=-1 >> button:has-text('ขอเมนูอื่น')")
+          and "หมดอายุ" in (page.get_attribute(".row.bot >> nth=-1 >> button:has-text('ขอเมนูอื่น')", "title") or ""))
     ask(page, "อาหารเผ็ด"); got += last_ids(page)
     check("same question 4 times (incl. after refresh) → all different", len(set(got)) == 4, got)
+    check("new answer after expired one → its 'ขอเมนูอื่น' enabled", page.is_enabled(".row.bot >> nth=-1 >> button:has-text('ขอเมนูอื่น')"))
+
+    # ปิดแท็บ เปิดแท็บใหม่ (login แบบ "จำฉัน" → แท็บใหม่ยัง login) → แชตว่าง (sessionStorage แยกตามแท็บ)
+    rp = ctx.new_page()
+    rp.goto(f"{BASE}/login?returnUrl=%2Frecommend%2Fai", wait_until="domcontentloaded")
+    rp.wait_for_selector("#login-username:visible:enabled")
+    rp.check("input[name=remember]")
+    login(rp, U); rp.wait_for_function("location.pathname === '/recommend/ai'", timeout=8000); rp.wait_for_selector("#ai-title")
+    ask(rp, "ของทอด")
+    check("remember-me tab: chat saved", len(rp.evaluate("Object.keys(sessionStorage).filter(k => k.startsWith('kinrai_ai_chat:'))")) == 1)
+    rp.close()
+    np = ctx.new_page()
+    np.goto(f"{BASE}/recommend/ai", wait_until="domcontentloaded"); np.wait_for_selector("#ai-title")
+    check("close tab, open new tab → logged in but chat empty", np.locator(".profile-btn").count() == 1
+          and np.locator(".row").count() == 0 and np.evaluate("Object.keys(sessionStorage).filter(k => k.startsWith('kinrai_ai_chat:'))") == [])
+    np.close()
 
     # ถามต่อ "ไม่เอาหมูนะ"
     ask(page, "ไม่เอาหมูนะ")
@@ -216,6 +263,7 @@ with sync_playwright() as p:
     check("liked AI menus appear in analysis review", page.locator(".meal-list .meal").count() == 2)
 
     # ================= หลายมื้อ: การ์ดแยกตามมื้อ =================
+    clear_saved_chat(page)   # login: แชตที่บันทึกไว้จะกลับมาเมื่อโหลดหน้า — ส่วนนี้ต้องเริ่มแชตใหม่
     page.goto(f"{BASE}/recommend/ai", wait_until="domcontentloaded"); page.wait_for_selector(".chip")
     LAST = ".row.bot >> nth=-1"
     usage = lambda: sql(f"select coalesce(sum(count), 0) from ai_chat_usage where subject_type = 'USER' and subject_key = '{uid}'")
@@ -317,6 +365,7 @@ with sync_playwright() as p:
     page.set_viewport_size({"width": 1440, "height": 900})
 
     # 390 หลายเมนูเรียงลง
+    clear_saved_chat(page)   # login: แชตที่บันทึกไว้จะกลับมาเมื่อโหลดหน้า — ส่วนนี้ต้องเริ่มแชตใหม่
     page.goto(f"{BASE}/recommend/ai", wait_until="domcontentloaded"); page.wait_for_selector(".chip")
     page.set_viewport_size({"width": 390, "height": 844})
     n0 = page.locator(".row.bot:not([aria-busy])").count()
@@ -335,8 +384,10 @@ with sync_playwright() as p:
     page.click(".nav-link:has-text('แนะนำ')"); page.wait_for_url("**/recommend/ai", timeout=8000); page.wait_for_selector("#ai-title")
     check("logout → chat cleared (in-app navigation, no reload)", page.locator(".row").count() == 0
           and page.evaluate("window.__noReload === 2"))
+    check("logout → saved chat removed from sessionStorage", page.evaluate("Object.keys(sessionStorage).filter(k => k.startsWith('kinrai_ai_chat:'))") == [])
     ask(page, "อาหารเผ็ด")
-    check("guest chat before login", page.locator(".row").count() >= 2)
+    check("guest chat before login, nothing in sessionStorage", page.locator(".row").count() >= 2
+          and page.evaluate("Object.keys(sessionStorage).filter(k => k.startsWith('kinrai_ai_chat:'))") == [])
     page.click(".login-btn"); login(page, U)
     page.wait_for_function("location.pathname !== '/login'", timeout=8000)
     page.click(".nav-link:has-text('แนะนำ')"); page.wait_for_url("**/recommend/ai", timeout=8000); page.wait_for_selector("#ai-title")

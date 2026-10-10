@@ -66,7 +66,7 @@
                           }
                         </ul>
                         @if (g.recipes.length > 1) {
-                          <button type="button" class="btn-outline meal-more" (click)="moreMeal(m, g)" [disabled]="busy || !!m.groupBusy">
+                          <button type="button" class="btn-outline meal-more" (click)="moreMeal(m, g)" [disabled]="busy || !!m.groupBusy || !canMore(m)" [attr.title]="canMore(m) ? null : expiredHint">
                             {{ m.groupBusy === g.meal ? 'กำลังหาเมนู...' : 'ขอเมนูอื่น' }}
                           </button>
                         }
@@ -81,7 +81,7 @@
                   }
                 </ul>
                 @if (m.recipes!.length > 1) {
-                  <button type="button" class="btn-outline more-all" (click)="more(m)" [disabled]="busy">ขอเมนูอื่น</button>
+                  <button type="button" class="btn-outline more-all" (click)="more(m)" [disabled]="busy || !canMore(m)" [attr.title]="canMore(m) ? null : expiredHint">ขอเมนูอื่น</button>
                 }
               }
             </div>
@@ -117,11 +117,11 @@
       <div class="menu-actions">
         @if (inlineMore) {
           @if (g) {
-            <button type="button" class="btn-outline meal-more" (click)="moreMeal(m, g)" [disabled]="busy || !!m.groupBusy">
+            <button type="button" class="btn-outline meal-more" (click)="moreMeal(m, g)" [disabled]="busy || !!m.groupBusy || !canMore(m)" [attr.title]="canMore(m) ? null : expiredHint">
               {{ m.groupBusy === g.meal ? 'กำลังหาเมนู...' : 'ขอเมนูอื่น' }}
             </button>
           } @else {
-            <button type="button" class="btn-outline" (click)="more(m)" [disabled]="busy">ขอเมนูอื่น</button>
+            <button type="button" class="btn-outline" (click)="more(m)" [disabled]="busy || !canMore(m)" [attr.title]="canMore(m) ? null : expiredHint">ขอเมนูอื่น</button>
           }
         }
         @if (r.liked) {
