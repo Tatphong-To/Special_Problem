@@ -1784,3 +1784,6 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   (รายชื่อไฟล์ตายตัว) จึงไม่ commit และไม่เพิ่ม Pillow ใน requirements (Pillow อยู่ใน venv ของ scraper แล้ว)
 - ตรวจ: ภาพหน้าจอก่อน/หลัง 1440 + 390 (หน้า /, /home, /analysis, pop-up วิเคราะห์, Dashboard) ไม่มีรูปเสีย; ต่างกันเฉลี่ย 0.2–0.4/255
   (ส่วนที่ต่างมากคือชื่อผู้ใช้ทดสอบใน navbar), หน้า / ต่าง 4/255 เพราะแบนเนอร์เลื่อนอยู่ (ภาพเหมือนกัน) · ng build ผ่าน · ui_analysis 68/68
+
+## 2026-10-10 (ลบรูปที่ไม่ได้ใช้)
+- [frontend/public/images/main/login.webp] ลบ — ไม่มีโค้ด frontend/backend/เทสต์ที่ไหนอ้าง (ต้นฉบับยังอยู่ใน frontend/images_originals/main/login.png ในเครื่อง)
