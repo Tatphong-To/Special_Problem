@@ -1540,3 +1540,29 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   HistoryControllerTest, DashboardControllerTest · ui_allergy --c 27/27 (แพ้กุ้ง + เพิ่มเองผักชี: หน้าแรก login ไม่มีเมนูที่มี
   กุ้ง/กะปิ/น้ำพริกเผา/ผักชี และยังครบ 100 ต่อหน้า, สุ่ม 5 ครั้ง, แบนเนอร์, แชต AI 5 ข้อความ, แถบเตือน+ไฮไลต์ตรงกับ allergyMatches,
   ไม่ login ไม่มีแถบเตือน) · ui_menu_shop 71/71. ภาพ: scratchpad shots_allergy/{profile_edit_1440, detail_warning_1440, detail_highlight_1440}.png
+
+## 2026-10-10 (หน้าตรวจสอบเมนู: แก้รายการมื้ออาหารก่อนวิเคราะห์)
+- [สำรวจ] user_meal_log (V1) มี entity + repository แต่ไม่มีโค้ดใดใช้ (0 แถวใน DB; scraper recipe_refresh แค่อยู่ใน USER_TABLES);
+  ค้นหาเมนูมีแค่ GET /api/recipes?search= (แบ่งหน้า, ILIKE ชื่อเต็ม, ตัดอาหารที่แพ้แต่ไม่ตัดรายการซ่อน, ไม่มีหมู่อาหาร) — ยังไม่มี /search.
+  หน้าประวัติ/Dashboard อ่านจาก snapshot (eating_analysis_meal) อยู่แล้ว → ไม่ต้องแก้
+- [A: db/migration/V16__user_meal_log_review_edits.sql, domain/activity/UserMealLog, repository/UserMealLogRepository,
+  UserRecipeLikeRepository.findOwn, service/analysis/DayMeals (ใหม่), AnalysisRules.slots/isSlot/slotOrder,
+  analysis-rules.yml manual-meals-per-day: 10] รายการของวัน = ถูกใจ (LIKE) + เพิ่มเอง (MANUAL) − ที่ลบ.
+  V16: meal_type → meal_slot (ไม่เคยใช้), source NOT NULL ค่า LIKE/MANUAL/CHAT_SUGGESTED, + excluded, + like_id
+  (FK user_recipe_likes ON DELETE CASCADE, unique) — LIKE 1 แถว = การแก้ของเมนูที่ถูกใจ (ลบ/เปลี่ยนมื้อ; ลบไม่ยกเลิกถูกใจ),
+  MANUAL 1 แถว = เมนูที่เพิ่มเอง (ลบ = excluded เพื่อให้เลิกทำได้). เรียงตามมื้อ (เช้า→ดึก) แล้วเวลา.
+  กฎ: เพิ่มเองไม่เกิน 10/วัน (นับที่ยังไม่ลบ), เมนูเดียวกันมื้อเดียวกันซ้ำ → 400 (ต่างมื้อได้), วันย้อนหลังไม่เกิน review-days,
+  แก้ทีละคำขอต่อผู้ใช้ (SELECT users FOR UPDATE)
+- [C: AnalysisController + AnalysisService + AnalysisDtos, AnalysisRunner, api/browse/RecipeBrowseController,
+  service/browse/RecipeSearchService (ใหม่), api/browse/dto/RecipeSearchItem (ใหม่)]
+  POST /api/analyses/review/meals {date, recipeId, mealSlot} (201) · PATCH /review/meals/{id} {mealSlot?, excluded?}
+  (excluded=false = เลิกทำ) · DELETE /review/meals/{id} — ทุกตัวต้อง login, คืน Review ของวันนั้นหลังแก้; id ของคนอื่น → 404.
+  GET /review: item + id, source; + currentSlot (มื้อตามเวลาตอนนี้), manualCount, manualLimit. GET /config + mealSlots, manualMealsPerDay.
+  วิเคราะห์ (POST /api/analyses + ขั้น FOOD_GROUPS) ใช้รายการที่แก้แล้ว → snapshot ลง eating_analysis_meal เหมือนเดิม
+  (liked_at = เวลาที่ถูกใจ/เพิ่ม, meal_slot = มื้อที่เลือก); latest-summary.todayCount = รายการหลังแก้.
+  GET /api/recipes/search?q= (public; q < 2 ตัวอักษร → []) ไม่เกิน 20: ชื่อสั้น รูป หมู่อาหาร, ตัดรายการซ่อน + อาหารที่แพ้ (login),
+  เรียงชื่อสั้นขึ้นต้นด้วยคำค้น → มีคำค้น → ตรงแค่คำโปรย
+- เทสต์: ReviewMealsControllerTest 6 ใหม่ (401 ทั้ง 3 endpoint; ลบ/เลิกทำ/เปลี่ยนมื้อ/เพิ่ม + ถูกใจยังอยู่หลังลบ + ซ้ำมื้อ 400;
+  A แก้ของ B → 404; เพิ่มเกิน 10 → 400 (คืนรายการที่ลบตอนเต็ม → 400); ค้นหาไม่คืนเมนูซ่อน/เมนูที่มีกุ้งเมื่อแพ้กุ้ง;
+  วิเคราะห์หลังแก้ใช้รายการที่แก้ + ลบหมดวิเคราะห์ไม่ได้) · AnalysisControllerTest 9, HistoryControllerTest 8,
+  DashboardControllerTest 5, AnalysisRulesTest 7 ผ่าน

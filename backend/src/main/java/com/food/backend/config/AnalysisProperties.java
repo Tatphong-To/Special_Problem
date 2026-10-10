@@ -13,6 +13,7 @@ import java.util.Map;
 public record AnalysisProperties(
         int dailyLimit,
         int reviewDays,
+        int manualMealsPerDay,
         int recommendationCount,
         long staleAfterSeconds,
         List<FoodGroup> foodGroups,

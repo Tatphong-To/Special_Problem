@@ -54,6 +54,10 @@ public interface UserRecipeLikeRepository extends JpaRepository<UserRecipeLike, 
     List<UserRecipeLike> findByUserBetween(@Param("userId") UUID userId, @Param("from") OffsetDateTime from,
                                            @Param("to") OffsetDateTime to);
 
+    /** เมนูที่ถูกใจของผู้ใช้คนนี้ (ของคนอื่น → ว่าง) */
+    @Query("select l from UserRecipeLike l join fetch l.recipe where l.id = :id and l.user.id = :userId")
+    java.util.Optional<UserRecipeLike> findOwn(@Param("id") UUID id, @Param("userId") UUID userId);
+
     @Query("select count(l) from UserRecipeLike l where l.user.id = :userId and l.createdAt >= :from and l.createdAt < :to")
     long countByUserBetween(@Param("userId") UUID userId, @Param("from") OffsetDateTime from,
                             @Param("to") OffsetDateTime to);

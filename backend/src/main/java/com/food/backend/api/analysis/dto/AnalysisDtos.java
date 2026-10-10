@@ -43,6 +43,18 @@ public final class AnalysisDtos {
     ) {
     }
 
+    /** เพิ่มเมนูที่กิน (หน้าตรวจสอบเมนู) — mealSlot = key ของมื้อจาก config */
+    public record AddMealRequest(
+            @NotNull(message = "กรุณาเลือกวันที่") LocalDate date,
+            @NotNull(message = "กรุณาเลือกเมนู") UUID recipeId,
+            @NotNull(message = "กรุณาเลือกมื้อ") String mealSlot
+    ) {
+    }
+
+    /** เปลี่ยนมื้อ และ/หรือ คืนรายการที่ลบ (excluded=false = เลิกทำ) — null = ไม่เปลี่ยน */
+    public record UpdateMealRequest(String mealSlot, Boolean excluded) {
+    }
+
     // ---------------- shared ----------------
 
     public record GroupInfo(String key, String label, String example) {
@@ -57,6 +69,9 @@ public final class AnalysisDtos {
     public record OptionInfo(String value, String label) {
     }
 
+    public record SlotInfo(String key, String label) {
+    }
+
     public record QuestionInfo(String key, String text, List<OptionInfo> options) {
     }
 
@@ -64,18 +79,24 @@ public final class AnalysisDtos {
 
     /** ข้อมูลที่หน้าเว็บใช้วาด (หมู่อาหาร แบบสอบถาม ช่วงวันที่เลือกได้) */
     public record AnalysisConfig(List<GroupInfo> foodGroups, List<QuestionInfo> questions, LocalDate today,
-                                 int reviewDays, int dailyLimit) {
+                                 int reviewDays, int dailyLimit, List<SlotInfo> mealSlots, int manualMealsPerDay) {
     }
 
-    public record ReviewItem(UUID recipeId, String name, String menuName, String imageUrl, OffsetDateTime likedAt,
-                             String mealSlot, String mealLabel, List<String> foodGroups) {
+    /**
+     * id = รายการที่ใช้แก้ (PATCH/DELETE); source = LIKE (ถูกใจ) / MANUAL (เพิ่มเอง);
+     * likedAt = เวลาที่กดถูกใจ / เวลาที่เพิ่ม
+     */
+    public record ReviewItem(UUID id, String source, UUID recipeId, String name, String menuName, String imageUrl,
+                             OffsetDateTime likedAt, String mealSlot, String mealLabel, List<String> foodGroups) {
     }
 
     /** complete = ครบ 5 หมู่; message = ข้อความแจ้งเตือน/ชมเชย (ไม่มีรายการ → null) */
     public record Overview(List<GroupMark> groups, List<String> missing, boolean complete, String message) {
     }
 
-    public record Review(LocalDate date, boolean today, int count, List<ReviewItem> items, Overview overview) {
+    /** currentSlot = มื้อตามเวลาตอนนี้ (ค่าเริ่มต้นตอนเพิ่มเมนู); manualCount/manualLimit = เมนูที่เพิ่มเองของวันนั้น */
+    public record Review(LocalDate date, boolean today, int count, List<ReviewItem> items, Overview overview,
+                         String currentSlot, int manualCount, int manualLimit) {
     }
 
     public record Created(UUID id) {
@@ -88,7 +109,7 @@ public final class AnalysisDtos {
     public record LatestResult(UUID id, LocalDate date, int totalScore, int maxScore, LevelInfo level) {
     }
 
-    /** latest = ผลล่าสุดที่เสร็จ (ไม่มี → null); delta = เทียบครั้งก่อน (ครั้งแรก → null); todayCount = เมนูถูกใจวันนี้ */
+    /** latest = ผลล่าสุดที่เสร็จ (ไม่มี → null); delta = เทียบครั้งก่อน (ครั้งแรก → null); todayCount = รายการมื้อวันนี้ (หลังแก้) */
     public record LatestSummary(LatestResult latest, Integer delta, int todayCount) {
     }
 

@@ -34,11 +34,31 @@ public class AnalysisController {
         return service.config();
     }
 
-    /** เมนูที่ถูกใจของวันนั้น (เวลาไทย) + มื้อ + หมู่อาหาร + ภาพรวม 5 หมู่; ไม่ส่ง date = วันนี้ */
+    /** รายการมื้อของวันนั้น (เวลาไทย): ถูกใจ + เพิ่มเอง − ที่ลบ, มื้อ + หมู่อาหาร + ภาพรวม 5 หมู่; ไม่ส่ง date = วันนี้ */
     @GetMapping("/review")
     public Review review(@AuthenticationPrincipal AuthPrincipal principal,
                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return service.review(principal.userId(), date);
+    }
+
+    /** เพิ่มเมนูที่กิน (ไม่เกิน manual-meals-per-day ต่อวัน; เมนูเดียวกันมื้อเดียวกันซ้ำ → 400) → รายการของวันนั้น */
+    @PostMapping("/review/meals")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Review addMeal(@AuthenticationPrincipal AuthPrincipal principal, @Valid @RequestBody AddMealRequest req) {
+        return service.addMeal(principal.userId(), req);
+    }
+
+    /** เปลี่ยนมื้อ / เลิกทำการลบ (excluded=false); รายการของคนอื่น → 404 */
+    @PatchMapping("/review/meals/{itemId}")
+    public Review updateMeal(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable UUID itemId,
+                             @RequestBody UpdateMealRequest req) {
+        return service.updateMeal(principal.userId(), itemId, req);
+    }
+
+    /** ลบออกจากรายการ ("ไม่ได้กิน") — เมนูที่ถูกใจยังถูกใจอยู่ */
+    @DeleteMapping("/review/meals/{itemId}")
+    public Review removeMeal(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable UUID itemId) {
+        return service.removeMeal(principal.userId(), itemId);
     }
 
     /** การ์ดสรุปหน้าแรก */

@@ -11,8 +11,9 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 /**
- * ตาราง `user_meal_log` (Flyway V1) — มื้อที่กินจริง (ใช้คำนวณโภชนาการ).
- * user_id / menu_id เป็น raw UUID (write-heavy). menu_id nullable (กรอกเองไม่ผูกเมนู).
+ * ตาราง `user_meal_log` (Flyway V1, V16) — รายการมื้อที่ผู้ใช้แก้ในหน้าตรวจสอบเมนู (/analysis/review):
+ * MANUAL = เมนูที่เพิ่มเอง, LIKE = แถวแก้ไขของเมนูที่ถูกใจ (likeId; excluded = ลบออกจากรายการ, mealSlot null = ตามเวลาที่กด).
+ * user_id / menu_id เป็น raw UUID (write-heavy). menu_id nullable (เมนูถูกลบภายหลัง → SET NULL).
  */
 @Entity
 @Table(name = "user_meal_log")
@@ -38,15 +39,24 @@ public class UserMealLog {
     @Column(nullable = false, precision = 5, scale = 2)
     private BigDecimal servings = BigDecimal.ONE;
 
-    @Column(name = "meal_type", length = 20)
-    private String mealType; // breakfast, lunch, dinner, snack
+    @Column(name = "meal_slot", length = 20)
+    private String mealSlot; // key จาก analysis-rules.yml meal-slots (breakfast, lunch, dinner, late)
 
     @Column(name = "consumed_date", nullable = false)
     private LocalDate consumedDate;
 
-    @Column(name = "consumed_at", nullable = false, updatable = false, insertable = false)
+    @Column(name = "consumed_at", nullable = false, updatable = false)
     private OffsetDateTime consumedAt;
 
-    @Column(length = 20)
-    private String source = "manual"; // manual, chat_suggested
+    @Column(nullable = false, length = 20)
+    private String source = MANUAL; // LIKE, MANUAL, CHAT_SUGGESTED
+
+    @Column(nullable = false)
+    private boolean excluded;
+
+    @Column(name = "like_id", columnDefinition = "uuid")
+    private UUID likeId;
+
+    public static final String LIKE = "LIKE";
+    public static final String MANUAL = "MANUAL";
 }

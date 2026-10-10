@@ -7,14 +7,12 @@ import com.food.backend.config.AnalysisProperties.Level;
 import com.food.backend.domain.analysis.AnalysisStatus;
 import com.food.backend.domain.analysis.EatingAnalysis;
 import com.food.backend.domain.analysis.EatingAnalysisRecommendation;
-import com.food.backend.domain.recipe.UserRecipeLike;
 import com.food.backend.exception.FieldValidationException;
 import com.food.backend.exception.NotFoundException;
 import com.food.backend.exception.TooManyRequestsException;
 import com.food.backend.repository.EatingAnalysisMealRepository;
 import com.food.backend.repository.EatingAnalysisRecommendationRepository;
 import com.food.backend.repository.EatingAnalysisRepository;
-import com.food.backend.repository.UserRecipeLikeRepository;
 import com.food.backend.service.analysis.MenuFacts.Facts;
 import com.food.backend.service.recipe.RecipePresentation;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -55,7 +53,7 @@ public class AnalysisService {
     private final EatingAnalysisRepository analyses;
     private final EatingAnalysisMealRepository meals;
     private final EatingAnalysisRecommendationRepository recommendations;
-    private final UserRecipeLikeRepository likes;
+    private final DayMeals dayMeals;
     private final MenuFacts menus;
     private final AnalysisRules rules;
     private final AnalysisRunner runner;
@@ -64,13 +62,13 @@ public class AnalysisService {
     private final Clock clock;
 
     public AnalysisService(EatingAnalysisRepository analyses, EatingAnalysisMealRepository meals,
-                           EatingAnalysisRecommendationRepository recommendations, UserRecipeLikeRepository likes,
+                           EatingAnalysisRecommendationRepository recommendations, DayMeals dayMeals,
                            MenuFacts menus, AnalysisRules rules, AnalysisRunner runner, RecipePresentation presentation,
                            @Qualifier("analysisExecutor") TaskExecutor executor, Clock clock) {
         this.analyses = analyses;
         this.meals = meals;
         this.recommendations = recommendations;
-        this.likes = likes;
+        this.dayMeals = dayMeals;
         this.menus = menus;
         this.rules = rules;
         this.runner = runner;
@@ -87,27 +85,46 @@ public class AnalysisService {
                 p.foodGroups().stream().map(g -> new GroupInfo(g.key(), g.label(), g.example())).toList(),
                 p.questions().stream().map(q -> new QuestionInfo(q.key(), q.text(),
                         q.options().stream().map(o -> new OptionInfo(o.value(), o.label())).toList())).toList(),
-                today(), p.reviewDays(), p.dailyLimit());
+                today(), p.reviewDays(), p.dailyLimit(),
+                rules.slots().stream().map(s -> new SlotInfo(s.key(), s.label())).toList(), dayMeals.manualLimit());
     }
 
+    /** รายการมื้อของวันนั้น (เวลาไทย) หลังแก้: ถูกใจ + เพิ่มเอง − ที่ลบ, มื้อ + หมู่อาหาร + ภาพรวม 5 หมู่ */
     @Transactional(readOnly = true)
     public Review review(UUID userId, LocalDate date) {
         LocalDate d = date == null ? today() : checkDate(date);
-        List<UserRecipeLike> liked = runner.likedOn(userId, d);
-        Map<UUID, Facts> facts = menus.of(liked.stream().map(l -> l.getRecipe().getMenuId()).toList());
+        List<DayMeals.Entry> entries = dayMeals.of(userId, d);
+        Map<UUID, Facts> facts = menus.of(entries.stream().map(DayMeals.Entry::recipeId).distinct().toList());
         Set<String> present = new HashSet<>();
         List<ReviewItem> items = new ArrayList<>();
-        for (UserRecipeLike l : liked) {
-            var r = l.getRecipe();
-            Facts f = facts.get(r.getMenuId());
+        for (DayMeals.Entry e : entries) {
+            Facts f = facts.get(e.recipeId());
             List<String> groups = f == null ? List.of() : f.groups();
             present.addAll(groups);
-            var slot = rules.mealSlot(l.getCreatedAt());
-            items.add(new ReviewItem(r.getMenuId(), presentation.shortName(r.getMenuName()), r.getMenuName(),
-                    RecipePresentation.safeHttpUrl(r.getImageUrl()), l.getCreatedAt(), slot.key(), slot.label(), groups));
+            items.add(new ReviewItem(e.id(), e.source(), e.recipeId(), presentation.shortName(e.menuName()), e.menuName(),
+                    RecipePresentation.safeHttpUrl(e.imageUrl()), e.at(), e.slot(), rules.mealSlotLabel(e.slot()), groups));
         }
         boolean isToday = d.equals(today());
-        return new Review(d, isToday, items.size(), items, overview(present, !items.isEmpty(), isToday, d));
+        return new Review(d, isToday, items.size(), items, overview(present, !items.isEmpty(), isToday, d),
+                rules.mealSlot(OffsetDateTime.now(clock)).key(), dayMeals.manualCount(userId, d), dayMeals.manualLimit());
+    }
+
+    // ---------------- แก้รายการมื้อ (หน้าตรวจสอบเมนู) — คืนรายการของวันนั้นหลังแก้ ----------------
+
+    @Transactional
+    public Review addMeal(UUID userId, AddMealRequest req) {
+        return review(userId, dayMeals.add(userId, req.date(), req.recipeId(), req.mealSlot()));
+    }
+
+    @Transactional
+    public Review updateMeal(UUID userId, UUID itemId, UpdateMealRequest req) {
+        return review(userId, dayMeals.update(userId, itemId, req.mealSlot(), req.excluded()));
+    }
+
+    /** ลบออกจากรายการ (ไม่ยกเลิกการถูกใจ) — เลิกทำด้วย PATCH excluded=false */
+    @Transactional
+    public Review removeMeal(UUID userId, UUID itemId) {
+        return review(userId, dayMeals.update(userId, itemId, null, true));
     }
 
     private Overview overview(Set<String> present, boolean hasItems, boolean isToday, LocalDate d) {
@@ -127,8 +144,7 @@ public class AnalysisService {
     @Transactional(readOnly = true)
     public LatestSummary latestSummary(UUID userId) {
         List<EatingAnalysis> top = analyses.findTop2ByUserIdAndStatusOrderByCreatedAtDesc(userId, AnalysisStatus.DONE);
-        OffsetDateTime from = today().atStartOfDay(AnalysisRules.ZONE).toOffsetDateTime();
-        int todayCount = (int) likes.countByUserBetween(userId, from, from.plusDays(1));
+        int todayCount = dayMeals.of(userId, today()).size();
         if (top.isEmpty()) return new LatestSummary(null, null, todayCount);
         EatingAnalysis last = top.get(0);
         Integer delta = top.size() > 1 ? last.getTotalScore() - top.get(1).getTotalScore() : null;
@@ -148,7 +164,7 @@ public class AnalysisService {
             throw new TooManyRequestsException(LIMIT_CODE,
                     "วันนี้วิเคราะห์ครบ " + rules.props().dailyLimit() + " ครั้งแล้ว ลองใหม่พรุ่งนี้", wait);
         }
-        if (runner.likedOn(userId, d).isEmpty()) {
+        if (dayMeals.of(userId, d).isEmpty()) {
             throw new FieldValidationException("date", AnalysisRunner.NoMealsException.MESSAGE);
         }
         EatingAnalysis a = new EatingAnalysis();
@@ -249,16 +265,11 @@ public class AnalysisService {
     }
 
     private LocalDate today() {
-        return LocalDate.ofInstant(clock.instant(), AnalysisRules.ZONE);
+        return dayMeals.today();
     }
 
     private LocalDate checkDate(LocalDate d) {
-        LocalDate t = today();
-        if (d == null || d.isAfter(t) || d.isBefore(t.minusDays(rules.props().reviewDays() - 1L))) {
-            throw new FieldValidationException("date",
-                    "เลือกวันที่ได้ตั้งแต่วันนี้ย้อนหลังไม่เกิน " + rules.props().reviewDays() + " วัน");
-        }
-        return d;
+        return dayMeals.checkDate(d);
     }
 
     private List<GroupMark> marks(Set<String> present) {

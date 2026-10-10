@@ -5,12 +5,10 @@ import com.food.backend.domain.analysis.AnalysisStatus;
 import com.food.backend.domain.analysis.EatingAnalysis;
 import com.food.backend.domain.analysis.EatingAnalysisMeal;
 import com.food.backend.domain.analysis.EatingAnalysisRecommendation;
-import com.food.backend.domain.recipe.UserRecipeLike;
 import com.food.backend.domain.user.User;
 import com.food.backend.repository.EatingAnalysisMealRepository;
 import com.food.backend.repository.EatingAnalysisRecommendationRepository;
 import com.food.backend.repository.EatingAnalysisRepository;
-import com.food.backend.repository.UserRecipeLikeRepository;
 import com.food.backend.repository.UserRepository;
 import com.food.backend.service.analysis.AnalysisRules.Bmi;
 import com.food.backend.service.analysis.AnalysisRules.ScoreInput;
@@ -29,7 +27,7 @@ import java.util.*;
 
 /**
  * ทำงานวิเคราะห์ทีละขั้น (เรียกจาก thread pool `analysisExecutor`). แต่ละขั้น commit แยกกัน → GET status เห็นสถานะจริง:
- * 1 FOOD_GROUPS: เก็บ snapshot เมนูที่ถูกใจของวันนั้น + หมู่อาหาร
+ * 1 FOOD_GROUPS: เก็บ snapshot รายการมื้อของวันนั้น (หลังแก้ในหน้าตรวจสอบ — {@link DayMeals}) + หมู่อาหาร
  * 2 RISK: BMI + คะแนน 4 ด้าน + ระดับ (โค้ดล้วน)
  * 3 SUMMARY: เมนูแนะนำ (โค้ด) + คำแนะนำ (LLM / template) → DONE และบันทึกข้อมูลพื้นฐานกลับโปรไฟล์ถ้าต่างจากเดิม
  * error ใด ๆ → FAILED (ลองใหม่ได้)
@@ -43,7 +41,7 @@ public class AnalysisRunner {
     private final EatingAnalysisRepository analyses;
     private final EatingAnalysisMealRepository meals;
     private final EatingAnalysisRecommendationRepository recommendations;
-    private final UserRecipeLikeRepository likes;
+    private final DayMeals dayMeals;
     private final UserRepository users;
     private final MenuFacts menus;
     private final AnalysisRules rules;
@@ -54,13 +52,13 @@ public class AnalysisRunner {
     private final Clock clock;
 
     public AnalysisRunner(EatingAnalysisRepository analyses, EatingAnalysisMealRepository meals,
-                          EatingAnalysisRecommendationRepository recommendations, UserRecipeLikeRepository likes,
+                          EatingAnalysisRecommendationRepository recommendations, DayMeals dayMeals,
                           UserRepository users, MenuFacts menus, AnalysisRules rules, RecommendationService recommender,
                           AdviceService advisor, RecipePresentation presentation, TransactionTemplate tx, Clock clock) {
         this.analyses = analyses;
         this.meals = meals;
         this.recommendations = recommendations;
-        this.likes = likes;
+        this.dayMeals = dayMeals;
         this.users = users;
         this.menus = menus;
         this.rules = rules;
@@ -96,23 +94,23 @@ public class AnalysisRunner {
         a.moveTo(AnalysisStatus.FOOD_GROUPS);
         analyses.saveAndFlush(a);
 
-        List<UserRecipeLike> liked = likedOn(a.getUserId(), a.getAnalysisDate());
-        if (liked.isEmpty()) throw new NoMealsException();
-        Map<UUID, Facts> facts = menus.of(liked.stream().map(l -> l.getRecipe().getMenuId()).toList());
+        List<DayMeals.Entry> eaten = dayMeals.of(a.getUserId(), a.getAnalysisDate());
+        if (eaten.isEmpty()) throw new NoMealsException();
+        Map<UUID, Facts> facts = menus.of(eaten.stream().map(DayMeals.Entry::recipeId).distinct().toList());
 
         meals.deleteByAnalysis(id);
         Set<String> present = new HashSet<>();
         int pos = 1;
-        for (UserRecipeLike l : liked) {
-            Facts f = facts.get(l.getRecipe().getMenuId());
+        for (DayMeals.Entry e : eaten) {
+            Facts f = facts.get(e.recipeId());
             List<String> groups = f == null ? List.of() : f.groups();
             present.addAll(groups);
             EatingAnalysisMeal m = new EatingAnalysisMeal();
             m.setAnalysisId(id);
-            m.setRecipeId(l.getRecipe().getMenuId());
-            m.setMenuName(l.getRecipe().getMenuName());
-            m.setMealSlot(rules.mealSlot(l.getCreatedAt()).key());
-            m.setLikedAt(l.getCreatedAt());
+            m.setRecipeId(e.recipeId());
+            m.setMenuName(e.menuName());
+            m.setMealSlot(e.slot());
+            m.setLikedAt(e.at());
             m.setFoodGroups(groups);
             m.setPosition(pos++);
             meals.save(m);
@@ -206,11 +204,6 @@ public class AnalysisRunner {
         u.setWeightKg(a.getWeightKg());
         u.setHeightCm(a.getHeightCm());
         users.save(u);
-    }
-
-    List<UserRecipeLike> likedOn(UUID userId, LocalDate date) {
-        OffsetDateTime from = date.atStartOfDay(AnalysisRules.ZONE).toOffsetDateTime();
-        return likes.findByUserBetween(userId, from, from.plusDays(1));
     }
 
     private List<String> labels(List<String> keys) {

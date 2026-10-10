@@ -167,6 +167,24 @@ public class AnalysisRules {
         return props.defaultMealSlot();
     }
 
+    /** ทุกมื้อตามลำดับ (มื้อในช่วงเวลา แล้วมื้อ default) — ตัวเลือกในหน้าตรวจสอบเมนู */
+    public List<Slot> slots() {
+        List<Slot> out = new java.util.ArrayList<>(props.mealSlots().stream().map(s -> new Slot(s.key(), s.label())).toList());
+        out.add(props.defaultMealSlot());
+        return out;
+    }
+
+    public boolean isSlot(String key) {
+        return key != null && slots().stream().anyMatch(s -> s.key().equals(key));
+    }
+
+    /** ลำดับมื้อสำหรับเรียงรายการ (ไม่รู้จัก → ท้ายสุด) */
+    public int slotOrder(String key) {
+        List<Slot> all = slots();
+        for (int i = 0; i < all.size(); i++) if (all.get(i).key().equals(key)) return i;
+        return all.size();
+    }
+
     public String mealSlotLabel(String key) {
         return props.mealSlots().stream().filter(s -> s.key().equals(key)).map(MealSlot::label).findFirst()
                 .orElse(props.defaultMealSlot().label());
