@@ -50,7 +50,9 @@ class AllergenMatcherTest {
     @Test
     void customWords_matchIngredientsAndShortName() {
         Allergies a = new Allergies(List.of(), List.of("ผักชี"));
-        assertThat(matcher.matches("ยำผักชี", List.of("ผักชีซอย", "พริก"), a)).containsExactly("ผักชีซอย", "ผักชี");
+        assertThat(matcher.matches("ยำผักชี", List.of("ผักชีซอย", "พริก"), a)).containsExactly("ผักชีซอย");
+        // ตรงแค่ชื่อเมนู (วัตถุดิบไม่มีคำนั้น) → คืนคำ
+        assertThat(matcher.matches("ข้าวผัดผักชี", List.of("ข้าว"), a)).containsExactly("ผักชี");
         assertThat(matcher.matches("ต้มจืด", List.of("หมูสับ"), a)).isEmpty();
     }
 

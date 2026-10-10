@@ -4,7 +4,9 @@ import com.food.backend.api.browse.dto.RecipeDetail;
 import com.food.backend.api.browse.dto.RecipeSummary;
 import com.food.backend.api.common.PageRequests;
 import com.food.backend.api.common.PageResponse;
+import com.food.backend.security.AuthPrincipal;
 import com.food.backend.service.browse.RecipeQueryService;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Sort;
@@ -31,16 +33,18 @@ public class RecipeBrowseController {
             @RequestParam(required = false, defaultValue = "name") String sort,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String tags,
-            @RequestParam(required = false, defaultValue = "all") String tagsMatch) {
+            @RequestParam(required = false, defaultValue = "all") String tagsMatch,
+            @AuthenticationPrincipal AuthPrincipal principal) {
         Sort s = "newest".equalsIgnoreCase(sort)
                 ? Sort.by(Sort.Direction.DESC, "created_at")
                 : Sort.by("menu_name");
         boolean any = "any".equalsIgnoreCase(tagsMatch);
-        return service.browse(search, tags, any, PageRequests.of(page, size, s));
+        // login → ตัดเมนูที่มีอาหารที่แพ้ (การ์ดหน้าแรก)
+        return service.browse(search, tags, any, principal == null ? null : principal.userId(), PageRequests.of(page, size, s));
     }
 
     @GetMapping("/{id}")
-    public RecipeDetail get(@PathVariable UUID id) {
-        return service.detail(id);
+    public RecipeDetail get(@PathVariable UUID id, @AuthenticationPrincipal AuthPrincipal principal) {
+        return service.detail(id, principal == null ? null : principal.userId());
     }
 }

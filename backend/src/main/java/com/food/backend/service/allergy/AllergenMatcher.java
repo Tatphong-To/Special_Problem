@@ -46,7 +46,10 @@ public class AllergenMatcher {
             if (ing != null && hits(ing, a)) out.add(ing.strip());
         }
         if (shortName != null) {
-            for (String w : nameHits(shortName, a)) out.add(w);
+            // ตรงที่ชื่อเมนู: เพิ่มคำเฉพาะเมื่อยังไม่มีวัตถุดิบที่ตรงซึ่งมีคำนั้นอยู่แล้ว (กันซ้ำ "กุ้งเสียบ, กุ้ง")
+            for (String w : nameHits(shortName, a)) {
+                if (out.stream().noneMatch(x -> norm(x).contains(norm(w)))) out.add(w);
+            }
         }
         return new ArrayList<>(out);
     }

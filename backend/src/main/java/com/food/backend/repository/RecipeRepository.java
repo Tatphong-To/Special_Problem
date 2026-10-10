@@ -27,6 +27,7 @@ public interface RecipeRepository extends JpaRepository<Recipe, UUID> {
                            THEN EXISTS (SELECT 1 FROM jsonb_array_elements_text(recipe.tags) e
                                         WHERE e = ANY(CAST(:tagsArr AS text[])))
                            ELSE recipe.tags @> CAST(:tagsJson AS jsonb) END)
+              AND (CAST(:excluded AS text) IS NULL OR menu_id <> ALL(CAST(CAST(:excluded AS text) AS uuid[])))
             """;
 
     @Query(value = "SELECT * FROM recipe " + BROWSE_WHERE,
@@ -36,6 +37,7 @@ public interface RecipeRepository extends JpaRepository<Recipe, UUID> {
                         @Param("tagsJson") String tagsJson,
                         @Param("tagsArr") String tagsArr,
                         @Param("tagsAny") Boolean tagsAny,
+                        @Param("excluded") String excluded,
                         Pageable pageable);
 
     @Query(value = """

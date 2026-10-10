@@ -7,7 +7,7 @@ import com.food.backend.exception.TooManyRequestsException;
 import com.food.backend.repository.AiRecommendRepository;
 import com.food.backend.repository.AiRecommendRepository.SubjectType;
 import com.food.backend.repository.UserRecipeLikeRepository;
-import com.food.backend.repository.UserRepository;
+import com.food.backend.service.allergy.AllergyService;
 import com.food.backend.service.airecommend.AiAnswerWriter.Answer;
 import com.food.backend.service.airecommend.AiAnswerWriter.ChatTurn;
 import com.food.backend.service.airecommend.MenuIndex.Menu;
@@ -70,7 +70,7 @@ public class AiChatService {
     private final AiAnswerWriter writer;
     private final ConditionsToken tokens;
     private final PreferenceProfileService profiles;
-    private final UserRepository users;
+    private final AllergyService allergies;
     private final UserRecipeLikeRepository likes;
     private final RecipePresentation presentation;
     private final TransactionTemplate tx;
@@ -82,7 +82,7 @@ public class AiChatService {
     private volatile ConditionParser parser;
 
     public AiChatService(AiRecommendProperties props, MenuIndex index, AiRecommendRepository repo, AiAnswerWriter writer,
-                         ConditionsToken tokens, PreferenceProfileService profiles, UserRepository users,
+                         ConditionsToken tokens, PreferenceProfileService profiles, AllergyService allergies,
                          UserRecipeLikeRepository likes, RecipePresentation presentation, TransactionTemplate tx,
                          Random menuRandom, Clock clock) {
         this.props = props;
@@ -91,7 +91,7 @@ public class AiChatService {
         this.writer = writer;
         this.tokens = tokens;
         this.profiles = profiles;
-        this.users = users;
+        this.allergies = allergies;
         this.likes = likes;
         this.presentation = presentation;
         this.tx = tx;
@@ -184,10 +184,9 @@ public class AiChatService {
                 return multiMeal(s, c, perMeal, excludeIds == null ? Set.of() : new HashSet<>(excludeIds), msg, history,
                         more, started);
             }
-            Collection<Menu> menus = index.menus().values();
-            List<String> allergies = allergies(s);
+            Collection<Menu> menus = allowedMenus(s);
             Map<String, Double> profile = s.userId() != null ? profiles.profileFor(s.userId()) : Map.of();
-            PoolBuilder.Pool pool = poolBuilder.build(menus, c, allergies,
+            PoolBuilder.Pool pool = poolBuilder.build(menus, c, List.of(),
                     m -> m.tags().stream().mapToDouble(t -> profile.getOrDefault(t, 0d)).sum());
             List<String> notices = new ArrayList<>(c.notices());
             notices.addAll(pool.notices());
@@ -234,9 +233,8 @@ public class AiChatService {
      */
     private Reply multiMeal(Subject s, Conditions c, List<String> meals, Set<UUID> showing, String msg,
                             List<ChatTurn> history, boolean more, long started) {
-        Collection<Menu> menus = index.menus().values();
+        Collection<Menu> menus = allowedMenus(s);
         Map<UUID, Menu> byId = index.menus();
-        List<String> allergies = allergies(s);
         Map<String, Double> profile = s.userId() != null ? profiles.profileFor(s.userId()) : Map.of();
         List<RotationPicker.Shown> shown = repo.history(s.userId(), s.anonKey());
         List<String> notices = new ArrayList<>(c.notices());
@@ -249,7 +247,7 @@ public class AiChatService {
         for (String meal : meals) {
             Conditions cm = c.forMeal(meal);
             String label = props.mealTimes().containsKey(meal) ? props.mealTimes().get(meal).label() : meal;
-            PoolBuilder.Pool pool = poolBuilder.build(menus, cm, allergies,
+            PoolBuilder.Pool pool = poolBuilder.build(menus, cm, List.of(),
                     m -> m.tags().stream().mapToDouble(t -> profile.getOrDefault(t, 0d)).sum(), true);
             notices.addAll(pool.notices());
             List<UUID> ids = pool.ids().stream().filter(id -> !used.contains(id))
@@ -353,14 +351,11 @@ public class AiChatService {
         return ok.size() <= props.historyMax() ? ok : ok.subList(ok.size() - props.historyMax(), ok.size());
     }
 
-    private List<String> allergies(Subject s) {
-        if (s.userId() == null) return List.of();
-        List<String> out = new ArrayList<>();
-        users.findById(s.userId()).ifPresent(u -> {
-            JsonNode a = u.getAllergies();
-            if (a != null && a.isArray()) a.forEach(x -> { if (x.isTextual() && !x.asText().isBlank()) out.add(x.asText()); });
-        });
-        return out;
+    /** เมนูทั้งหมดที่ไม่มีอาหารที่ผู้ใช้แพ้ (allergens.yml) — ตัดก่อนสร้างกอง จึงเป็นข้อห้ามเด็ดขาดทุกโหมด */
+    private Collection<Menu> allowedMenus(Subject s) {
+        Set<UUID> blocked = allergies.blockedMenus(s.userId());
+        Collection<Menu> all = index.menus().values();
+        return blocked.isEmpty() ? all : all.stream().filter(m -> !blocked.contains(m.id())).toList();
     }
 
     private static JsonNode json(Set<String> tags) {

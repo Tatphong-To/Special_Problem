@@ -26,9 +26,12 @@ public class RecommendationService {
     private final SuspectRecipes suspects;
     private final PreferenceProfileService preferences;
     private final AnalysisRules rules;
+    private final com.food.backend.service.allergy.AllergyService allergies;
 
     public RecommendationService(MenuFacts menus, SuspectRecipes suspects, PreferenceProfileService preferences,
-                                 AnalysisRules rules) {
+                                 AnalysisRules rules,
+            com.food.backend.service.allergy.AllergyService allergies) {
+        this.allergies = allergies;
         this.menus = menus;
         this.suspects = suspects;
         this.preferences = preferences;
@@ -39,6 +42,7 @@ public class RecommendationService {
         boolean avoidFried = limitScore < rules.props().scoring().avoidFriedBelow();
         Set<UUID> eatenSet = Set.copyOf(eaten);
         Map<String, Double> profile = preferences.profileFor(userId);
+        Set<UUID> blocked = allergies.blockedMenus(userId);
 
         Comparator<Facts> order = Comparator
                 .comparingDouble((Facts f) -> preferences.score(profile, f.tags())).reversed()
@@ -49,6 +53,7 @@ public class RecommendationService {
         return menus.allWithImage().values().stream()
                 .filter(f -> !eatenSet.contains(f.id()))
                 .filter(f -> !suspects.isExcluded(f.id()))
+                .filter(f -> !blocked.contains(f.id()))   // อาหารที่แพ้
                 .filter(f -> !(avoidFried && f.fried()))
                 .filter(f -> missing.isEmpty() ? f.groups().size() >= BALANCED_MIN_GROUPS : covered(f, missing) > 0)
                 .sorted(order)

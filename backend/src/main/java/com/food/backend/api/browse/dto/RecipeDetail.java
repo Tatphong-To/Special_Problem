@@ -15,6 +15,7 @@ import java.util.UUID;
  * @param calories    ยังไม่มีโภชนาการรายเมนู → null
  * @param highlights  ป้ายจาก tag (logic เดียวกับการ์ดผลสุ่ม)
  * @param nutrition   ยังไม่มีข้อมูล → null
+ * @param allergyMatches login และเมนูมีอาหารที่ผู้ใช้แพ้ → วัตถุดิบ/คำที่ตรง (เรียงตามสูตร); ไม่ login/ไม่ตรง → null
  */
 public record RecipeDetail(
         UUID id,
@@ -32,7 +33,8 @@ public record RecipeDetail(
         String displayName,
         String calories,
         List<Chip> highlights,
-        Nutrition nutrition
+        Nutrition nutrition,
+        List<String> allergyMatches
 ) {
     /**
      * @param imageUrl รูปจากสินค้าที่จับคู่ได้ (Lotus/Big C) — ไม่มี → null

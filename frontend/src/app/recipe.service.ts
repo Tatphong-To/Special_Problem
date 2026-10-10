@@ -51,6 +51,8 @@ export interface RecipeDetailView {
   calories: string | null;
   highlights: RecipeChip[];
   nutrition: RecipeNutrition | null;
+  /** login + เมนูมีอาหารที่แพ้ → วัตถุดิบ/คำที่ตรง (เรียงตามสูตร); ไม่ login/ไม่ตรง → null */
+  allergyMatches?: string[] | null;
   ingredients: RecipeIngredientView[];
   steps: RecipeStepView[];
 }

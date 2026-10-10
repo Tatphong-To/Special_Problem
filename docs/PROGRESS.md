@@ -1529,3 +1529,14 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   + ข้อความเล็ก "ระบบกรองจากข้อมูลวัตถุดิบในสูตร…". ใช้ปุ่ม ยกเลิก/บันทึกการเปลี่ยนแปลง เดิม (dirty รวมอาหารที่แพ้), error
   fieldErrors.allergies แสดงในฟอร์ม. เทสต์: ng build ผ่าน · ui_allergy 15/15 (API validate 3 + โปรไฟล์ 12).
   หมายเหตุเทสต์: app ใช้ eventCoalescing → DOM อัปเดตเฟรมถัดไป ต้องรอสั้น ๆ หลังกดก่อนอ่านค่า
+- [C: AllergyService.blockedMenus ใช้ใน RandomSpinService (สุ่ม), RandomBannerService + RandomSpinController (แบนเนอร์),
+  AiChatService (แทน allergies() เดิมที่เทียบสตริงดิบ — ตัดเมนูก่อนสร้างกอง; ตัด UserRepository ออก), RecommendationService (เมนูแนะนำ
+  ผลวิเคราะห์), RecipeRepository.browse (+excluded uuid[] ใน query → หน้าแรกจำนวนต่อหน้าครบ), RecipeBrowseController/RecipeQueryService
+  (principal ไม่บังคับ); RecipeDetail.allergyMatches (login + ตรง → วัตถุดิบ/คำที่ตรง, ไม่งั้น null; คำจากชื่อเมนูเพิ่มเฉพาะเมื่อไม่ซ้ำกับ
+  วัตถุดิบที่ตรงแล้ว); frontend menu-detail: แถบเตือน "เมนูนี้มี {…} ซึ่งคุณระบุว่าแพ้" ใต้ชื่อเมนู + ไฮไลต์วัตถุดิบ (การ์ด/ป้าย)]
+  ทุกจุดตัดเมนูที่แพ้เสมอเมื่อ login (guest ไม่มีข้อมูลแพ้ → ไม่ตัด). แชต AI: ขอ "กุ้ง"/"ต้มยำ" ตอนแพ้กุ้ง → ไม่พบเมนู (เมนูที่ตรงถูกตัดหมด)
+- เทสต์: ng build ผ่าน · mvnw (class ที่แตะ) 67/67: AllergenMatcherTest, AccountControllerTest, AiChatServiceMultiMealTest,
+  AiRecommendControllerTest, RecipeDetailProductsTest, RandomSpinRollbackTest, RandomMenuPickerTest, AnalysisControllerTest,
+  HistoryControllerTest, DashboardControllerTest · ui_allergy --c 27/27 (แพ้กุ้ง + เพิ่มเองผักชี: หน้าแรก login ไม่มีเมนูที่มี
+  กุ้ง/กะปิ/น้ำพริกเผา/ผักชี และยังครบ 100 ต่อหน้า, สุ่ม 5 ครั้ง, แบนเนอร์, แชต AI 5 ข้อความ, แถบเตือน+ไฮไลต์ตรงกับ allergyMatches,
+  ไม่ login ไม่มีแถบเตือน) · ui_menu_shop 71/71. ภาพ: scratchpad shots_allergy/{profile_edit_1440, detail_warning_1440, detail_highlight_1440}.png

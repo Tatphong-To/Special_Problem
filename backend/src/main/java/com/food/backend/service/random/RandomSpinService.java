@@ -28,6 +28,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -56,13 +57,16 @@ public class RandomSpinService {
     private final RandomPickProperties pickProps;
     private final RandomSpinProperties spinProps;
     private final Clock clock;
+    private final com.food.backend.service.allergy.AllergyService allergies;
 
     public RandomSpinService(SpinQuotaService quota, RandomMenuPicker picker, SpinHistoryRepository history,
                              RecipeRepository recipes, UserRecipeLikeRepository likes,
                              PreferenceProfileService profiles, FoodPreferenceService foodPreferences,
                              AnonymousIdService anonIds, RecipePresentation presentation,
                              SuspectRecipes suspects,
-                             RandomPickProperties pickProps, RandomSpinProperties spinProps, Clock clock) {
+                             RandomPickProperties pickProps, RandomSpinProperties spinProps, Clock clock,
+            com.food.backend.service.allergy.AllergyService allergies) {
+        this.allergies = allergies;
         this.suspects = suspects;
         this.quota = quota;
         this.picker = picker;
@@ -88,7 +92,9 @@ public class RandomSpinService {
         Owner owner;
         Collection<String> popupKeys;
         Map<String, Double> profile;
+        Set<UUID> blocked = Set.of();
         if (subject instanceof UserSubject u) {
+            blocked = allergies.blockedMenus(u.userId());
             owner = Owner.user(u.userId());
             popupKeys = foodPreferences.get(u.userId());
             profile = profiles.profileFor(u.userId());
@@ -98,10 +104,12 @@ public class RandomSpinService {
             profile = profiles.fromPopup(guestPreferences);
         }
 
+        Set<UUID> allergyBlocked = blocked;   // อาหารที่แพ้ (login) — ตัดเสมอ
         OffsetDateTime now = OffsetDateTime.now(clock);
         var recent = history.recentRecipeIds(owner, now.minusDays(pickProps.recentDays()));
         var candidates = recipes.findBannerCandidates().stream()
-                .filter(c -> !suspects.isExcluded(c.id())).toList();
+                .filter(c -> !suspects.isExcluded(c.id()))
+                .filter(c -> !allergyBlocked.contains(c.id())).toList();
         var picked = picker.pick(candidates, profile, popupKeys, recent)
                 .orElseThrow(NoRecipeAvailableException::new); // rollback → โควตาไม่ถูกตัด
         UUID spinId = history.insert(owner, picked.id(), now);

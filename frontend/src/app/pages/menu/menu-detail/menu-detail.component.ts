@@ -204,6 +204,11 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
     this.cancelClose();
   }
 
+  /** วัตถุดิบนี้ตรงกับอาหารที่ผู้ใช้แพ้ (backend ส่งชื่อวัตถุดิบที่ตรงมาใน allergyMatches) */
+  isAllergen(item: IngredientItem): boolean {
+    return !!this.recipe?.allergyMatches?.includes(item.ing.name.trim());
+  }
+
   private groupIngredients(): void {
     const items: IngredientItem[] = (this.recipe?.ingredients ?? []).map((ing, idx) => {
       // url ที่ไม่ใช่ http(s) → การ์ดสินค้ายังแสดง แต่ไม่มีปุ่ม "สนใจซื้อ" (ตัดสินที่ IngredientShopComponent)

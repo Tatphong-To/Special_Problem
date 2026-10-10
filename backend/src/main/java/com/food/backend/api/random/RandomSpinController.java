@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -64,10 +65,13 @@ public class RandomSpinController {
     private final RandomBannerService banner;
     private final PreferenceProfileService profiles;
     private final RandomSpinService spins;
+    private final com.food.backend.service.allergy.AllergyService allergies;
 
     public RandomSpinController(SpinQuotaService quota, AnonymousIdService anonIds, IpHasher ipHasher,
                                 RandomBannerService banner, PreferenceProfileService profiles,
-                                RandomSpinService spins) {
+                                RandomSpinService spins,
+            com.food.backend.service.allergy.AllergyService allergies) {
+        this.allergies = allergies;
         this.spins = spins;
         this.quota = quota;
         this.anonIds = anonIds;
@@ -117,7 +121,7 @@ public class RandomSpinController {
                                    @RequestParam(required = false) List<String> preferences,
                                    HttpServletRequest request) {
         if (principal != null) {
-            return banner.banner(profiles.profileFor(principal.userId()));
+            return banner.banner(profiles.profileFor(principal.userId()), allergies.blockedMenus(principal.userId()));
         }
         rejectStaleToken(request);
         requireValid(preferences);

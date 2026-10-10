@@ -42,8 +42,14 @@ public class RandomBannerService {
 
     @Transactional(readOnly = true)
     public List<BannerItem> banner(Map<String, Double> profile) {
+        return banner(profile, Set.of());
+    }
+
+    /** blocked = เมนูที่มีอาหารที่ผู้ใช้แพ้ (ตัดเสมอ) */
+    public List<BannerItem> banner(Map<String, Double> profile, Set<UUID> blocked) {
         List<BannerCandidate> all = recipes.findBannerCandidates().stream()
-                .filter(c -> !suspects.isExcluded(c.id())).toList();
+                .filter(c -> !suspects.isExcluded(c.id()))
+                .filter(c -> !blocked.contains(c.id())).toList();
         List<BannerCandidate> picked = new ArrayList<>(
                 profiles.rank(profile, all, BannerCandidate::tags).stream().limit(props.bannerSize()).toList());
 

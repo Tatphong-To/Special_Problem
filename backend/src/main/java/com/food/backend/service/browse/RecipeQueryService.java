@@ -33,12 +33,15 @@ public class RecipeQueryService {
     private final RecipeStepRepository recipeSteps;
     private final ProductRepository products;
     private final RecipePresentation presentation;
+    private final com.food.backend.service.allergy.AllergyService allergies;
 
     public RecipeQueryService(RecipeRepository recipes,
                               RecipeIngredientRepository recipeIngredients,
                               RecipeStepRepository recipeSteps,
                               ProductRepository products,
-                              RecipePresentation presentation) {
+                              RecipePresentation presentation,
+                              com.food.backend.service.allergy.AllergyService allergies) {
+        this.allergies = allergies;
         this.recipes = recipes;
         this.recipeIngredients = recipeIngredients;
         this.recipeSteps = recipeSteps;
@@ -47,16 +50,29 @@ public class RecipeQueryService {
     }
 
     public PageResponse<RecipeSummary> browse(String search, String tagsCsv, boolean tagsAny, Pageable pageable) {
+        return browse(search, tagsCsv, tagsAny, null, pageable);
+    }
+
+    /** userId (login) → ตัดเมนูที่มีอาหารที่ผู้ใช้แพ้ ในระดับ query (จำนวนต่อหน้าไม่ลด) */
+    public PageResponse<RecipeSummary> browse(String search, String tagsCsv, boolean tagsAny, UUID userId, Pageable pageable) {
+        Set<UUID> blocked = allergies.blockedMenus(userId);
+        String excluded = blocked.isEmpty() ? null
+                : blocked.stream().map(UUID::toString).collect(java.util.stream.Collectors.joining(",", "{", "}"));
         List<String> tags = parseTags(tagsCsv);
         String tagsJson = tags.isEmpty() ? null : toJsonArray(tags);
         String tagsArr = tags.isEmpty() ? null : toPgArray(tags);
         return PageResponse.of(
-                recipes.browse(blankToNull(search), tagsJson, tagsArr, tagsAny, pageable),
+                recipes.browse(blankToNull(search), tagsJson, tagsArr, tagsAny, excluded, pageable),
                 r -> RecipeSummary.of(r, presentation.shortName(r.getMenuName()))
         );
     }
 
     public RecipeDetail detail(UUID id) {
+        return detail(id, null);
+    }
+
+    /** userId (login) → allergyMatches = วัตถุดิบ/คำที่ตรงกับอาหารที่แพ้ (ไม่มี → null) */
+    public RecipeDetail detail(UUID id, UUID userId) {
         Recipe r = recipes.findById(id).orElseThrow(() -> new NotFoundException("recipe " + id));
 
         List<RecipeIngredient> rows = recipeIngredients.findByRecipeMenuIdOrderByPosition(id);
@@ -82,7 +98,8 @@ public class RecipeQueryService {
                 r.getMenuId(), r.getMenuName(), r.getTags(), r.getImageUrl(), r.getServings(),
                 r.getPrepTimeMinutes(), r.getCookTimeMinutes(), r.getSource(), r.getSourceUrl(),
                 presentation.description(r.getDescription()), ings, steps,
-                presentation.shortName(r.getMenuName()), null, presentation.highlights(r.getTags(), false), null
+                presentation.shortName(r.getMenuName()), null, presentation.highlights(r.getTags(), false), null,
+                allergyMatches(userId, r.getMenuName(), rows)
         );
     }
 
@@ -95,6 +112,12 @@ public class RecipeQueryService {
                 m == null ? null : RecipePresentation.safeHttpUrl(m.getSourceUrl()),
                 ProductOffers.of(offers)
         );
+    }
+
+    private List<String> allergyMatches(UUID userId, String menuName, List<RecipeIngredient> rows) {
+        if (userId == null) return null;
+        List<String> m = allergies.matchesFor(userId, menuName, rows.stream().map(ri -> ri.getIngredient().getName()).toList());
+        return m.isEmpty() ? null : m;
     }
 
     // --- tag param helpers ---
