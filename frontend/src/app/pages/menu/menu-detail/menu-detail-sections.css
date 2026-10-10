@@ -218,3 +218,9 @@ button.ing-chip{ font-family:inherit; border:0; cursor:pointer; }
   .step{ gap:12px; }
   .step-text{ font-size:14px; }
 }
+
+/* ตัวอักษรบนมือถือ (≤ 767px): เนื้อหาหลัก 14px, ข้อความรอง ≥ 12px */
+@media (max-width:767.98px){
+  .ing-qty{ font-size:13px; }
+  .ing-name{ font-size:14px; }
+}

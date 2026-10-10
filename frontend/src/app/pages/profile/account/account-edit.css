@@ -70,3 +70,11 @@ button:focus-visible, .radio input:focus-visible{ outline:3px solid #A9C6F0; out
   .state-btn{ min-width:0; width:auto; padding:8px 12px; font-size:13px; }
 }
 @media (prefers-reduced-motion: reduce){ .state-btn .fade{ animation:none; } .state-btn{ transition:none; } }
+
+/* ตัวอักษรบนมือถือ (≤ 767px): เนื้อหาหลัก 14px, ข้อความรอง ≥ 12px */
+@media (max-width:767.98px){
+  .clear-gender{ font-size:14px; }
+  .field-error{ font-size:13px; }
+  .form-error{ font-size:14px; }
+  .state-btn{ font-size:14px; }
+}

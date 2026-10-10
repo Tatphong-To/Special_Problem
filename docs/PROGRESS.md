@@ -1844,3 +1844,12 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   .detail-btn บน Dashboard มือถือ static → relative (ไม่งั้นพื้นที่กดไปอ้างอิงการ์ด); ชื่อเมนูในแชต (ตัดด้วย … overflow:hidden ใช้ ::after ไม่ได้)
   ใช้ padding 10px + margin −10px + min-width 44px แทน. ที่ 768+ ไม่มีผล.
 - ผล (ui_responsive_audit วัดพื้นที่กดรวม ::after): ปุ่ม/ลิงก์ < 44px ที่ 360/390 จาก ~80 ชนิด → 0 (label ไม่นับแล้ว — เป้าหมายจริงคือ input)
+
+## 2026-10-11 (responsive ขั้น 2 — ขนาดตัวอักษรบนมือถือ)
+- [CSS 30 ไฟล์ + liked-card.component.ts, frontend/scripts/check-breakpoints.mjs] ≤ 767.98px เพิ่มบล็อก @media ท้ายไฟล์ (selector เดิม → ชนะด้วยลำดับ):
+  เนื้อหาหลัก → 14px (ย่อหน้า/คำอธิบาย pop-up, ข้อความแชต, คำแนะนำ, ป้ายฟอร์ม, ชื่อวัตถุดิบ/สินค้า, ปุ่ม/ลิงก์ข้อความ, ข้อความ error),
+  ข้อความรอง (small/em, หน่วย, chip/pill, ตัวนับ, หมายเหตุ, kicker/ขั้นที่) → อย่างน้อย 12px (เดิมเล็กสุด 9.5px; 12–13.5px เดิมคงไว้).
+  ไม่แตะ: ป้ายแกนกราฟ SVG (ย่อตามกราฟ), ไอคอนตัวอักษร (× ▶ BMI ในไอคอน), ข้อความ placeholder รูป. ที่ 768+ ไม่มีผล.
+  check-breakpoints สแกน styles แบบ inline ใน *.component.ts ด้วย.
+- ผลที่ 360/390: ตัวอักษร < 12px 0 จุด (เดิม 40+ จุด); ไม่มี scroll แนวนอน/ข้อความล้น.
+  analysis-review.component.css 7.98kB (เดิม 7.86kB) ใกล้ budget error 8kB ของ angular.json — แก้ไฟล์นี้ต่อควรย้ายบางส่วนไปไฟล์ร่วม

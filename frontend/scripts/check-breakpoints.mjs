@@ -15,7 +15,7 @@ const files = [];
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) walk(p);
-    else if (/\.(css|scss)$/.test(name)) files.push(p);
+    else if (/\.(css|scss)$/.test(name) || /\.component\.ts$/.test(name)) files.push(p);   // .ts = styles แบบ inline
   }
 })(root);
 

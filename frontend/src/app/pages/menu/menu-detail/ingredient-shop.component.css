@@ -81,3 +81,12 @@
 .close-btn{ width:36px; height:36px; display:grid; place-items:center; border:0; border-radius:50%; background:#f3eee8; color:var(--navy); cursor:pointer; }
 @keyframes sheet-up{ from{ transform:translateY(100%); } }
 @media (prefers-reduced-motion: reduce){ .shop.sheet{ animation:none; } }
+
+/* ตัวอักษรบนมือถือ (≤ 767px): เนื้อหาหลัก 14px, ข้อความรอง ≥ 12px */
+@media (max-width:767.98px){
+  .store-tag{ font-size:12px; }
+  .cheaper{ font-size:12px; }
+  .offer-name{ font-size:14px; }
+  .buy{ font-size:14px; }
+  .note{ font-size:12px; }
+}

@@ -54,3 +54,13 @@
 @media (prefers-reduced-motion: reduce){
   .loading span{ animation:none; opacity:.7; }
 }
+
+/* ตัวอักษรบนมือถือ (≤ 767px): เนื้อหาหลัก 14px, ข้อความรอง ≥ 12px */
+@media (max-width:767.98px){
+  .user-bubble{ font-size:14px; }
+  .reply{ font-size:14px; }
+  .reply.small{ font-size:13px; }
+  .notices li{ font-size:13px; }
+  .kcal{ font-size:12px; }
+  .btn-outline, .btn-like, .btn-liked{ font-size:14px; }
+}

@@ -47,3 +47,11 @@
   .breadcrumb{ font-size:13px; padding:14px 16px; }
   .composer{ margin-bottom:10px; }
 }
+
+/* ตัวอักษรบนมือถือ (≤ 767px): เนื้อหาหลัก 14px, ข้อความรอง ≥ 12px */
+@media (max-width:767.98px){
+  .intro p{ font-size:14px; }
+  .chip{ font-size:14px; }
+  .counter{ font-size:12px; }
+  .breadcrumb{ font-size:14px; }
+}

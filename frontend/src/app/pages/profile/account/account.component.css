@@ -94,3 +94,10 @@
   .row, .row.full{ grid-template-columns:minmax(110px, 38%) 1fr; }
 }
 @media (prefers-reduced-motion: reduce){ .toast{ animation:none; } }
+
+/* ตัวอักษรบนมือถือ (≤ 767px): เนื้อหาหลัก 14px, ข้อความรอง ≥ 12px */
+@media (max-width:767.98px){
+  .edit-link{ font-size:14px; }
+  .email-action{ font-size:14px; }
+  .needs-email-btn{ font-size:14px; }
+}

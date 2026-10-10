@@ -270,3 +270,9 @@
     transition: none;
   }
 }
+
+/* ตัวอักษรบนมือถือ (≤ 767px): เนื้อหาหลัก 14px, ข้อความรอง ≥ 12px */
+@media (max-width:767.98px){
+  .detail{ font-size:13px; }
+  .adv-text p{ font-size:14px; }
+}

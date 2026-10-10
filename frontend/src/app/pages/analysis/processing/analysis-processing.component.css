@@ -30,3 +30,9 @@
   .arrow::after{ right:-4px; top:auto; bottom:-1px; border:4.5px solid transparent; border-top:7px solid #3a3a3a; border-bottom:none; }
 }
 @media (prefers-reduced-motion: reduce){ .spin{ animation:none; } }
+
+/* ตัวอักษรบนมือถือ (≤ 767px): เนื้อหาหลัก 14px, ข้อความรอง ≥ 12px */
+@media (max-width:767.98px){
+  .back-link{ font-size:14px; }
+  .step{ font-size:14px; }
+}

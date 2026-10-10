@@ -57,3 +57,11 @@
   .am-btns{ width:100%; }
   .am-btns button{ flex:1; }
 }
+
+/* ตัวอักษรบนมือถือ (≤ 767px): เนื้อหาหลัก 14px, ข้อความรอง ≥ 12px */
+@media (max-width:767.98px){
+  .am-desc{ font-size:14px; }
+  .am-status{ font-size:14px; }
+  .am-groups .chip{ font-size:12px; }
+  .am-error{ font-size:14px; }
+}

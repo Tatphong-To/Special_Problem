@@ -51,6 +51,8 @@ import { LikedRecipe } from '../../../history.service';
     .lc-unlike:disabled{ opacity:.6; cursor:progress; }
     .lc-unlike svg{ width:15px; height:15px; fill:#C62828; }
     .lc-detail:focus-visible, .lc-unlike:focus-visible{ outline:3px solid #A9C6F0; outline-offset:2px; }
+    /* ตัวอักษรบนมือถือ (≤ 767px): ปุ่ม 14px, แคลอรี่ 12px */
+    @media (max-width:767.98px){ .lc-detail, .lc-unlike{ font-size:14px; } .lc-cal{ font-size:12px; } }
   `]
 })
 export class LikedCardComponent {

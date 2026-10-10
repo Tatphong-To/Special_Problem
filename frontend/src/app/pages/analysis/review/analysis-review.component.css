@@ -120,3 +120,11 @@
   .meal-name{ width:auto; }
   .toast-region{ bottom:16px; }
 }
+
+/* ตัวอักษรบนมือถือ (≤ 767px): เนื้อหาหลัก 14px, ข้อความรอง ≥ 12px */
+@media (max-width:767.98px){
+  .mark{ font-size:14px; }
+  .edit-error{ font-size:14px; }
+  .badge-manual{ font-size:12px; }
+  .slot-select select{ font-size:14px; }
+}

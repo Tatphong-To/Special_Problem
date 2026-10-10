@@ -114,3 +114,8 @@
   .menu-icon{ display:none; }
 }
 @media (prefers-reduced-motion: reduce){ .spinner{ animation-duration:2s; } }
+
+/* ตัวอักษรบนมือถือ (≤ 767px): เนื้อหาหลัก 14px, ข้อความรอง ≥ 12px */
+@media (max-width:767.98px){
+  .avatar-tools button{ font-size:14px; }
+}

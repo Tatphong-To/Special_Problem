@@ -225,3 +225,10 @@
   .fpd-backdrop, .fpd-dialog, .fpd-check{ animation:none; transition:none; }
   .fpd-spinner{ animation-duration:1.6s; }
 }
+
+/* ตัวอักษรบนมือถือ (≤ 767px): เนื้อหาหลัก 14px, ข้อความรอง ≥ 12px */
+@media (max-width:767.98px){
+  .fpd-lead{ font-size:14px; }
+  .fpd-label{ font-size:14px; }
+  .fpd-error{ font-size:14px; }
+}

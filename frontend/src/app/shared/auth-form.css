@@ -231,3 +231,14 @@
 @media (prefers-reduced-motion:reduce){
   .auth-spinner{ animation-duration:1.6s; }
 }
+
+/* ตัวอักษรบนมือถือ (≤ 767px): เนื้อหาหลัก 14px, ข้อความรอง ≥ 12px */
+@media (max-width:767.98px){
+  .auth-subtitle{ font-size:14px; }
+  .auth-field > label{ font-size:14px; }
+  .auth-error, .auth-form-error{ font-size:13px; }
+  .auth-success{ font-size:14px; }
+  .auth-remember{ font-size:14px; }
+  .auth-link{ font-size:14px; }
+  .auth-footer{ font-size:14px; }
+}

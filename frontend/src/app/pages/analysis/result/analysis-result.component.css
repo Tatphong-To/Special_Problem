@@ -48,3 +48,12 @@
   .pair-left, .pair-right{ padding:16px 14px; }
   .me-stats{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
 }
+
+/* ตัวอักษรบนมือถือ (≤ 767px): เนื้อหาหลัก 14px, ข้อความรอง ≥ 12px */
+@media (max-width:767.98px){
+  .title p{ font-size:14px; }
+  .small{ font-size:14px; }
+  .me-head .small{ font-size:14px; }
+  .ms small{ font-size:12px; }
+  .ms em{ font-size:12px; }
+}

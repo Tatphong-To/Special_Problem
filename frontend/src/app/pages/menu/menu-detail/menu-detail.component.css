@@ -196,3 +196,8 @@
 .ingredients li.allergen .ing-img{ border:3px solid #E07A7A; }
 .ingredients li.allergen .ing-name-text{ color:#B42318; }
 .ing-chips li.allergen .ing-chip{ background:#FDE8E6; color:#B42318; box-shadow:inset 0 0 0 1.5px #E07A7A; }
+
+/* ตัวอักษรบนมือถือ (≤ 767px): เนื้อหาหลัก 14px, ข้อความรอง ≥ 12px */
+@media (max-width:767.98px){
+  .nutrition li{ font-size:14px; }
+}

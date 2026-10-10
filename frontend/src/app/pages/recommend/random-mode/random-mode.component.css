@@ -296,3 +296,9 @@
   .dish-img{ transition:none; }
   .spinner{ animation-duration:1.6s; }
 }
+
+/* ตัวอักษรบนมือถือ (≤ 767px): เนื้อหาหลัก 14px, ข้อความรอง ≥ 12px */
+@media (max-width:767.98px){
+  .adjust-link{ font-size:14px; }
+  .f-text small{ font-size:12px; }
+}

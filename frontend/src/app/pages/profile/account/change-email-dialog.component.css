@@ -123,3 +123,13 @@ button:focus-visible{ outline:3px solid #A9C6F0; outline-offset:2px; }
   .ce-backdrop, .ce-dialog{ animation:none; }
   .ce-spinner{ animation-duration:2s; }
 }
+
+/* ตัวอักษรบนมือถือ (≤ 767px): เนื้อหาหลัก 14px, ข้อความรอง ≥ 12px */
+@media (max-width:767.98px){
+  .ce-desc{ font-size:14px; }
+  .ce-error{ font-size:13px; }
+  .ce-form-error{ font-size:14px; }
+  .ce-notice{ font-size:14px; }
+  .ce-forgot{ font-size:14px; }
+  .ce-footer{ font-size:14px; }
+}
