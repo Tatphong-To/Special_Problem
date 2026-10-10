@@ -32,6 +32,7 @@
   font-size:clamp(16px, 1.8vw, 22px);
   line-height:1.25;
   text-align:center;
+  white-space:nowrap;   /* 2 บรรทัดตาม <br> เสมอ (เดิมที่ 1024 ตัดเป็น 4 บรรทัด) */
   animation:bubble-pop .35s cubic-bezier(.2,1.4,.4,1);
 }
 .bubble::after{

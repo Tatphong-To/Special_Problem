@@ -101,6 +101,7 @@
   background:#efe6d8;
   box-shadow:0 16px 30px rgba(0,0,0,.22);
   border:6px solid #f3efe7;
+  container-type:inline-size;   /* ให้ emoji ในจานว่างย่อตามขนาดจาน */
 }
 .dish-img{
   position:absolute;
@@ -118,7 +119,7 @@
   inset:0;
   display:grid;
   place-items:center;
-  font-size:80px;
+  font-size:min(80px, 40cqi);
 }
 
 /* ---------- ขวา: การ์ด ---------- */
@@ -263,18 +264,23 @@
 .spin-notice{ color:#2E7D32; }
 
 /* ---------- Responsive ---------- */
+/* ≤ 1199.98px: จานกับการ์ดเรียงบน-ล่าง (เดิมแนวนอนถึง 900px → ที่ 1024 จานเหลือ ~100px ข้างการ์ด) */
 @media (max-width:1199.98px){
   .features{ grid-template-columns:repeat(2, 1fr); row-gap:12px; }
   .features li:nth-child(3){ border-left:none; }
-}
-@media (max-width:1023.98px){
   .content{
-    grid-template-columns:1fr;
-    padding:28px 16px 130px;
+    grid-template-columns:minmax(0, 740px);
+    justify-content:center;
+    padding:28px clamp(16px, 5vw, 72px) 130px;
     gap:16px;
   }
-  .showcase{ min-height:320px; }
+  /* จานไม่ยกขึ้นไปทับแถบ breadcrumb: เว้นที่บนให้ป้าย + จาน */
+  .showcase{ min-height:0; padding:44px 0 56px; }
+  .dish{ margin-top:0; }
   .doodle-tr, .doodle-mid{ display:none; }
+}
+@media (max-width:1023.98px){
+  .content{ padding:28px 16px 130px; }
 }
 @media (max-width:479.98px){
   .breadcrumb{ font-size:15px; padding:16px; }
