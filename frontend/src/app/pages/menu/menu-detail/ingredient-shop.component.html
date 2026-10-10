@@ -9,7 +9,7 @@
   @if (sheet) {
     <div class="sheet-head">
       <span class="sheet-title">{{ ingredientName }}</span>
-      <button type="button" class="close-btn" aria-label="ปิด" (click)="closed.emit()">
+      <button type="button" class="close-btn hit44" aria-label="ปิด" (click)="closed.emit()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
@@ -37,7 +37,7 @@
             <span class="price">{{ price(p.price) }}@if (p.unit) {<span class="unit"> / {{ p.unit }}</span>}</span>
           }
           @if (url(p); as href) {
-            <a class="buy" [href]="href" target="_blank" rel="noopener noreferrer"
+            <a class="buy hit44" [href]="href" target="_blank" rel="noopener noreferrer"
                [attr.aria-label]="'สนใจซื้อ ' + ingredientName + ' ที่ ' + storeLabel(p) + ' (เปิดในแท็บใหม่)'">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-1.6 9.2a2 2 0 01-2 1.8H6.6a2 2 0 01-2-1.8L3 9zM8 9l3-5M16 9l-3-5"/></svg>
               สนใจซื้อ

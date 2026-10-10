@@ -15,7 +15,7 @@
     @if (subtitle()) {
       <p class="guest-sub">{{ subtitle() }}</p>
     }
-    <button type="button" class="guest-login" (click)="goLogin()">เข้าสู่ระบบ</button>
+    <button type="button" class="guest-login hit44" (click)="goLogin()">เข้าสู่ระบบ</button>
     @if (showRegister()) {
       <p class="guest-register">
         ยังไม่มีบัญชี?&nbsp;<a routerLink="/register" [queryParams]="{ returnUrl: returnUrl() }">สมัครสมาชิก</a>

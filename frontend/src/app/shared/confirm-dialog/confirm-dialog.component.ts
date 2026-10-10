@@ -16,8 +16,8 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), a[href], [tabi
         <p id="cd-title" class="cd-title">{{ title }}</p>
         @if (message) { <p id="cd-message" class="cd-message">{{ message }}</p> }
         <div class="cd-actions">
-          <button type="button" class="cd-confirm" [class.danger]="danger" (click)="confirmed.emit()">{{ confirmLabel }}</button>
-          <button type="button" class="cd-cancel" (click)="cancelled.emit()">{{ cancelLabel }}</button>
+          <button type="button" class="cd-confirm hit44" [class.danger]="danger" (click)="confirmed.emit()">{{ confirmLabel }}</button>
+          <button type="button" class="cd-cancel hit44" (click)="cancelled.emit()">{{ cancelLabel }}</button>
         </div>
       </div>
     </div>

@@ -88,7 +88,7 @@
           </span>
           <h2 id="liked-title">เมนูอาหารที่เคยแนะนำ</h2>
           @if (liked.length) {
-            <a routerLink="/history/liked" class="see-all">ดูทั้งหมด <span aria-hidden="true">▸</span></a>
+            <a routerLink="/history/liked" class="see-all hit44">ดูทั้งหมด <span aria-hidden="true">▸</span></a>
           }
         </header>
 
@@ -123,7 +123,7 @@
           <label class="range">
             <span class="sr-only">ช่วงเวลา</span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
-            <select id="history-range" [value]="range" (change)="onRangeChange($any($event.target).value)">
+            <select class="min44" id="history-range" [value]="range" (change)="onRangeChange($any($event.target).value)">
               @for (r of ranges; track r.value) {
                 <option [value]="r.value" [selected]="r.value === range">{{ r.label }}</option>
               }
@@ -157,7 +157,7 @@
                 @for (row of analyses!.content; track row.id) {
                   <tr>
                     <td data-label="วันที่บันทึก" class="c-date">
-                      <a class="row-link" [routerLink]="['/analysis/result', row.id]" [attr.aria-label]="'ดูผลการวิเคราะห์วันที่ ' + formatDate(row.recordedDate)">
+                      <a class="row-link hit44" [routerLink]="['/analysis/result', row.id]" [attr.aria-label]="'ดูผลการวิเคราะห์วันที่ ' + formatDate(row.recordedDate)">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
                         {{ formatDate(row.recordedDate) }}
                       </a>

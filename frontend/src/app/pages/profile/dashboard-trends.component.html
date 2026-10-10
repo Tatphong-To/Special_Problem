@@ -4,7 +4,7 @@
     <h2 id="tr-title">แนวโน้มของคุณ</h2>
     <div class="ttoggle" role="group" aria-label="ช่วงเวลาของแนวโน้ม">
       @for (o of options; track o.value) {
-        <button type="button" class="ttg" [class.on]="days === o.value" [attr.aria-pressed]="days === o.value" (click)="setDays(o.value)">{{ o.label }}</button>
+        <button type="button" class="ttg hit44" [class.on]="days === o.value" [attr.aria-pressed]="days === o.value" (click)="setDays(o.value)">{{ o.label }}</button>
       }
     </div>
   </header>
@@ -18,7 +18,7 @@
       <span class="te-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 18.5l5-6 4 3.5 7.5-9"/></svg></span>
       <p>วิเคราะห์อย่างน้อย 2 วันเพื่อดูแนวโน้ม</p>
       <small>ช่วง {{ days }} วันนี้มีผลวิเคราะห์ {{ data.recordedDays }} วัน</small>
-      <a routerLink="/analysis/review" class="btn-maroon">ไปวิเคราะห์ <span aria-hidden="true">▸</span></a>
+      <a routerLink="/analysis/review" class="btn-maroon hit44">ไปวิเคราะห์ <span aria-hidden="true">▸</span></a>
     </div>
   } @else if (data) {
     <!-- ---------- กราฟคะแนน ---------- -->

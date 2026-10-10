@@ -3,7 +3,7 @@
   <app-navbar></app-navbar>
 
   <nav class="breadcrumb" aria-label="breadcrumb">
-    <a routerLink="/analysis" class="crumb-link">วิเคราะห์</a>
+    <a routerLink="/analysis" class="crumb-link hit44">วิเคราะห์</a>
     <span aria-hidden="true">/</span>
     <span aria-current="page">ตรวจสอบเมนูที่บันทึก</span>
   </nav>
@@ -20,7 +20,7 @@
       <label class="date-select">
         <span class="sr-only">วันที่</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
-        <select id="review-date" [value]="date" (change)="onDateChange($any($event.target).value)" [disabled]="!dates.length">
+        <select class="min44" id="review-date" [value]="date" (change)="onDateChange($any($event.target).value)" [disabled]="!dates.length">
           @for (d of dates; track d.value) {
             <option [value]="d.value" [selected]="d.value === date">{{ d.label }}</option>
           }
@@ -48,14 +48,14 @@
             <div class="empty">
               <p>ยังไม่มีเมนูที่บันทึกใน{{ dayWord }}</p>
               <div class="empty-actions">
-                <button type="button" class="empty-btn add-btn" (click)="openAdd()" [disabled]="!review || !manualLeft">+ เพิ่มเมนูที่กิน</button>
+                <button type="button" class="empty-btn add-btn hit44" (click)="openAdd()" [disabled]="!review || !manualLeft">+ เพิ่มเมนูที่กิน</button>
                 <a routerLink="/recommend/random" class="empty-btn soft">ไปสุ่มเมนู</a>
               </div>
             </div>
           } @else {
             <div class="list-tools">
               <p class="tools-hint">ลบเมนูที่ไม่ได้กิน หรือเพิ่มเมนูที่กินแต่ไม่ได้มาจากการสุ่ม</p>
-              <button type="button" class="add-btn" (click)="openAdd()" [disabled]="!manualLeft"
+              <button type="button" class="add-btn hit44" (click)="openAdd()" [disabled]="!manualLeft"
                       [attr.aria-describedby]="!manualLeft ? 'add-limit' : null">+ เพิ่มเมนูที่กิน</button>
               @if (!manualLeft) { <p id="add-limit" class="tools-hint full">เพิ่มเองครบ {{ review!.manualLimit }} รายการของวันนี้แล้ว</p> }
             </div>
@@ -79,13 +79,13 @@
                   <div class="row-ctl">
                     <label class="slot-select">
                       <span class="sr-only">มื้อของ {{ m.name }}</span>
-                      <select #slotSel [value]="m.mealSlot" (change)="changeSlot(m, slotSel)">
+                      <select class="min44" #slotSel [value]="m.mealSlot" (change)="changeSlot(m, slotSel)">
                         @for (s of config?.mealSlots ?? []; track s.key) {
                           <option [value]="s.key" [selected]="s.key === m.mealSlot">{{ s.label }}</option>
                         }
                       </select>
                     </label>
-                    <button type="button" class="rm-btn" (click)="remove(m, i)" title="ไม่ได้กิน"
+                    <button type="button" class="rm-btn hit44" (click)="remove(m, i)" title="ไม่ได้กิน"
                             [attr.aria-label]="'ไม่ได้กิน ' + m.name + ' (ลบออกจากรายการ)'">
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
                     </button>
@@ -134,13 +134,13 @@
           </section>
 
           <div class="actions">
-            <button type="button" class="btn-primary" (click)="openDialog()" [disabled]="!review?.count || pending > 0"
+            <button type="button" class="btn-primary hit44" (click)="openDialog()" [disabled]="!review?.count || pending > 0"
                     [attr.aria-describedby]="!review?.count ? 'no-meal-hint' : null">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M6.5 15l3-3.5 2.5 2.5 2.5-3 3 4"/></svg>
               วิเคราะห์พฤติกรรม
             </button>
             @if (review && !review.count) { <p id="no-meal-hint" class="hint">ต้องมีเมนูที่บันทึกอย่างน้อย 1 รายการ</p> }
-            <a routerLink="/history" class="btn-soft">
+            <a routerLink="/history" class="btn-soft hit44">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v6M6 3v18h6M15 3v4h4"/><circle cx="16.5" cy="17" r="3"/><path d="M18.7 19.2L21 21.5"/></svg>
               ดูประวัติย้อนหลัง
             </a>

@@ -1,6 +1,6 @@
 <div class="ad-backdrop" (mousedown)="onBackdrop($event)">
   <div #dialog class="ad-dialog" role="dialog" aria-modal="true" aria-labelledby="ad-title" aria-describedby="ad-desc">
-    <button type="button" class="ad-close" (click)="close()" aria-label="ปิด" [disabled]="submitting">
+    <button type="button" class="ad-close hit44" (click)="close()" aria-label="ปิด" [disabled]="submitting">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
     </button>
 
@@ -24,7 +24,7 @@
             <span class="fc-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 10a4 4 0 017 0M12 10l1.4-1.6"/></svg></span>
             <label for="ad-weight" class="fc-label">น้ำหนัก<small>กรุณากรอกน้ำหนักปัจจุบันของคุณ</small></label>
             <div class="fc-input">
-              <input id="ad-weight" type="text" inputmode="decimal" autocomplete="off" placeholder="เช่น 65" [(ngModel)]="form.weightKg"
+              <input class="min44" id="ad-weight" type="text" inputmode="decimal" autocomplete="off" placeholder="เช่น 65" [(ngModel)]="form.weightKg"
                      (blur)="validateField('weightKg')" [attr.aria-invalid]="!!errors.weightKg" aria-describedby="ad-weight-err">
               <span class="unit">กิโลกรัม</span>
             </div>
@@ -35,7 +35,7 @@
             <span class="fc-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10" cy="5" r="2"/><path d="M10 8v6M7.5 10.5h5M8.5 21l1.5-7 1.5 7M18 4v16M16.5 6h3M16.5 18h3"/></svg></span>
             <label for="ad-height" class="fc-label">ส่วนสูง<small>กรุณากรอกส่วนสูงของคุณ</small></label>
             <div class="fc-input">
-              <input id="ad-height" type="text" inputmode="decimal" autocomplete="off" placeholder="เช่น 165" [(ngModel)]="form.heightCm"
+              <input class="min44" id="ad-height" type="text" inputmode="decimal" autocomplete="off" placeholder="เช่น 165" [(ngModel)]="form.heightCm"
                      (blur)="validateField('heightCm')" [attr.aria-invalid]="!!errors.heightCm" aria-describedby="ad-height-err">
               <span class="unit">เซนติเมตร</span>
             </div>
@@ -46,7 +46,7 @@
             <span class="fc-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8 13.5h1M11.5 13.5h1M15 13.5h1M8 16.5h1M11.5 16.5h1"/></svg></span>
             <label for="ad-age" class="fc-label">อายุ<small>กรุณากรอกอายุของคุณ</small></label>
             <div class="fc-input">
-              <input id="ad-age" type="text" inputmode="numeric" autocomplete="off" placeholder="เช่น 25" [(ngModel)]="form.age"
+              <input class="min44" id="ad-age" type="text" inputmode="numeric" autocomplete="off" placeholder="เช่น 25" [(ngModel)]="form.age"
                      (blur)="validateField('age')" [attr.aria-invalid]="!!errors.age" aria-describedby="ad-age-err">
               <span class="unit">ปี</span>
             </div>
@@ -73,7 +73,7 @@
         </div>
 
         <div class="ad-actions">
-          <button type="button" class="ad-primary" (click)="next()">ถัดไป</button>
+          <button type="button" class="ad-primary hit44" (click)="next()">ถัดไป</button>
         </div>
       } @else {
         <h2 id="ad-title">พฤติกรรมการกินของคุณวันนี้</h2>
@@ -100,10 +100,10 @@
         @if (submitError) { <p class="err block" role="alert">{{ submitError }}</p> }
 
         <div class="ad-actions two">
-          <button type="button" class="ad-back" (click)="back()" [disabled]="submitting">
+          <button type="button" class="ad-back hit44" (click)="back()" [disabled]="submitting">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>ย้อนกลับ
           </button>
-          <button type="button" class="ad-primary" (click)="submit()" [disabled]="submitting" [attr.aria-busy]="submitting">
+          <button type="button" class="ad-primary hit44" (click)="submit()" [disabled]="submitting" [attr.aria-busy]="submitting">
             {{ submitting ? 'กำลังเริ่ม...' : 'เริ่มทำงาน' }}
           </button>
         </div>

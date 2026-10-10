@@ -23,12 +23,12 @@
       <div class="section-head">
         <h2>ตั้งค่าข้อมูลส่วนตัว</h2>
         @if (!editing) {
-          <button type="button" class="edit-link" (click)="startEdit()" aria-label="แก้ไขข้อมูลส่วนตัว">
+          <button type="button" class="edit-link hit44" (click)="startEdit()" aria-label="แก้ไขข้อมูลส่วนตัว">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="7" r="4"/><path d="M3 21c.6-4 3.3-6.5 7-6.5 1.3 0 2.5.3 3.5.9M15 21l1-3.5 4.6-4.6a1.5 1.5 0 012.1 2.1L18.1 19.6 15 21z"/></svg>
             <span>แก้ไข</span>
           </button>
         } @else {
-          <button type="button" class="state-btn" [class.save]="dirty" (click)="primaryAction()"
+          <button type="button" class="state-btn hit44" [class.save]="dirty" (click)="primaryAction()"
                   [disabled]="(dirty && hasErrors) || saving" [attr.aria-busy]="saving">
             @if (saving) {
               <span class="fade">กำลังบันทึก...</span>
@@ -54,7 +54,7 @@
             } @else {
               <dd class="email-cell">
                 <span class="empty-email"><span class="muted">ยังไม่ได้เพิ่มอีเมล</span><small>เพิ่มอีเมลเพื่อใช้กู้รหัสผ่าน</small></span>
-                <button type="button" class="email-action" (click)="openEmailDialog($event)" aria-haspopup="dialog">เพิ่มอีเมล</button>
+                <button type="button" class="email-action hit44" (click)="openEmailDialog($event)" aria-haspopup="dialog">เพิ่มอีเมล</button>
               </dd>
             }
           </div>
@@ -115,7 +115,7 @@
               <span class="email-value" [class.muted]="!account.email" aria-labelledby="pf-email-label">
                 {{ account.email || 'ยังไม่ได้เพิ่มอีเมล' }}
               </span>
-              <button type="button" class="email-action" (click)="openEmailDialog($event)" aria-haspopup="dialog">
+              <button type="button" class="email-action hit44" (click)="openEmailDialog($event)" aria-haspopup="dialog">
                 {{ account.email ? 'เปลี่ยนอีเมล' : 'เพิ่มอีเมล' }}
               </button>
             </div>
@@ -143,7 +143,7 @@
               <label class="radio"><input type="radio" name="gender" value="female" [(ngModel)]="form.gender" (ngModelChange)="onFieldChange('gender')"><span>ผู้หญิง</span></label>
               <label class="radio"><input type="radio" name="gender" value="other" [(ngModel)]="form.gender" (ngModelChange)="onFieldChange('gender')"><span>อื่นๆ</span></label>
               @if (form.gender) {
-                <button type="button" class="clear-gender" (click)="form.gender = ''; onFieldChange('gender')">ไม่ระบุ</button>
+                <button type="button" class="clear-gender hit44" (click)="form.gender = ''; onFieldChange('gender')">ไม่ระบุ</button>
               }
               @if (shownError('gender')) { <p class="field-error" role="alert">{{ shownError('gender') }}</p> }
             </div>
@@ -203,7 +203,7 @@
     <div class="section">
       <div class="section-head">
         <h2>เปลี่ยนรหัสผ่าน</h2>
-        <button type="button" id="pw-edit-btn" class="edit-link" (click)="openPasswordDialog()" aria-label="แก้ไขรหัสผ่าน"
+        <button type="button" id="pw-edit-btn" class="edit-link hit44" (click)="openPasswordDialog()" aria-label="แก้ไขรหัสผ่าน"
                 aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="7" r="4"/><path d="M3 21c.6-4 3.3-6.5 7-6.5 1.3 0 2.5.3 3.5.9M15 21l1-3.5 4.6-4.6a1.5 1.5 0 012.1 2.1L18.1 19.6 15 21z"/></svg>
           <span>แก้ไข</span>

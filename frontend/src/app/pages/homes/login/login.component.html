@@ -15,7 +15,7 @@
     <div class="auth-field">
       <label for="login-username">Username</label>
       <div class="auth-input" [class.invalid]="errors.username">
-        <input id="login-username" type="text" name="username" autocomplete="username"
+        <input class="min44" id="login-username" type="text" name="username" autocomplete="username"
                placeholder="Username หรืออีเมล" maxlength="255"
                [(ngModel)]="username" (ngModelChange)="onInput()"
                [attr.aria-invalid]="!!errors.username" aria-describedby="login-username-error">
@@ -28,7 +28,7 @@
     <div class="auth-field">
       <label for="login-password">Password</label>
       <div class="auth-input" [class.invalid]="errors.password">
-        <input id="login-password" type="password" name="password" autocomplete="current-password"
+        <input class="min44" id="login-password" type="password" name="password" autocomplete="current-password"
                [(ngModel)]="password" (ngModelChange)="onInput()"
                [attr.aria-invalid]="!!errors.password" aria-describedby="login-password-error">
       </div>
@@ -42,7 +42,7 @@
         <input type="checkbox" name="remember" [(ngModel)]="remember">
         <span>จำฉัน</span>
       </label>
-      <button #forgotLink type="button" class="auth-link" (click)="openForgot()"
+      <button #forgotLink type="button" class="auth-link hit44" (click)="openForgot()"
               aria-haspopup="dialog">ลืมรหัสผ่าน?</button>
     </div>
 
@@ -50,7 +50,7 @@
       <p class="auth-form-error" role="alert">{{ errorMessage }}</p>
     }
 
-    <button type="submit" class="auth-submit" [disabled]="isSubmitting" [attr.aria-busy]="isSubmitting">
+    <button type="submit" class="auth-submit hit44" [disabled]="isSubmitting" [attr.aria-busy]="isSubmitting">
       @if (isSubmitting) {
         <span class="auth-spinner" aria-hidden="true"></span>
         <span>กำลังเข้าสู่ระบบ...</span>
@@ -61,7 +61,7 @@
 
     <div class="auth-footer">
       ยังไม่มีบัญชี?
-      <button type="button" class="auth-link" (click)="goToRegister()">ลงทะเบียน</button>
+      <button type="button" class="auth-link hit44" (click)="goToRegister()">ลงทะเบียน</button>
     </div>
 
   </form>

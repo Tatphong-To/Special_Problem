@@ -7,7 +7,7 @@
   </div>
   <div class="toggle" role="group" aria-label="ช่วงเวลา">
     @for (r of ranges; track r.value) {
-      <button type="button" class="tg" [class.on]="range === r.value" [attr.aria-pressed]="range === r.value" (click)="setRange(r.value)">{{ r.label }}</button>
+      <button type="button" class="tg hit44" [class.on]="range === r.value" [attr.aria-pressed]="range === r.value" (click)="setRange(r.value)">{{ r.label }}</button>
     }
   </div>
   <app-art-image class="ban-art right" src="images/dashboard/banner-right.webp"></app-art-image>
@@ -22,7 +22,7 @@
   <section class="page-empty" aria-live="polite">
     <span class="pe-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9h17M9 9v11.5M12 17.5v-3M15 17.5v-5M18 17.5v-2"/></svg></span>
     <p>ยังไม่มีข้อมูลโภชนาการ</p>
-    <a routerLink="/analysis" class="btn-maroon">เริ่มวิเคราะห์ <span aria-hidden="true">▸</span></a>
+    <a routerLink="/analysis" class="btn-maroon hit44">เริ่มวิเคราะห์ <span aria-hidden="true">▸</span></a>
   </section>
 } @else if (data) {
   <!-- ---------- การ์ดสรุป 3 ใบ ---------- -->
@@ -64,7 +64,7 @@
       } @else {
         <p class="big"><strong>-</strong></p><p class="no-data">ยังไม่มีผลวิเคราะห์</p>
       }
-      <a class="detail-btn" [routerLink]="mealsLink.path" [queryParams]="mealsLink.query">รายละเอียด <span aria-hidden="true">▸</span></a>
+      <a class="detail-btn hit44" [routerLink]="mealsLink.path" [queryParams]="mealsLink.query">รายละเอียด <span aria-hidden="true">▸</span></a>
     </article>
     <article class="card c-bmi" aria-labelledby="bmi-title">
       <h2 id="bmi-title"><span class="ci" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 0116 0z"/><path d="M12 18l4-5"/></svg></span>BMI</h2>
@@ -133,9 +133,9 @@
       }
     </div>
     @if (data.advice && data.latestAnalysisId) {
-      <a class="btn-maroon" [routerLink]="['/analysis/result', data.latestAnalysisId]">ดูผลวิเคราะห์ <span aria-hidden="true">▸</span></a>
+      <a class="btn-maroon hit44" [routerLink]="['/analysis/result', data.latestAnalysisId]">ดูผลวิเคราะห์ <span aria-hidden="true">▸</span></a>
     } @else {
-      <a class="btn-maroon" routerLink="/analysis">ไปวิเคราะห์ <span aria-hidden="true">▸</span></a>
+      <a class="btn-maroon hit44" routerLink="/analysis">ไปวิเคราะห์ <span aria-hidden="true">▸</span></a>
     }
   </section>
 }

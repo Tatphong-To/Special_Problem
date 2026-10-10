@@ -16,7 +16,7 @@
           <p>สวัสดีครับ วันนี้อยากกินอะไร บอกรสชาติ มื้ออาหาร หรือจำนวนเมนูที่อยากได้มาได้เลย ถ้าไม่บอกจำนวน เดี๋ยวเลือกให้ 1 เมนูครับ</p>
           <ul class="chips" aria-label="ตัวอย่างคำถาม">
             @for (c of chips; track c) {
-              <li><button type="button" class="chip" (click)="sendChip(c)" [disabled]="busy">{{ c }}</button></li>
+              <li><button type="button" class="chip hit44" (click)="sendChip(c)" [disabled]="busy">{{ c }}</button></li>
             }
           </ul>
         </section>
@@ -66,7 +66,7 @@
                           }
                         </ul>
                         @if (g.recipes.length > 1) {
-                          <button type="button" class="btn-outline meal-more" (click)="moreMeal(m, g)" [disabled]="busy || !!m.groupBusy || !canMore(m)" [attr.title]="canMore(m) ? null : expiredHint">
+                          <button type="button" class="btn-outline meal-more hit44" (click)="moreMeal(m, g)" [disabled]="busy || !!m.groupBusy || !canMore(m)" [attr.title]="canMore(m) ? null : expiredHint">
                             {{ m.groupBusy === g.meal ? 'กำลังหาเมนู...' : 'ขอเมนูอื่น' }}
                           </button>
                         }
@@ -81,7 +81,7 @@
                   }
                 </ul>
                 @if (m.recipes!.length > 1) {
-                  <button type="button" class="btn-outline more-all" (click)="more(m)" [disabled]="busy || !canMore(m)" [attr.title]="canMore(m) ? null : expiredHint">ขอเมนูอื่น</button>
+                  <button type="button" class="btn-outline more-all hit44" (click)="more(m)" [disabled]="busy || !canMore(m)" [attr.title]="canMore(m) ? null : expiredHint">ขอเมนูอื่น</button>
                 }
               }
             </div>
@@ -100,7 +100,7 @@
                 (keydown)="onKeydown($event)" aria-describedby="ai-hint"></textarea>
       @if (showCounter) { <span class="counter" aria-live="polite">{{ draft.length }}/{{ maxLength }}</span> }
       <span id="ai-hint" class="sr-only">กด Enter เพื่อส่ง, Shift+Enter เพื่อขึ้นบรรทัดใหม่</span>
-      <button type="submit" class="send" [disabled]="!canSend" [attr.aria-busy]="busy" aria-label="ส่งข้อความ">
+      <button type="submit" class="send hit44" [disabled]="!canSend" [attr.aria-busy]="busy" aria-label="ส่งข้อความ">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l15 8-15 8 3-8z"/></svg>
       </button>
     </form>
@@ -117,17 +117,17 @@
       <div class="menu-actions">
         @if (inlineMore) {
           @if (g) {
-            <button type="button" class="btn-outline meal-more" (click)="moreMeal(m, g)" [disabled]="busy || !!m.groupBusy || !canMore(m)" [attr.title]="canMore(m) ? null : expiredHint">
+            <button type="button" class="btn-outline meal-more hit44" (click)="moreMeal(m, g)" [disabled]="busy || !!m.groupBusy || !canMore(m)" [attr.title]="canMore(m) ? null : expiredHint">
               {{ m.groupBusy === g.meal ? 'กำลังหาเมนู...' : 'ขอเมนูอื่น' }}
             </button>
           } @else {
-            <button type="button" class="btn-outline" (click)="more(m)" [disabled]="busy || !canMore(m)" [attr.title]="canMore(m) ? null : expiredHint">ขอเมนูอื่น</button>
+            <button type="button" class="btn-outline hit44" (click)="more(m)" [disabled]="busy || !canMore(m)" [attr.title]="canMore(m) ? null : expiredHint">ขอเมนูอื่น</button>
           }
         }
         @if (r.liked) {
           <a class="btn-liked" [routerLink]="menuLink(r.id)">ถูกใจแล้ว · ดูรายละเอียด</a>
         } @else {
-          <button type="button" class="btn-like" (click)="like(m, r)" [disabled]="m.likeBusy?.has(r.id)">
+          <button type="button" class="btn-like hit44" (click)="like(m, r)" [disabled]="m.likeBusy?.has(r.id)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V10l4.5-7c1.4 0 2.2 1.1 1.9 2.4L12.7 9H19a2 2 0 012 2.3l-1.4 7.6A2.5 2.5 0 0117.1 21zM3 10h3v11H3z"/></svg>
             ถูกใจเมนูนี้
           </button>

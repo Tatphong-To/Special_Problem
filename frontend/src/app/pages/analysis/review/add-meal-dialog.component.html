@@ -2,7 +2,7 @@
   <div #dialog class="am-dialog" role="dialog" aria-modal="true" aria-labelledby="am-title" aria-describedby="am-desc">
     <header class="am-head">
       <h2 id="am-title">เพิ่มเมนูที่กิน</h2>
-      <button type="button" class="am-close" (click)="close()" aria-label="ปิด" [disabled]="submitting">
+      <button type="button" class="am-close hit44" (click)="close()" aria-label="ปิด" [disabled]="submitting">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
       </button>
     </header>
@@ -57,8 +57,8 @@
       @if (submitError) { <p class="am-error" role="alert">{{ submitError }}</p> }
       <p class="am-left">เพิ่มเองได้อีก {{ remaining }} รายการ</p>
       <div class="am-btns">
-        <button type="button" class="btn-soft" (click)="close()" [disabled]="submitting">ยกเลิก</button>
-        <button type="button" class="btn-primary" (click)="submit()" [disabled]="!selected || submitting || remaining <= 0">
+        <button type="button" class="btn-soft hit44" (click)="close()" [disabled]="submitting">ยกเลิก</button>
+        <button type="button" class="btn-primary hit44" (click)="submit()" [disabled]="!selected || submitting || remaining <= 0">
           {{ submitting ? 'กำลังเพิ่ม...' : 'เพิ่ม' }}
         </button>
       </div>

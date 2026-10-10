@@ -11,7 +11,7 @@
     <div class="auth-field">
       <label for="reg-username">Username</label>
       <div class="auth-input" [class.invalid]="errors.username">
-        <input id="reg-username" type="text" name="username" autocomplete="username" maxlength="50"
+        <input class="min44" id="reg-username" type="text" name="username" autocomplete="username" maxlength="50"
                [(ngModel)]="username" (ngModelChange)="onInput()"
                [attr.aria-invalid]="!!errors.username" aria-describedby="reg-username-error">
       </div>
@@ -23,7 +23,7 @@
     <div class="auth-field">
       <label for="reg-email">Email</label>
       <div class="auth-input" [class.invalid]="errors.email">
-        <input id="reg-email" type="email" name="email" autocomplete="email" inputmode="email" maxlength="254"
+        <input class="min44" id="reg-email" type="email" name="email" autocomplete="email" inputmode="email" maxlength="254"
                [(ngModel)]="email" (ngModelChange)="onInput()"
                [attr.aria-invalid]="!!errors.email" aria-describedby="reg-email-error">
       </div>
@@ -35,7 +35,7 @@
     <div class="auth-field">
       <label for="reg-password">Password</label>
       <div class="auth-input" [class.invalid]="errors.password">
-        <input id="reg-password" type="password" name="password" autocomplete="new-password"
+        <input class="min44" id="reg-password" type="password" name="password" autocomplete="new-password"
                [(ngModel)]="password" (ngModelChange)="onInput()"
                [attr.aria-invalid]="!!errors.password" aria-describedby="reg-password-error">
       </div>
@@ -47,7 +47,7 @@
     <div class="auth-field">
       <label for="reg-confirm">Confirm Password</label>
       <div class="auth-input" [class.invalid]="errors.confirmPassword">
-        <input id="reg-confirm" type="password" name="confirmPassword" autocomplete="new-password"
+        <input class="min44" id="reg-confirm" type="password" name="confirmPassword" autocomplete="new-password"
                [(ngModel)]="confirmPassword" (ngModelChange)="onInput()"
                [attr.aria-invalid]="!!errors.confirmPassword" aria-describedby="reg-confirm-error">
       </div>
@@ -70,7 +70,7 @@
       <p class="auth-success inline" role="status">{{ successMessage }}</p>
     }
 
-    <button type="submit" class="auth-submit" [disabled]="isSubmitting" [attr.aria-busy]="isSubmitting">
+    <button type="submit" class="auth-submit hit44" [disabled]="isSubmitting" [attr.aria-busy]="isSubmitting">
       @if (isSubmitting) {
         <span class="auth-spinner" aria-hidden="true"></span>
         <span>กำลังลงทะเบียน...</span>
@@ -80,7 +80,7 @@
     </button>
 
     <div class="auth-footer">
-      <button type="button" class="auth-link" (click)="goToLogin()">เข้าสู่ระบบ</button>
+      <button type="button" class="auth-link hit44" (click)="goToLogin()">เข้าสู่ระบบ</button>
     </div>
 
   </form>

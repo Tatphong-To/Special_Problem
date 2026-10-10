@@ -45,6 +45,8 @@
 .link-btn:focus-visible{ outline:3px solid #1F2D4D; outline-offset:2px; }
 
 @media (max-width:767.98px){
+  /* ชื่อเมนูตัดด้วย … (overflow:hidden → ใช้ ::after ของ .hit44 ไม่ได้): padding บน-ล่างให้สูง 44px แล้วหักคืนด้วย margin → ตำแหน่งเท่าเดิม */
+  .menu-name{ display:inline-block; min-width:44px; text-align:center; padding-block:10px; margin-block:-10px; }
   .multi .menus{ grid-template-columns:minmax(0, 1fr); justify-items:center; }
   .multi .menu-img{ width:min(220px, 100%); }
   .bubble, .bot-card, .bot-card.multi{ max-width:calc(100% - 40px); }

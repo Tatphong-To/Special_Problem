@@ -366,7 +366,10 @@
   }
 
   .detail-btn {
-    position: static;
+    /* relative (ไม่ใช่ static) + ยกเลิก right/bottom → อยู่ในแนวเดิม และพื้นที่กด .hit44 อ้างอิงตัวปุ่มเอง */
+    position: relative;
+    right: auto;
+    bottom: auto;
     margin-top: 10px;
   }
 }

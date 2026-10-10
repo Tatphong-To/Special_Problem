@@ -1835,3 +1835,12 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 ## 2026-10-10 (responsive ขั้น 2 — รูปหน้าประมวลผล)
 - [frontend/public/images/analysis/waiting.png] รูปของเจ้าของ (720×502, 85KB) วางตรง path ที่ analysis-processing ใช้อยู่แล้ว
   (`images/analysis/waiting.png`) → ไม่มีกรอบ placeholder อีก ไม่ต้องแก้โค้ด (ตรวจในภาพ after ของ ui_responsive_audit)
+
+## 2026-10-11 (responsive ขั้น 2 — พื้นที่กด 44×44 บนมือถือ)
+- [frontend/src/styles.css, template 27 ไฟล์ (98 จุด), profile-dashboard.component.css, ai-chat-messages.css] ≤ 767.98px:
+  `.hit44` (styles.css) = ::after โปร่งใสขยายพื้นที่กดเป็นอย่างน้อย 44×44 รอบปุ่ม/ลิงก์ — หน้าตาไม่เปลี่ยน (ปุ่มปิด pop-up, ส่งแชต, ลบแท็กแพ้อาหาร,
+  breadcrumb, ลิงก์ข้อความ, chip, toggle, ปุ่มในฟอร์ม/ไดอะล็อก ฯลฯ); ตัวที่ position:absolute อยู่แล้วคงเดิม (selector ของ component ชนะ).
+  `.min44` = input/select ที่มี ::after ไม่ได้ สูงขั้นต่ำ 44px (login/register/ลืมรหัสผ่าน, น้ำหนัก/ส่วนสูง/อายุ, เลือกวัน/ช่วง/มื้อ).
+  .detail-btn บน Dashboard มือถือ static → relative (ไม่งั้นพื้นที่กดไปอ้างอิงการ์ด); ชื่อเมนูในแชต (ตัดด้วย … overflow:hidden ใช้ ::after ไม่ได้)
+  ใช้ padding 10px + margin −10px + min-width 44px แทน. ที่ 768+ ไม่มีผล.
+- ผล (ui_responsive_audit วัดพื้นที่กดรวม ::after): ปุ่ม/ลิงก์ < 44px ที่ 360/390 จาก ~80 ชนิด → 0 (label ไม่นับแล้ว — เป้าหมายจริงคือ input)

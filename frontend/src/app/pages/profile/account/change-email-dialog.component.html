@@ -11,7 +11,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>ย้อนกลับ
       </button>
     }
-    <button type="button" class="ce-close" aria-label="ปิด" (click)="requestClose()">
+    <button type="button" class="ce-close hit44" aria-label="ปิด" (click)="requestClose()">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
     </button>
 
@@ -57,7 +57,7 @@
               <input id="ce-password" name="password" [type]="showPassword ? 'text' : 'password'" [(ngModel)]="password"
                      (ngModelChange)="onPasswordInput()" placeholder="ระบุรหัสผ่าน" autocomplete="current-password"
                      [attr.aria-invalid]="!!passwordError" [attr.aria-describedby]="passwordError ? 'ce-password-error' : null">
-              <button type="button" class="ce-eye" (click)="showPassword = !showPassword"
+              <button type="button" class="ce-eye hit44" (click)="showPassword = !showPassword"
                       [attr.aria-label]="showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'" [attr.aria-pressed]="showPassword">
                 @if (showPassword) {
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -67,7 +67,7 @@
               </button>
             </div>
             @if (passwordError) { <p id="ce-password-error" class="ce-error" role="alert">{{ passwordError }}</p> }
-            <button type="button" class="ce-forgot" (click)="openForgot()">ลืมรหัสผ่าน?</button>
+            <button type="button" class="ce-forgot hit44" (click)="openForgot()">ลืมรหัสผ่าน?</button>
             @if (formError) { <p class="ce-form-error" role="alert">{{ formError }}</p> }
             <button type="submit" class="ce-submit" [disabled]="busy" [attr.aria-busy]="busy">
               @if (busy) { <span class="ce-spinner" aria-hidden="true"></span>กำลังตรวจสอบ... } @else { ยืนยัน }

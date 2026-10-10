@@ -16,3 +16,20 @@ html, body {
   padding: 0;
   height: 100%;
 }
+
+/* พื้นที่กดขั้นต่ำ 44×44 บนจอ ≤ 767px (--bp-md) โดยหน้าตาไม่เปลี่ยน:
+   .hit44 (ปุ่ม/ลิงก์) = ::after โปร่งใสขยายพื้นที่กดรอบตัว (ตัวที่ position:absolute อยู่แล้วคงเดิม — selector ของ component ชนะ)
+   .min44 (input/select ที่มี ::after ไม่ได้) = สูงขั้นต่ำ 44px */
+@media (max-width:767.98px){
+  .hit44{ position:relative; }
+  .hit44::after{
+    content:'';
+    position:absolute;
+    top:50%;
+    left:50%;
+    width:max(100%, 44px);
+    height:max(100%, 44px);
+    transform:translate(-50%, -50%);
+  }
+  .min44{ min-height:44px; }
+}

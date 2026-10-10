@@ -20,7 +20,7 @@
       </div>
       <div class="feature-content">
         <p class="feature-desc">ลูกเล่นที่น่าลอง<br>สุ่มจากความชอบของคุณ</p>
-        <button class="feature-btn" (click)="goToRandomMenu()" [disabled]="checkingPreference">
+        <button class="feature-btn hit44" (click)="goToRandomMenu()" [disabled]="checkingPreference">
           เริ่มสุ่มเมนู <span class="play-icon">▶</span>
         </button>
       </div>
@@ -32,7 +32,7 @@
       </div>
       <div class="feature-content">
         <p class="feature-desc">บอกความต้องการเอง<br>ให้ AI เลือกให้ตรงใจ</p>
-        <button class="feature-btn" (click)="goToAskAi()">
+        <button class="feature-btn hit44" (click)="goToAskAi()">
           เริ่มการแนะนำ <span class="play-icon">▶</span>
         </button>
       </div>
@@ -46,7 +46,7 @@
     <div class="filter-tags">
       <button
         *ngFor="let tag of filterTags"
-        class="filter-tag"
+        class="filter-tag hit44"
         [class.active]="activeFilter === tag.key"
         (click)="setFilter(tag.key)">
         {{ tag.label }}
