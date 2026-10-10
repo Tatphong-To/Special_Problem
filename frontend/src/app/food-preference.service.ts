@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { Observable, concatMap, map } from 'rxjs';
 import { AuthService } from './auth.service';
+import { AllergyValue, NO_ALLERGIES } from './allergy.service';
 
 /** key ที่ backend รู้จัก (FoodPreference.java) */
 export type FoodPreferenceKey =
@@ -31,16 +32,28 @@ export const FOOD_PREFERENCE_OPTIONS: FoodPreferenceOption[] = [
   { key: 'noodle', label: 'ก๋วยเตี๋ยว', image: 'images/food-types/noodle.jpg', fallback: '🍜' },
 ];
 
+/** ช่องของ GET /api/users/me ที่ต้องส่งกลับไปกับ PATCH (ส่งครบทุกช่อง) */
+interface ProfileSnapshot {
+  username: string;
+  age: number | null;
+  gender: string | null;
+  weightKg: number | null;
+  heightCm: number | null;
+}
+
 /**
  * ความชอบด้านอาหารสำหรับโหมดสุ่ม
  * - login: เก็บที่ backend (users.food_preferences) ผ่าน GET/PUT /api/users/me/food-preferences
  * - guest: เก็บแค่ในตัวแปรของ service นี้ (หน่วยความจำ) — ไม่ลง localStorage/sessionStorage/cookie;
  *   รีเฟรช / เข้า URL ตรง → หาย → ต้องเลือกใหม่
+ * อาหารที่แพ้ (ขั้นที่ 2 ของ pop-up) ใช้กฎเดียวกัน: login → users.allergies (PATCH /api/users/me — ที่เดียวกับหน้าโปรไฟล์),
+ * guest → หน่วยความจำของ service นี้ แล้วส่งไปกับคำขอสุ่มเมนู / แชต AI (backend กรองโดยไม่บันทึก)
  */
 @Injectable({ providedIn: 'root' })
 export class FoodPreferenceService {
 
   private guestPreferences: FoodPreferenceKey[] | null = null;
+  private guestAllergies: AllergyValue | null = null;
 
   constructor(private http: HttpClient, private auth: AuthService) {}
 
@@ -55,6 +68,38 @@ export class FoodPreferenceService {
       .pipe(map(r => r.preferences));
   }
 
+  /** login: อาหารที่แพ้ในโปรไฟล์ (ไว้ติ๊กให้ก่อนในขั้นที่ 2) */
+  loadAllergiesForUser(): Observable<AllergyValue> {
+    return this.http.get<{ allergies?: AllergyValue | null }>('/api/users/me')
+      .pipe(map(r => r.allergies ?? NO_ALLERGIES));
+  }
+
+  /**
+   * login: บันทึกอาหารที่แพ้ด้วย PATCH /api/users/me เดิม (ตรวจค่า 400 ก่อน) แล้วจึงบันทึกความชอบ (PUT เดิม).
+   * PATCH รับข้อมูลส่วนตัวครบทุกช่องทุกครั้ง (null = ล้าง) → อ่านค่าปัจจุบันก่อน แล้วส่งกลับไปเหมือนเดิม เปลี่ยนแค่ allergies
+   */
+  saveForUserWithAllergies(keys: FoodPreferenceKey[], allergies: AllergyValue): Observable<FoodPreferenceKey[]> {
+    return this.http.get<ProfileSnapshot>('/api/users/me').pipe(
+      concatMap(me => this.http.patch('/api/users/me', {
+        username: me.username, age: me.age, gender: me.gender, weightKg: me.weightKg, heightCm: me.heightCm, allergies
+      })),
+      concatMap(() => this.saveForUser(keys)));
+  }
+
+  getGuestAllergies(): AllergyValue | null {
+    return this.guestAllergies;
+  }
+
+  setGuestAllergies(value: AllergyValue): void {
+    this.guestAllergies = { keys: [...value.keys], custom: [...value.custom] };
+  }
+
+  /** body สำหรับคำขอของ guest ({} เมื่อ login หรือไม่มีอาหารที่แพ้) */
+  guestAllergyBody(): { allergies?: AllergyValue } {
+    const a = this.guestAllergies;
+    return !this.auth.isLoggedIn() && a && (a.keys.length || a.custom.length) ? { allergies: a } : {};
+  }
+
   getGuest(): FoodPreferenceKey[] | null {
     return this.guestPreferences;
   }
@@ -65,6 +110,7 @@ export class FoodPreferenceService {
 
   clearGuest(): void {
     this.guestPreferences = null;
+    this.guestAllergies = null;
   }
 
   isLoggedIn(): boolean {

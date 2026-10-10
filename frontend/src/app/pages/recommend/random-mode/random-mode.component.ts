@@ -6,7 +6,8 @@ import { AuthService } from '../../../auth.service';
 import { FoodPreferenceKey, FoodPreferenceService } from '../../../food-preference.service';
 import { BannerItem, RandomSpinService, RecipeCard, SpinQuota, SpinResult } from '../../../random-spin.service';
 import { NavbarComponent } from '../../../shared/navbar/navbar.component';
-import { FoodPreferenceDialogComponent } from '../../../shared/food-preference-dialog/food-preference-dialog.component';
+import { FoodPreferenceChoice, FoodPreferenceDialogComponent } from '../../../shared/food-preference-dialog/food-preference-dialog.component';
+import { AllergyValue, NO_ALLERGIES } from '../../../allergy.service';
 
 const SLIDE_INTERVAL_MS = 3000;
 /** ตู้สุ่ม: เปลี่ยนรูปทุก 80ms อย่างน้อย 1.5 วิ แล้วชะลอตามลำดับนี้ก่อนหยุดที่รูปจริง */
@@ -55,6 +56,8 @@ export class RandomModeComponent implements OnInit, OnDestroy {
   dialogOpen = false;
   adjusting = false;
   dialogInitial: FoodPreferenceKey[] | null = null;
+  /** ขั้นที่ 2: login = จากโปรไฟล์, guest = จากหน่วยความจำ */
+  dialogAllergies: AllergyValue | null = null;
   dialogBusy = false;
   dialogError = '';
 
@@ -182,31 +185,50 @@ export class RandomModeComponent implements OnInit, OnDestroy {
     if (!this.busy) this.openDialog(true);
   }
 
+  /** pop-up 2 ขั้น — login: ดึงอาหารที่แพ้จากโปรไฟล์มาติ๊กไว้ก่อนเปิด (โหลดไม่ได้ → ว่าง) */
   private openDialog(adjusting: boolean): void {
     this.adjusting = adjusting;
     this.dialogInitial = adjusting && this.loggedIn ? this.preferences : null;
     this.dialogError = '';
-    this.dialogOpen = true;
+    if (!this.loggedIn) {
+      this.dialogAllergies = this.foodPreferences.getGuestAllergies();
+      this.dialogOpen = true;
+      return;
+    }
+    this.foodPreferences.loadAllergiesForUser().subscribe({
+      next: (a) => { this.dialogAllergies = a; this.dialogOpen = true; },
+      error: () => { this.dialogAllergies = NO_ALLERGIES; this.dialogOpen = true; }
+    });
   }
 
-  onDialogConfirmed(keys: FoodPreferenceKey[]): void {
+  onDialogConfirmed(choice: FoodPreferenceChoice): void {
+    const keys = choice.preferences;
     if (!this.loggedIn) {
       this.foodPreferences.setGuest(keys);
+      this.foodPreferences.setGuestAllergies(choice.allergies);
       this.applyPreferences(keys);
       return;
     }
     this.dialogBusy = true;
-    this.foodPreferences.saveForUser(keys).subscribe({
+    this.dialogError = '';
+    this.foodPreferences.saveForUserWithAllergies(keys, choice.allergies).subscribe({
       next: (saved) => {
         this.dialogBusy = false;
         this.applyPreferences(saved);
       },
-      error: () => {
+      error: (err) => {
         this.dialogBusy = false;
-        this.dialogError = 'บันทึกความชอบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
+        this.dialogError = this.saveError(err);
       }
     });
   }
+
+  /** login: PATCH /me 400 (อาหารที่แพ้ผิด) → ข้อความจาก backend, อื่น ๆ → ข้อความทั่วไป */
+  private saveError(err: unknown): string {
+    const e = (err as { error?: { fieldErrors?: Record<string, string> } })?.error;
+    return e?.fieldErrors?.['allergies'] ?? 'บันทึกความชอบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
+  }
+
 
   onDialogDismissed(): void {
     this.dialogOpen = false;

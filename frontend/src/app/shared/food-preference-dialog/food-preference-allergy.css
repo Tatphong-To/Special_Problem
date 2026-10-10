@@ -1,0 +1,56 @@
+/* ตัวบอกขั้น + ขั้นที่ 2 "มีอาหารที่แพ้ไหม?" (แยกไฟล์เพื่อไม่เกิน CSS budget) — สไตล์เดียวกับขั้นที่ 1 */
+.sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.fpd-banner.short{ height:clamp(90px, 16vw, 130px); }
+.fpd-title:focus{ outline:none; }
+.fpd-title:focus-visible{ outline:3px solid #8FB4EE; outline-offset:4px; border-radius:4px; }
+
+.fpd-steps{ display:flex; align-items:center; gap:6px; margin:0 0 8px; }
+.fpd-dot{ width:8px; height:8px; border-radius:50%; background:#E7CFCF; transition:width .15s ease, background .15s ease; }
+.fpd-dot.on{ width:22px; border-radius:999px; background:#7A1D1D; }
+.fpd-step-no{ margin-left:4px; font-size:12px; font-weight:600; color:#9B6A6A; }
+
+.fpa-grid{ width:100%; display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+.fpa-chip{ display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border:1.5px solid #7A1D1D; border-radius:999px;
+  background:#fff; color:#2A0808; font-family:inherit; font-size:14px; font-weight:500; cursor:pointer;
+  transition:background .15s ease, box-shadow .15s ease, transform .1s ease; }
+.fpa-chip:hover{ box-shadow:0 3px 10px rgba(122,29,29,.15); }
+.fpa-chip:active{ transform:scale(.98); }
+.fpa-chip:focus-visible{ outline:3px solid #8FB4EE; outline-offset:2px; }
+.fpa-chip.on{ background:#F8E4E2; box-shadow:inset 0 0 0 1.5px #7A1D1D; font-weight:700; }
+.fpa-emoji{ font-size:17px; line-height:1; }
+.fpa-none{ border-style:dashed; }
+.fpa-none.on{ border-style:solid; background:#E6F4C8; color:#2F4A10; box-shadow:inset 0 0 0 1.5px #4C7A12; border-color:#4C7A12; }
+.fpa-loading{ margin:8px 0; font-size:13px; color:#8a7a7a; }
+
+.fpa-tags{ list-style:none; width:100%; display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:14px 0 0; padding:0; }
+.fpa-tag{ display:inline-flex; align-items:center; gap:6px; padding:5px 6px 5px 12px; border-radius:999px; background:#FDE8E6;
+  color:#9B2C2C; font-size:13.5px; font-weight:600; }
+.fpa-tag-x{ width:22px; height:22px; border:none; border-radius:50%; background:transparent; color:#9B2C2C; cursor:pointer; font-size:12px; }
+.fpa-tag-x:hover{ background:#F7CFCB; }
+.fpa-tag-x:focus-visible{ outline:3px solid #8FB4EE; outline-offset:1px; }
+
+.fpa-add{ width:100%; display:flex; gap:8px; margin-top:14px; }
+.fpa-add input{ flex:1; min-width:0; padding:9px 14px; border:1.5px solid #D9C4C4; border-radius:8px; font-family:inherit; font-size:14px;
+  background:#fff; color:#222; }
+.fpa-add input:focus{ outline:none; border-color:#7A1D1D; box-shadow:0 0 0 3px #8FB4EE; }
+.fpa-add input[aria-invalid="true"]{ border-color:#B3261E; }
+.fpa-add-btn{ padding:9px 18px; border:1.5px solid #7A1D1D; border-radius:8px; background:#fff; color:#7A1D1D; font-family:inherit;
+  font-size:14px; font-weight:700; cursor:pointer; }
+.fpa-add-btn:disabled{ opacity:.45; cursor:not-allowed; }
+.fpa-add-btn:focus-visible{ outline:3px solid #8FB4EE; outline-offset:2px; }
+.fpa-field-error{ width:100%; margin:6px 0 0; font-size:12.5px; color:#B3261E; }
+.fpa-note{ width:100%; margin:10px 0 0; font-size:11.5px; color:#8a7a7a; line-height:1.5; }
+
+.fpa-actions{ width:100%; display:flex; gap:12px; margin-top:22px; }
+.fpa-actions .fpd-submit{ flex:1; margin-top:0; }
+.fpa-back{ display:inline-flex; align-items:center; gap:4px; padding:11px 18px; border:1.5px solid #7A1D1D; border-radius:8px;
+  background:#fff; color:#7A1D1D; font-family:inherit; font-size:15px; font-weight:700; cursor:pointer; }
+.fpa-back svg{ width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.fpa-back:disabled{ opacity:.5; cursor:not-allowed; }
+.fpa-back:focus-visible{ outline:3px solid #8FB4EE; outline-offset:2px; }
+
+@media (max-width:599.98px){
+  .fpa-chip{ padding:7px 12px; font-size:13px; }
+  .fpa-back{ padding:11px 12px; }
+}
+@media (prefers-reduced-motion:reduce){ .fpd-dot, .fpa-chip{ transition:none; } }

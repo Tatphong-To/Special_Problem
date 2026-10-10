@@ -1648,3 +1648,25 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   และโควตายัง 1; login ส่งค่าปลอม → ใช้ DB ทั้งสองทาง; แชต guest แพ้กุ้ง "ต้มยำกุ้ง" → เหตุผล + ไม่มีเมนูที่ถูกตัด, ค่าผิด 400,
   login ส่งแพ้กุ้งปลอม → ได้ต้มยำกุ้งปกติ) · AiRecommendControllerTest 16, AiChatServiceMultiMealTest 5, RandomSpinRollbackTest 1,
   RandomMenuPickerTest 7, AllergenMatcherTest 5, AccountControllerTest 10 ผ่าน
+
+## 2026-10-10 (pop-up ความชอบ: ขั้น "อาหารที่แพ้" — ส่วน frontend)
+- [shared/food-preference-dialog/{food-preference-dialog.component.{ts,html}, food-preference-allergy.css (ใหม่)},
+  food-preference.service.ts, random-spin.service.ts, ai-recommend.service.ts, pages/homes/home/home.component.{ts,html},
+  pages/recommend/random-mode/random-mode.component.{ts,html}] pop-up 2 ขั้น + ตัวบอกขั้น (จุด 2 จุด + "1/2", sr "ขั้นที่ 1 จาก 2"):
+  ขั้นที่ 1 ความชอบเหมือนเดิม "ไปกันต่อ" → ขั้นที่ 2 "มีอาหารที่แพ้ไหม?" / "เราจะไม่แนะนำเมนูที่มีอาหารเหล่านี้ให้คุณ":
+  ป้าย 10 ตัวเลือกจาก GET /api/allergens + emoji, "ไม่มีอาหารที่แพ้" (ล้างทั้งหมด, เลือก/เพิ่มอย่างอื่นแล้วหลุดเอง), ช่องพิมพ์เพิ่มเอง
+  (Enter = ป้าย, ✕ ลบ, ≤10 รายการ ≤30 ตัวอักษร), ข้อความเตือนเดียวกับหน้าโปรไฟล์, "ย้อนกลับ" (ค่าทั้งสองขั้นคงอยู่), "เริ่มสุ่มเมนู"
+  (ไม่บังคับเลือก) → confirmed {preferences, allergies}. เปลี่ยนขั้น → focus หัวข้อ; ปิด X/Esc/backdrop ขั้นไหนก็ไม่บันทึก.
+  ช่องพิมพ์ใช้ ngModel (ไม่ใช่ [value]) — ด้วย eventCoalescing พิมพ์แล้วกด Enter เร็ว ๆ ช่องไม่ล้าง (ค่า bind เดิมเท่ากัน)
+  login: เปิด pop-up → ดึง allergies จาก GET /api/users/me มาติ๊กไว้ก่อน (หน้าแรก + "ปรับความชอบ"); บันทึก = GET /me → PATCH /me เดิม
+  (ส่งข้อมูลส่วนตัวเดิมครบทุกช่อง เพราะ PATCH ล้างช่องที่เป็น null — เปลี่ยนแค่ allergies; 400 → แสดงข้อความ fieldErrors.allergies)
+  → PUT ความชอบเดิม. guest: เก็บอาหารที่แพ้ใน FoodPreferenceService (หน่วยความจำ, clearGuest ล้างด้วย) แล้วส่งใน body ของ
+  POST /spin และทุกคำขอแชต AI (guestAllergyBody — login ไม่ส่ง); "ปรับความชอบ" ของ guest ติ๊กค่าในหน่วยความจำไว้ให้
+- เทสต์: ng build ผ่าน · ui_pref_allergy 33/33 ใหม่ (ตัวบอกขั้น, ไปกันต่อ → ขั้น 2, focus, 10 ตัวเลือก + emoji, ข้อความเตือน, ย้อนกลับแล้ว
+  ความชอบอยู่, ไม่มีอาหารที่แพ้ล้าง/หลุด, >30 ตัวอักษร, ≤10 รายการ, ✕, Enter แล้วช่องว่าง, focus trap, guest: body สุ่ม/แชตมี allergies,
+  ผลสุ่มไม่มีกุ้ง/กะปิ/ผักชี, ไม่มีอะไรใน localStorage/sessionStorage/cookie, รีเฟรชแล้วหาย; login: ติ๊กจากโปรไฟล์, ปิดกลางทางไม่บันทึก,
+  บันทึก users.allergies + ความชอบ, ข้อมูลส่วนตัวอื่นไม่เปลี่ยน, "ปรับความชอบ" ติ๊กค่าเดิม, หน้าโปรไฟล์ตรงกัน, ผลสุ่มไม่มีอาหารที่แพ้,
+  "ไม่มีอาหารที่แพ้" บันทึกว่าง, body ปลอมของ login → 200 จาก DB; 390 ไม่ล้น) · ui_random 47/47 · ui_guest429 ผ่าน · ui_ai_chat 40/40
+  (ชุดเดิมปรับให้กด "เริ่มสุ่มเมนู" ในขั้นที่ 2 ด้วย) · ui_spin2 40/42 — 2 ข้อที่ล้มคาดหวังรูปจริงจาก aroifin.com (img src / .hero-img img)
+  ซึ่งไม่แสดงตั้งแต่ commit e8df99c (loadExternalMenuImages: false) ไม่เกี่ยวกับงานนี้ — ชุดนี้ต้องปรับให้รองรับภาพสำรอง.
+  ภาพ: scratchpad shots_pref_allergy/{step2_1440, step2_390, step2_390_full}.png

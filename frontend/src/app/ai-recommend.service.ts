@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { FoodPreferenceService } from './food-preference.service';
 import { HttpClient } from '@angular/common/http';
 
 /** เมนูในคำตอบ — แสดงเป็น text ธรรมดาเท่านั้น */
@@ -44,25 +45,26 @@ export interface AiChatTurn { role: 'user' | 'assistant'; text: string; }
 @Injectable({ providedIn: 'root' })
 export class AiRecommendService {
 
-  constructor(private http: HttpClient) {}
+  /** guest: อาหารที่แพ้จาก pop-up ความชอบ (หน่วยความจำ) ไปกับทุกคำขอแชต — login ไม่ส่ง (backend ใช้ค่าใน DB) */
+  constructor(private http: HttpClient, private foodPreferences: FoodPreferenceService) {}
 
   config() {
     return this.http.get<AiChatConfig>('/api/recommend/ai/config', { withCredentials: true });
   }
 
   ask(message: string, history: AiChatTurn[]) {
-    return this.http.post<AiChatResponse>('/api/recommend/ai/chat', { message, history, mode: 'new' }, { withCredentials: true });
+    return this.http.post<AiChatResponse>('/api/recommend/ai/chat', { message, history, mode: 'new', ...this.foodPreferences.guestAllergyBody() }, { withCredentials: true });
   }
 
   /** "ขอเมนูอื่น" — เงื่อนไขเดิมจาก token ที่ server sign (ไม่นับโควตา) */
   more(conditionsToken: string, history: AiChatTurn[]) {
-    return this.http.post<AiChatResponse>('/api/recommend/ai/chat', { mode: 'more', conditionsToken, history }, { withCredentials: true });
+    return this.http.post<AiChatResponse>('/api/recommend/ai/chat', { mode: 'more', conditionsToken, history, ...this.foodPreferences.guestAllergyBody() }, { withCredentials: true });
   }
 
   /** "ขอเมนูอื่น" ของมื้อเดียวในคำตอบหลายมื้อ — excludeIds = เมนูที่กำลังแสดงในคำตอบนั้น (ไม่เลือกซ้ำ), ไม่นับโควตา */
   moreMeal(conditionsToken: string, meal: string, excludeIds: string[], history: AiChatTurn[]) {
     return this.http.post<AiChatResponse>('/api/recommend/ai/chat',
-      { mode: 'more', conditionsToken, meal, excludeIds, history }, { withCredentials: true });
+      { mode: 'more', conditionsToken, meal, excludeIds, history, ...this.foodPreferences.guestAllergyBody() }, { withCredentials: true });
   }
 
   like(recipeId: string) {

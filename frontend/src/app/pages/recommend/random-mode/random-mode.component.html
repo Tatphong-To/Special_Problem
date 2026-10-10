@@ -226,7 +226,7 @@
   }
 
   @if (dialogOpen) {
-    <app-food-preference-dialog [initial]="dialogInitial" [busy]="dialogBusy" [errorMessage]="dialogError"
+    <app-food-preference-dialog [initial]="dialogInitial" [initialAllergies]="dialogAllergies" [busy]="dialogBusy" [errorMessage]="dialogError"
                                 (confirmed)="onDialogConfirmed($event)"
                                 (dismissed)="onDialogDismissed()"></app-food-preference-dialog>
   }

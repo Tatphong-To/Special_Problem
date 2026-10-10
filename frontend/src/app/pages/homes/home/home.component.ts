@@ -6,7 +6,9 @@ import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../../auth.service';
 import { FoodPreferenceKey, FoodPreferenceService } from '../../../food-preference.service';
 import { NavbarComponent } from '../../../shared/navbar/navbar.component';
-import { FoodPreferenceDialogComponent } from '../../../shared/food-preference-dialog/food-preference-dialog.component';
+import { FoodPreferenceChoice, FoodPreferenceDialogComponent } from '../../../shared/food-preference-dialog/food-preference-dialog.component';
+import { AllergyValue, NO_ALLERGIES } from '../../../allergy.service';
+import { catchError, forkJoin, of } from 'rxjs';
 
 interface MenuItem {
   id: string;
@@ -31,6 +33,8 @@ export class HomeComponent implements OnInit {
   preferenceDialogOpen = false;
   preferenceSaving = false;
   preferenceError = '';
+  /** ขั้นที่ 2 ของ pop-up: login = อาหารที่แพ้ในโปรไฟล์ */
+  preferenceAllergies: AllergyValue | null = null;
   /** กำลังเช็คว่าผู้ใช้ login มีความชอบใน DB หรือยัง (กันกดรัว) */
   checkingPreference = false;
 
@@ -102,22 +106,28 @@ export class HomeComponent implements OnInit {
    * "เริ่มสุ่มเมนู"
    * - login: มีความชอบใน DB แล้ว → ไปหน้าโหมดสุ่มทันที, ยังไม่มี → pop-up → บันทึก → ไป
    * - guest: pop-up ทุกครั้ง (ไม่มีค่าติ๊กไว้) → เก็บในหน่วยความจำ → ไป
+   * pop-up มี 2 ขั้น (ความชอบ → อาหารที่แพ้); login ติ๊กอาหารที่แพ้จากโปรไฟล์ไว้ให้ก่อน
    */
   goToRandomMenu(): void {
     if (this.checkingPreference) return;
     this.preferenceError = '';
     if (!this.authService.isLoggedIn()) {
       this.foodPreferences.clearGuest();
+      this.preferenceAllergies = null;
       this.preferenceDialogOpen = true;
       return;
     }
     this.checkingPreference = true;
-    this.foodPreferences.loadForUser().subscribe({
-      next: (prefs) => {
+    forkJoin([
+      this.foodPreferences.loadForUser(),
+      this.foodPreferences.loadAllergiesForUser().pipe(catchError(() => of(NO_ALLERGIES)))
+    ]).subscribe({
+      next: ([prefs, allergies]) => {
         this.checkingPreference = false;
         if (prefs) {
           this.router.navigate(['/recommend/random']);
         } else {
+          this.preferenceAllergies = allergies;
           this.preferenceDialogOpen = true;
         }
       },
@@ -129,26 +139,35 @@ export class HomeComponent implements OnInit {
     });
   }
 
-  onPreferenceConfirmed(keys: FoodPreferenceKey[]): void {
+  onPreferenceConfirmed(choice: FoodPreferenceChoice): void {
     if (!this.authService.isLoggedIn()) {
-      this.foodPreferences.setGuest(keys);
+      this.foodPreferences.setGuest(choice.preferences);
+      this.foodPreferences.setGuestAllergies(choice.allergies);
       this.preferenceDialogOpen = false;
       this.router.navigate(['/recommend/random']);
       return;
     }
     this.preferenceSaving = true;
-    this.foodPreferences.saveForUser(keys).subscribe({
+    this.preferenceError = '';
+    this.foodPreferences.saveForUserWithAllergies(choice.preferences, choice.allergies).subscribe({
       next: () => {
         this.preferenceSaving = false;
         this.preferenceDialogOpen = false;
         this.router.navigate(['/recommend/random']);
       },
-      error: () => {
+      error: (err) => {
         this.preferenceSaving = false;
-        this.preferenceError = 'บันทึกความชอบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
+        this.preferenceError = this.saveError(err);
       }
     });
   }
+
+  /** login: PATCH /me 400 (อาหารที่แพ้ผิด) → ข้อความจาก backend, อื่น ๆ → ข้อความทั่วไป */
+  private saveError(err: unknown): string {
+    const e = (err as { error?: { fieldErrors?: Record<string, string> } })?.error;
+    return e?.fieldErrors?.['allergies'] ?? 'บันทึกความชอบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
+  }
+
 
   /** ปิด pop-up โดยไม่เลือก → ไม่บันทึก ไม่ไปหน้าโหมดสุ่ม */
   onPreferenceDismissed(): void {

@@ -1,7 +1,7 @@
 <div class="fpd-backdrop" (mousedown)="onBackdropMouseDown($event)" (click)="onBackdropClick($event)">
   <div #dialog class="fpd-dialog" role="dialog" aria-modal="true" aria-labelledby="fpd-title" aria-describedby="fpd-lead">
 
-    <div class="fpd-banner">
+    <div class="fpd-banner" [class.short]="step === 2">
       @if (!bannerBroken) {
         <!-- รูปจริง: วางไฟล์ที่ public/images/preferences/banner.jpg -->
         <img src="images/preferences/banner.jpg" alt="" (error)="bannerBroken = true">
@@ -18,40 +18,95 @@
     </div>
 
     <div class="fpd-body">
-      <p id="fpd-lead" class="fpd-lead">ก่อนที่เราจะไปขั้นตอนถัดไป เราขอถามอะไรคุณเล็กน้อยก่อนได้ไหม......</p>
-      <h2 id="fpd-title" class="fpd-title">บอกเราหน่อย คุณชอบอาหารแบบไหน</h2>
+      <p class="fpd-steps">
+        <span class="sr-only">ขั้นที่ {{ step }} จาก 2</span>
+        <span class="fpd-dot" [class.on]="step === 1" aria-hidden="true"></span>
+        <span class="fpd-dot" [class.on]="step === 2" aria-hidden="true"></span>
+        <span class="fpd-step-no" aria-hidden="true">{{ step }}/2</span>
+      </p>
 
-      <div class="fpd-grid" role="group" aria-label="เลือกความชอบได้หลายข้อ">
-        @for (o of options; track o.key) {
-          <button type="button" class="fpd-card" [class.selected]="isSelected(o.key)"
-                  [attr.aria-pressed]="isSelected(o.key)" [attr.data-key]="o.key" (click)="toggle(o.key)">
-            <span class="fpd-icon">
-              @if (brokenIcons.has(o.key)) {
-                <span class="fpd-emoji" aria-hidden="true">{{ o.fallback }}</span>
-              } @else {
-                <img [src]="o.image" alt="" (error)="onIconError(o)">
-              }
-            </span>
-            <span class="fpd-label">{{ o.label }}</span>
-            <span class="fpd-check" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-            </span>
-          </button>
-        }
-      </div>
+      @if (step === 1) {
+        <p id="fpd-lead" class="fpd-lead">ก่อนที่เราจะไปขั้นตอนถัดไป เราขอถามอะไรคุณเล็กน้อยก่อนได้ไหม......</p>
+        <h2 id="fpd-title" class="fpd-title" tabindex="-1">บอกเราหน่อย คุณชอบอาหารแบบไหน</h2>
 
-      @if (errorMessage) {
-        <p class="fpd-error" role="alert">{{ errorMessage }}</p>
-      }
+        <div class="fpd-grid" role="group" aria-label="เลือกความชอบได้หลายข้อ">
+          @for (o of options; track o.key) {
+            <button type="button" class="fpd-card" [class.selected]="isSelected(o.key)"
+                    [attr.aria-pressed]="isSelected(o.key)" [attr.data-key]="o.key" (click)="toggle(o.key)">
+              <span class="fpd-icon">
+                @if (brokenIcons.has(o.key)) {
+                  <span class="fpd-emoji" aria-hidden="true">{{ o.fallback }}</span>
+                } @else {
+                  <img [src]="o.image" alt="" (error)="onIconError(o)">
+                }
+              </span>
+              <span class="fpd-label">{{ o.label }}</span>
+              <span class="fpd-check" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+              </span>
+            </button>
+          }
+        </div>
 
-      <button type="button" class="fpd-submit" (click)="submit()"
-              [disabled]="selected.size === 0 || busy" [attr.aria-busy]="busy">
-        @if (busy) {
-          <span class="fpd-spinner" aria-hidden="true"></span><span>กำลังบันทึก...</span>
+        <button type="button" class="fpd-submit" (click)="next()" [disabled]="selected.size === 0 || busy">ไปกันต่อ</button>
+      } @else {
+        <p id="fpd-lead" class="fpd-lead">เราจะไม่แนะนำเมนูที่มีอาหารเหล่านี้ให้คุณ</p>
+        <h2 id="fpd-title" class="fpd-title" tabindex="-1">มีอาหารที่แพ้ไหม?</h2>
+
+        @if (allergenOptions) {
+          <div class="fpa-grid" role="group" aria-label="อาหารที่แพ้ เลือกได้หลายข้อ (ไม่บังคับ)">
+            @for (o of allergenOptions.items; track o.key) {
+              <button type="button" class="fpa-chip" [class.on]="allergyKeys.has(o.key)" [attr.aria-pressed]="allergyKeys.has(o.key)"
+                      [attr.data-key]="o.key" (click)="toggleAllergy(o.key)">
+                <span class="fpa-emoji" aria-hidden="true">{{ emoji(o.key) }}</span>{{ o.label }}
+              </button>
+            }
+            <button type="button" class="fpa-chip fpa-none" [class.on]="noAllergy" [attr.aria-pressed]="noAllergy" (click)="chooseNone()">
+              <span class="fpa-emoji" aria-hidden="true">🙂</span>ไม่มีอาหารที่แพ้
+            </button>
+          </div>
+        } @else if (allergenLoadError) {
+          <p class="fpd-error" role="alert">โหลดตัวเลือกอาหารที่แพ้ไม่สำเร็จ — พิมพ์เพิ่มเองด้านล่างได้</p>
         } @else {
-          ไปกันต่อ
+          <p class="fpa-loading" aria-live="polite">กำลังโหลดตัวเลือก...</p>
         }
-      </button>
+
+        @if (allergyCustom.length) {
+          <ul class="fpa-tags" aria-label="อาหารที่แพ้ที่เพิ่มเอง">
+            @for (c of allergyCustom; track c) {
+              <li class="fpa-tag">{{ c }}
+                <button type="button" class="fpa-tag-x" [attr.aria-label]="'ลบ ' + c" (click)="removeCustom(c)">✕</button>
+              </li>
+            }
+          </ul>
+        }
+        <div class="fpa-add">
+          <input id="fpa-add-input" type="text" [(ngModel)]="draft" (ngModelChange)="draftError = ''"
+                 (keydown)="onDraftKeydown($event)" [attr.maxlength]="maxLength + 10" autocomplete="off"
+                 placeholder="พิมพ์อาหารที่แพ้เพิ่มเอง แล้วกด Enter" aria-label="เพิ่มอาหารที่แพ้เอง"
+                 [attr.aria-invalid]="!!draftError" aria-describedby="fpa-error fpa-note">
+          <button type="button" class="fpa-add-btn" (click)="addCustom()" [disabled]="!draft.trim()">เพิ่ม</button>
+        </div>
+        @if (draftError) { <p id="fpa-error" class="fpa-field-error" role="alert">{{ draftError }}</p> }
+        <p id="fpa-note" class="fpa-note">ระบบกรองจากข้อมูลวัตถุดิบในสูตร อาจไม่ครบทุกส่วนผสม กรุณาตรวจสอบรายการวัตถุดิบก่อนรับประทาน</p>
+
+        @if (errorMessage) {
+          <p class="fpd-error" role="alert">{{ errorMessage }}</p>
+        }
+
+        <div class="fpa-actions">
+          <button type="button" class="fpa-back" (click)="back()" [disabled]="busy">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>ย้อนกลับ
+          </button>
+          <button type="button" class="fpd-submit" (click)="submit()" [disabled]="busy" [attr.aria-busy]="busy">
+            @if (busy) {
+              <span class="fpd-spinner" aria-hidden="true"></span><span>กำลังบันทึก...</span>
+            } @else {
+              เริ่มสุ่มเมนู
+            }
+          </button>
+        </div>
+      }
     </div>
 
   </div>

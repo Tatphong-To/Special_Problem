@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
-import { FoodPreferenceKey } from './food-preference.service';
+import { FoodPreferenceKey, FoodPreferenceService } from './food-preference.service';
 
 /** โควตาจาก backend — frontend แสดงผลอย่างเดียว ห้ามคำนวณ/เก็บเอง */
 export interface SpinQuota {
@@ -55,15 +55,18 @@ export interface BannerItem {
 @Injectable({ providedIn: 'root' })
 export class RandomSpinService {
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private foodPreferences: FoodPreferenceService) {}
 
   quota() {
     return this.http.get<SpinQuota>('/api/recommend/random/quota');
   }
 
-  /** guest ต้องส่ง preferences (ไม่เก็บที่ไหน); login ส่ง null — backend ใช้โปรไฟล์ความชอบจาก DB */
+  /**
+   * guest ต้องส่ง preferences + อาหารที่แพ้จากหน่วยความจำ (ไม่เก็บที่ไหน); login ส่ง null — backend ใช้ความชอบและอาหารที่แพ้จาก DB
+   */
   spin(preferences: FoodPreferenceKey[] | null) {
-    return this.http.post<SpinResult>('/api/recommend/random/spin', preferences ? { preferences } : {});
+    return this.http.post<SpinResult>('/api/recommend/random/spin',
+      preferences ? { preferences, ...this.foodPreferences.guestAllergyBody() } : {});
   }
 
   /** ผลการสุ่มล่าสุดของวันนี้ — ไม่มี (204) → null */

@@ -82,7 +82,7 @@
 
 
   @if (preferenceDialogOpen) {
-    <app-food-preference-dialog [busy]="preferenceSaving" [errorMessage]="preferenceError"
+    <app-food-preference-dialog [initialAllergies]="preferenceAllergies" [busy]="preferenceSaving" [errorMessage]="preferenceError"
                                 (confirmed)="onPreferenceConfirmed($event)"
                                 (dismissed)="onPreferenceDismissed()"></app-food-preference-dialog>
   }
