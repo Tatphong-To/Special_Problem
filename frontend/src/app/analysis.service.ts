@@ -18,9 +18,19 @@ export interface AnalysisConfig {
   today: string;
   reviewDays: number;
   dailyLimit: number;
+  /** มื้อทั้งหมดตามลำดับ (เช้า กลางวัน เย็น ดึก) — ตัวเลือก dropdown */
+  mealSlots: { key: string; label: string }[];
+  /** เพิ่มเมนูเองได้ไม่เกินกี่รายการต่อวัน */
+  manualMealsPerDay: number;
 }
 
+/** LIKE = จากการกดถูกใจ, MANUAL = ผู้ใช้เพิ่มเอง */
+export type MealSource = 'LIKE' | 'MANUAL';
+
 export interface ReviewItem {
+  /** id ที่ใช้แก้รายการ (PATCH/DELETE /api/analyses/review/meals/{id}) */
+  id: string;
+  source: MealSource;
   recipeId: string;
   name: string;
   menuName: string;
@@ -37,6 +47,19 @@ export interface ReviewView {
   count: number;
   items: ReviewItem[];
   overview: { groups: GroupMark[]; missing: FoodGroupKey[]; complete: boolean; message: string | null };
+  /** มื้อตามเวลาตอนนี้ (ค่าเริ่มต้นตอนเพิ่มเมนู) */
+  currentSlot: string;
+  manualCount: number;
+  manualLimit: number;
+}
+
+/** GET /api/recipes/search — ไม่มีเมนูในรายการซ่อน / เมนูที่มีอาหารที่แพ้ */
+export interface MenuSearchItem {
+  id: string;
+  name: string;
+  menuName: string;
+  imageUrl: string | null;
+  foodGroups: FoodGroupKey[];
 }
 
 export interface LatestSummary {
@@ -88,6 +111,24 @@ export class AnalysisService {
 
   review(date?: string) {
     return this.http.get<ReviewView>('/api/analyses/review', { params: date ? { date } : {} });
+  }
+
+  /** แก้รายการมื้อ — ทุกตัวคืนรายการของวันนั้นหลังแก้ */
+  addMeal(date: string, recipeId: string, mealSlot: string) {
+    return this.http.post<ReviewView>('/api/analyses/review/meals', { date, recipeId, mealSlot });
+  }
+
+  updateMeal(id: string, change: { mealSlot?: string; excluded?: boolean }) {
+    return this.http.patch<ReviewView>(`/api/analyses/review/meals/${encodeURIComponent(id)}`, change);
+  }
+
+  /** "ไม่ได้กิน" — ไม่ยกเลิกการถูกใจ; เลิกทำ = updateMeal(id, { excluded: false }) */
+  removeMeal(id: string) {
+    return this.http.delete<ReviewView>(`/api/analyses/review/meals/${encodeURIComponent(id)}`);
+  }
+
+  searchMenus(q: string) {
+    return this.http.get<MenuSearchItem[]>('/api/recipes/search', { params: { q } });
   }
 
   latestSummary() {

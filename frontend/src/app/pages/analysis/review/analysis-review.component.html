@@ -40,29 +40,56 @@
             @if (review) { <span class="count-pill">{{ review.count }} รายการ</span> }
           </header>
 
+          @if (editError) { <p class="edit-error" role="alert">{{ editError }}</p> }
+
           @if (loading && !review) {
             <p class="state-msg" aria-live="polite">กำลังโหลด...</p>
           } @else if (!review?.items?.length) {
             <div class="empty">
               <p>ยังไม่มีเมนูที่บันทึกใน{{ dayWord }}</p>
-              <a routerLink="/recommend/random" class="empty-btn">ไปสุ่มเมนู</a>
+              <div class="empty-actions">
+                <button type="button" class="empty-btn add-btn" (click)="openAdd()" [disabled]="!review || !manualLeft">+ เพิ่มเมนูที่กิน</button>
+                <a routerLink="/recommend/random" class="empty-btn soft">ไปสุ่มเมนู</a>
+              </div>
             </div>
           } @else {
+            <div class="list-tools">
+              <p class="tools-hint">ลบเมนูที่ไม่ได้กิน หรือเพิ่มเมนูที่กินแต่ไม่ได้มาจากการสุ่ม</p>
+              <button type="button" class="add-btn" (click)="openAdd()" [disabled]="!manualLeft"
+                      [attr.aria-describedby]="!manualLeft ? 'add-limit' : null">+ เพิ่มเมนูที่กิน</button>
+              @if (!manualLeft) { <p id="add-limit" class="tools-hint full">เพิ่มเองครบ {{ review!.manualLimit }} รายการของวันนี้แล้ว</p> }
+            </div>
             <ul class="meal-list">
-              @for (m of review!.items; track m.recipeId) {
-                <li>
-                  <a class="meal" [routerLink]="['/menu', m.recipeId]" [attr.aria-label]="m.mealLabel + ' ' + m.name + ' ดูรายละเอียด'">
+              @for (m of review!.items; track m.id; let i = $index) {
+                <li class="row">
+                  <a class="meal" [routerLink]="['/menu', m.recipeId]" [attr.aria-label]="m.mealLabel + ' ' + m.name + (m.source === 'MANUAL' ? ' (เพิ่มเอง)' : '') + ' ดูรายละเอียด'">
                     <span class="thumb">
                       <app-menu-image [src]="m.imageUrl"></app-menu-image>
                     </span>
-                    <span class="meal-name"><b>{{ m.mealLabel }}</b><small [title]="m.menuName">{{ m.name }}</small></span>
+                    <span class="meal-name">
+                      <b [title]="m.menuName">{{ m.name }}</b>
+                      @if (m.source === 'MANUAL') { <span class="badge-manual">เพิ่มเอง</span> }
+                    </span>
                     <span class="chips">
                       @for (g of m.foodGroups; track g) {
                         <span [class]="'chip ' + groupClass[g]">{{ label(g) }}</span>
                       }
                     </span>
-                    <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
                   </a>
+                  <div class="row-ctl">
+                    <label class="slot-select">
+                      <span class="sr-only">มื้อของ {{ m.name }}</span>
+                      <select #slotSel [value]="m.mealSlot" (change)="changeSlot(m, slotSel)">
+                        @for (s of config?.mealSlots ?? []; track s.key) {
+                          <option [value]="s.key" [selected]="s.key === m.mealSlot">{{ s.label }}</option>
+                        }
+                      </select>
+                    </label>
+                    <button type="button" class="rm-btn" (click)="remove(m, i)" title="ไม่ได้กิน"
+                            [attr.aria-label]="'ไม่ได้กิน ' + m.name + ' (ลบออกจากรายการ)'">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+                    </button>
+                  </div>
                 </li>
               }
             </ul>
@@ -107,7 +134,7 @@
           </section>
 
           <div class="actions">
-            <button type="button" class="btn-primary" (click)="openDialog()" [disabled]="!review?.count"
+            <button type="button" class="btn-primary" (click)="openDialog()" [disabled]="!review?.count || pending > 0"
                     [attr.aria-describedby]="!review?.count ? 'no-meal-hint' : null">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M6.5 15l3-3.5 2.5 2.5 2.5-3 3 4"/></svg>
               วิเคราะห์พฤติกรรม
@@ -125,6 +152,24 @@
 
   <footer class="footer-bar" aria-hidden="true"></footer>
 </div>
+
+<div class="toast-region" role="status" aria-live="polite">
+  @if (toast) {
+    <div class="toast">
+      <span>{{ toast.text }}<span class="sr-only"> ({{ toast.detail }})</span></span>
+      @if (toast.undoId) {
+        <span aria-hidden="true">·</span>
+        <button type="button" class="undo-btn" (click)="undo()">เลิกทำ</button>
+      }
+    </div>
+  }
+</div>
+
+@if (addOpen && config && review) {
+  <app-add-meal-dialog [date]="review.date" [slots]="config.mealSlots" [defaultSlot]="review.currentSlot"
+                       [foodGroups]="config.foodGroups" [dayWord]="dayWord" [remaining]="manualLeft"
+                       (closed)="addOpen = false" (added)="onAdded($event)"></app-add-meal-dialog>
+}
 
 @if (dialogOpen && config && review) {
   <app-analysis-dialog [config]="config" [date]="review.date" (closed)="dialogOpen = false" (started)="onStarted($event)"></app-analysis-dialog>

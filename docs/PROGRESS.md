@@ -1574,3 +1574,19 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   ตอบเหตุผล ไม่แสดงเมนู. คำขอหลายมื้อ: ทุกมื้อไม่พบ + สาเหตุคืออาหารที่แพ้ → ข้อความเดียวกัน (มื้อยัง notFound).
   เทสต์: AiRecommendControllerTest 16 (+notFoundBecauseOfAllergyTellsTheReason: แพ้กุ้ง "ต้มยำกุ้ง" → ข้อความตรงตัว, ไม่แพ้ → มีเมนู;
   mealsWithoutMatches… เปลี่ยนคาดหวังเป็นข้อความอาหารที่แพ้), AiChatServiceMultiMealTest 5, AllergenMatcherTest 5 (+causes) ผ่าน
+- [B: frontend pages/analysis/review/{analysis-review.component.*, add-meal-dialog.component.* (ใหม่)}, analysis.service.ts,
+  pages/homes/analysis/analysis.component.html (sr-only "รายการมื้ออาหารวันนี้")] หน้าตรวจสอบเมนู:
+  แต่ละรายการ = ลิงก์เมนู (รูป ชื่อสั้น ป้าย "เพิ่มเอง" สำหรับ MANUAL, หมู่อาหาร) + dropdown มื้อ (เช้า/กลางวัน/เย็น/ดึก จาก config)
+  + ✕ "ไม่ได้กิน" → หายทันที + toast "ลบแล้ว · เลิกทำ" (role=status, 5 วินาที, เลิกทำ = PATCH excluded=false; focus ไปปุ่ม ✕ ถัดไป).
+  "+ เพิ่มเมนูที่กิน" เหนือรายการและใน empty state (คู่กับ "ไปสุ่มเมนู"; ปิดเมื่อเพิ่มครบ 10). Pop-up: ค้นหา ≥ 2 ตัวอักษร หน่วง 300ms
+  (switchMap ยกเลิกคำขอเก่า), ผล ≤ 20 แบบ radio (app-menu-image + ชื่อสั้น + หมู่อาหาร), "ไม่พบเมนูนี้ในระบบ", มื้อเริ่มต้น = currentSlot
+  ของ backend, error 400 แสดงใน pop-up; role=dialog aria-modal, focus trap, Esc/X ปิด + คืน focus, ≤640px เกือบเต็มจอ.
+  ทุกการแก้แทนรายการด้วย Review ที่ backend คืน (ภาพรวมหมวดหมู่/จำนวนอัปเดตตาม), เปลี่ยนมื้อไม่สำเร็จ → dropdown กลับค่าเดิม,
+  ระหว่างคำขอแก้ยังไม่จบกด "วิเคราะห์พฤติกรรม" ไม่ได้
+- เทสต์: ng build ผ่าน (มีแค่คำเตือน CSS budget แบบหน้าอื่น) · ui_review_edit 36/36 ใหม่ (ลบ → หาย + toast + ภาพรวมเปลี่ยน = API, เลิกทำ,
+  toast หายหลัง 5 วิ, รีเฟรชยังถูกลบ + ยังถูกใจ 3 เมนู, เปลี่ยนมื้อแล้วรีเฟรชยังอยู่, pop-up a11y/focus trap/Esc/X, 1 ตัวอักษร,
+  ไม่พบ, ยิงค้นหา 1 ครั้งต่อคำ, เพิ่ม → ป้าย "เพิ่มเอง", แพ้กุ้งค้น "กุ้ง" ไม่มีเมนูกุ้ง, วิเคราะห์หลังแก้ → snapshot/หมู่อาหาร/หมู่ที่ขาด
+  ตามรายการที่แก้ + ประวัติ "3 รายการ", empty state เพิ่มได้, 390px ไม่ล้น + pop-up 374×828) · ui_analysis 68/68 (ปรับ selector:
+  มื้ออยู่ใน dropdown, empty state มี 2 ปุ่ม) · ui_ai_chat 39/39 (ทุกมื้อไม่พบเพราะแพ้ → ข้อความเหตุผล; +แพ้กุ้ง "ต้มยำกุ้ง").
+  ภาพ: scratchpad shots_review_edit/{review_with_manual_1440, review_with_manual_390, popup_search_1440, popup_search_390,
+  review_removed_toast_1440, result_after_edit_1440}.png. หมายเหตุ: ชุด Playwright ยังอยู่ใน scratchpad ของ agent (ไม่ได้อยู่ใน repo)
