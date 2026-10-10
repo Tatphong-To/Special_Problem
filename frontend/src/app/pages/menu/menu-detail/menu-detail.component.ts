@@ -1,11 +1,15 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { NavbarComponent } from '../../../shared/navbar/navbar.component';
+import { IngredientShopComponent } from './ingredient-shop.component';
 import { IngredientProductView, RecipeDetailView, RecipeIngredientView, RecipeService, safeExternalUrl } from '../../../recipe.service';
 
 const TOAST_MS = 3000;
+const SHOP_OPEN_DELAY_MS = 200;   // ชี้เมาส์ค้างก่อนเปิดกล่อง
+const SHOP_CLOSE_DELAY_MS = 300;  // ออกจากการ์ด+กล่องแล้วค่อยปิด
+const SHEET_MAX_WIDTH = 600;      // แคบกว่านี้ = bottom sheet
 
 /** วัตถุดิบหนึ่งรายการที่เตรียมไว้แสดง — idx = ลำดับในสูตร (ใช้ track + จำว่ารูปไหนเสีย) */
 interface IngredientItem {
@@ -13,7 +17,7 @@ interface IngredientItem {
   idx: number;
   href: string | null;
   src: string | null;
-  /** สินค้าเปรียบเทียบที่ลิงก์ปลอดภัย (BIGC → LOTUS) — ว่าง = ไม่มีสินค้า */
+  /** สินค้าเปรียบเทียบ (BIGC → LOTUS) — ว่าง = ไม่มีสินค้า */
   products: IngredientProductView[];
 }
 
@@ -25,7 +29,7 @@ interface IngredientItem {
 @Component({
   selector: 'app-menu-detail',
   standalone: true,
-  imports: [RouterLink, NavbarComponent],
+  imports: [RouterLink, NavbarComponent, IngredientShopComponent],
   templateUrl: './menu-detail.component.html',
   styleUrls: ['./menu-detail.component.css', './menu-detail-sections.css']
 })
@@ -46,6 +50,14 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
   ingredientChips: IngredientItem[] = [];
   /** idx → จำนวนรูปที่ลองแล้วโหลดไม่ได้ (รูปเดิมก่อน แล้วไล่รูปสินค้าแต่ละร้าน) */
   private brokenImages = new Map<number, number>();
+
+  /** กล่องเปรียบเทียบสินค้า: เปิดได้ทีละกล่อง (idx ของวัตถุดิบ) */
+  shopIdx: number | null = null;
+  shopAnchor: HTMLElement | null = null;
+  shopSheet = false;
+  private shopByHover = false;
+  private hoverTimer: ReturnType<typeof setTimeout> | null = null;
+  private closeTimer: ReturnType<typeof setTimeout> | null = null;
 
   private sub?: Subscription;
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -69,6 +81,7 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.sub?.unsubscribe();
     if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.clearShopTimers();
   }
 
   private load(id: string): void {
@@ -112,13 +125,91 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
   }
 
   onImageError(item: IngredientItem): void {
+    if (this.shopIdx === item.idx) this.closeShop(false);
     this.brokenImages.set(item.idx, (this.brokenImages.get(item.idx) ?? 0) + 1);
     this.groupIngredients();
   }
 
+  // ---------- กล่องเปรียบเทียบสินค้า ----------
+  // desktop: ชี้ค้าง 200ms เปิด / ออกจากการ์ดและกล่อง 300ms ปิด (เฉพาะกล่องที่เปิดด้วย hover)
+  // กด (ทุกอุปกรณ์ + Enter/Space) = เปิด/ปิด, คลิกนอกกล่องปิด, Esc ปิดและคืน focus ที่การ์ด
+
+  shopHoverIn(item: IngredientItem, el: HTMLElement, e: PointerEvent): void {
+    if (e.pointerType !== 'mouse' || window.innerWidth < SHEET_MAX_WIDTH) return;
+    this.cancelClose();
+    if (this.shopIdx === item.idx) return;
+    if (this.hoverTimer) clearTimeout(this.hoverTimer);
+    this.hoverTimer = setTimeout(() => this.openShop(item, el, true), SHOP_OPEN_DELAY_MS);
+  }
+
+  shopHoverOut(e: PointerEvent): void {
+    if (e.pointerType !== 'mouse') return;
+    if (this.hoverTimer) { clearTimeout(this.hoverTimer); this.hoverTimer = null; }
+    this.scheduleClose();
+  }
+
+  scheduleClose(): void {
+    if (this.shopIdx === null || !this.shopByHover) return;
+    this.cancelClose();
+    this.closeTimer = setTimeout(() => this.closeShop(false), SHOP_CLOSE_DELAY_MS);
+  }
+
+  cancelClose(): void {
+    if (this.closeTimer) { clearTimeout(this.closeTimer); this.closeTimer = null; }
+  }
+
+  toggleShop(item: IngredientItem, el: HTMLElement, e: Event): void {
+    e.stopPropagation();
+    this.clearShopTimers();
+    if (this.shopIdx === item.idx) {
+      // เปิดค้างไว้จาก hover แล้วกด = ปักไว้ (ไม่ปิดตอนเมาส์ออก) แทนการปิดทันที
+      if (this.shopByHover) { this.shopByHover = false; return; }
+      this.closeShop(false);
+      return;
+    }
+    this.openShop(item, el, false);
+  }
+
+  closeShop(returnFocus: boolean): void {
+    const anchor = this.shopAnchor;
+    this.clearShopTimers();
+    this.shopIdx = null;
+    this.shopAnchor = null;
+    if (returnFocus) anchor?.focus();
+  }
+
+  @HostListener('document:click')
+  onDocumentClick(): void {
+    if (this.shopIdx !== null) this.closeShop(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.shopIdx !== null) this.closeShop(true);
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    if (this.shopIdx !== null && this.shopSheet !== window.innerWidth < SHEET_MAX_WIDTH) this.closeShop(false);
+  }
+
+  private openShop(item: IngredientItem, el: HTMLElement, byHover: boolean): void {
+    this.hoverTimer = null;
+    this.shopIdx = item.idx;
+    this.shopAnchor = el;
+    this.shopByHover = byHover;
+    this.shopSheet = window.innerWidth < SHEET_MAX_WIDTH;
+  }
+
+  private clearShopTimers(): void {
+    if (this.hoverTimer) { clearTimeout(this.hoverTimer); this.hoverTimer = null; }
+    this.cancelClose();
+  }
+
   private groupIngredients(): void {
     const items: IngredientItem[] = (this.recipe?.ingredients ?? []).map((ing, idx) => {
-      const products = (ing.products ?? []).filter(p => safeExternalUrl(p.url));
+      // url ที่ไม่ใช่ http(s) → การ์ดสินค้ายังแสดง แต่ไม่มีปุ่ม "สนใจซื้อ" (ตัดสินที่ IngredientShopComponent)
+      const products = ing.products ?? [];
       // รูปการ์ด = logic เดิม (imageUrl) ก่อน; โหลดไม่ได้ → ลองรูปสินค้าแต่ละร้าน
       const candidates = [ing.imageUrl, ...products.map(p => p.imageUrl)]
         .map(u => safeExternalUrl(u)).filter((u, i, a): u is string => !!u && a.indexOf(u) === i);

@@ -33,7 +33,9 @@
   align-items:start;
   gap:18px 14px;
 }
-.ingredients li{ min-width:0; display:flex; }
+.ingredients li{ min-width:0; display:flex; position:relative; }
+.ingredients li.shop-open, .ing-chips li.shop-open{ z-index:20; }
+.ing-chips li{ position:relative; }
 .ing{
   flex:1;
   min-width:0;
@@ -46,6 +48,9 @@
   text-align:center;
   color:var(--navy);
   text-decoration:none;
+  font:inherit;
+  background:none;
+  border:0;
 }
 .ing-img{
   box-sizing:border-box;
@@ -127,9 +132,12 @@
   overflow-wrap:anywhere;
 }
 .ing-chip b{ font-weight:600; }
+button.ing-chip{ font-family:inherit; border:0; cursor:pointer; }
 .chip-qty{ color:#7a6a6a; font-size:13px; }
 .ing-chip-link{ transition:background .15s ease; }
 .ing-chip-link:hover{ background:#EBDCC6; }
+.ing-chip-link[aria-expanded=true], .ing-chip-link:hover{ background:#EBDCC6; }
+.ing-link[aria-expanded=true]{ background:#FFF3F2; }
 .ing-chip-link:hover b{ text-decoration:underline; text-underline-offset:3px; }
 
 /* ---------- วิธีทำ (timeline) ---------- */

@@ -110,7 +110,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       kinrai/
       recommend/random-mode/    # โหมดสุ่มเมนู (/recommend/random)
       recommend/ai-chat/        # แนะนำเมนูด้วย AI แบบแชต (/recommend/ai; /recommend และ /ask-ai redirect มาที่นี่)
-      menu/menu-detail/         # หน้ารายละเอียดเมนู (/menu/:id)
+      menu/menu-detail/         # หน้ารายละเอียดเมนู (/menu/:id) + ingredient-shop (กล่องเปรียบเทียบสินค้า Big C/Lotus's)
       analysis/{review/ (+ analysis-dialog), processing/, result/, analysis-shared.css}   # /analysis/review|processing/:id|result/:id — ต้อง login
       profile/{profile-layout, account/, profile-dashboard}   # /profile (บัญชีของฉัน), /profile/dashboard (?range=7d) — ต้อง login; /profile/history → redirect /history
     src/app/shared/{auth-layout, navbar, food-preference-dialog, user-avatar, confirm-dialog, otp-input, art-image, guest-empty-state, auth-form.css}

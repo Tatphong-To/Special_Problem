@@ -25,11 +25,12 @@ public final class ProductOffers {
 
     /** ขนาดท้ายชื่อ: ตัวเลข + หน่วย ไปจนจบชื่อ (เช่น "500ก.", "10 แผ่น 200 กรัม", "125 กรัม แพ็ค 4", "100 กรัม X6") */
     private static final Pattern SIZE = Pattern.compile(
-            "\\s(\\d+(?:[.,]\\d+)?\\s*(?:กิโลกรัม|กก\\.?|กรัม|ก\\.|มิลลิลิตร|มล\\.?|ลิตร|ล\\.|ซีซี\\.?|cc|kg|g|ml|l"
+            "(?:\\s|(?<=[ก-๙]))(\\d+(?:[.,]\\d+)?\\s*(?:กิโลกรัม|กก\\.?|กรัม|ก\\.|มิลลิลิตร|มล\\.?|ลิตร|ล\\.|ซีซี\\.?|cc|kg|g|ml|l"
                     + "|ฟอง|ชิ้น|แผ่น|ลูก|ซอง|ขวด|ถุง|แพ็ค|แพค|กระป๋อง|หัว|ต้น|กำ|ถาด|กล่อง)(?![ก-๙A-Za-z]).*)$",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-    /** สินค้าชั่งขาย "ซีพี น่องติดสะโพกไก่ กก.ละ" → หน่วยขาย กก. */
-    private static final Pattern PER_KG = Pattern.compile("\\s*(?:กก\\.|กิโลกรัม)\\s*ละ\\s*$");
+    /** หน่วยขายท้ายชื่อ "ซีพี น่องติดสะโพกไก่ กก.ละ" / "หอมแดง แพ็คละ" → กก. / แพ็ค */
+    private static final Pattern PER_UNIT = Pattern.compile(
+            "\\s*(กก\\.|กิโลกรัม|แพ็ค|แพค|ชิ้น|ถุง|ฟอง|ลูก|หัว|กำ|ถาด|กล่อง|ขีด)\\s*ละ\\s*$");
 
     private ProductOffers() {
     }
@@ -62,15 +63,17 @@ public final class ProductOffers {
     /** ชื่อสินค้า → [ชื่อ, ขนาด|null, หน่วยขาย|null] */
     static String[] splitSize(String productName) {
         String name = productName == null ? "" : productName.trim();
-        Matcher kg = PER_KG.matcher(name);
-        if (kg.find()) {
-            return new String[]{name.substring(0, kg.start()).trim(), null, "กก."};
+        String unit = null;
+        Matcher per = PER_UNIT.matcher(name);
+        if (per.find() && per.start() > 0) {
+            unit = per.group(1).equals("กิโลกรัม") ? "กก." : per.group(1).replace("แพค", "แพ็ค");
+            name = name.substring(0, per.start()).trim();
         }
         Matcher m = SIZE.matcher(name);
         if (m.find()) {
             String base = name.substring(0, m.start()).trim();
-            if (!base.isEmpty()) return new String[]{base, m.group(1).trim(), null};
+            if (!base.isEmpty()) return new String[]{base, m.group(1).trim(), unit};
         }
-        return new String[]{name, null, null};
+        return new String[]{name, null, unit};
     }
 }

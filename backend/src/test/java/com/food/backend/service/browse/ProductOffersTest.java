@@ -69,5 +69,9 @@ class ProductOffersTest {
         assertThat(ProductOffers.splitSize("ฉัตร ข้าวหอม 100% ถุงสีม่วง 5 กก."))
                 .containsExactly("ฉัตร ข้าวหอม 100% ถุงสีม่วง", "5 กก.", null);
         assertThat(ProductOffers.splitSize("ใบมะกรูด")).containsExactly("ใบมะกรูด", null, null);
+        assertThat(ProductOffers.splitSize("โลตัส ใบมะกรูด 20 กรัม แพ็คละ")).containsExactly("โลตัส ใบมะกรูด", "20 กรัม", "แพ็ค");
+        assertThat(ProductOffers.splitSize("เห็ดชิเมจิขาว แพ็คละ")).containsExactly("เห็ดชิเมจิขาว", null, "แพ็ค");
+        assertThat(ProductOffers.splitSize("น้องพรซอสพริกไทยดำ320กรัม")).containsExactly("น้องพรซอสพริกไทยดำ", "320กรัม", null);
+        assertThat(ProductOffers.splitSize("ฉัตร ข้าวหอม 100%")).containsExactly("ฉัตร ข้าวหอม 100%", null, null);
     }
 }

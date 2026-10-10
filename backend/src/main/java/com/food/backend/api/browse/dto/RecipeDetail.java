@@ -56,7 +56,7 @@ public record RecipeDetail(
      * @param store       BIGC | LOTUS
      * @param name        ชื่อสินค้า (ตัดขนาดท้ายชื่อออกไปไว้ที่ size)
      * @param size        ขนาด/น้ำหนักที่อ่านจากท้ายชื่อ เช่น "500 กรัม" — อ่านไม่ได้ → null
-     * @param unit        หน่วยขาย — ข้อมูลต้นทางไม่มีแยก; มีเฉพาะสินค้าชั่งขาย "…กก.ละ" → "กก." นอกนั้น null
+     * @param unit        หน่วยขาย — ข้อมูลต้นทางไม่มีแยก; อ่านจากท้ายชื่อ "…กก.ละ" / "…แพ็คละ" → "กก." / "แพ็ค" นอกนั้น null
      * @param price       ไม่มี → null
      * @param collectedAt วันที่เก็บข้อมูล (product.scraped_at) — ไม่มี → null
      */
