@@ -1693,3 +1693,7 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   ([value] หรือ ngModel) เห็น '' → '' จึงไม่เขียนค่าว่างกลับ ข้อความค้างในช่อง — แก้ที่ ngModel ในรอบก่อนไม่พอ (390 ยังค้าง)
   → ล้าง input ที่ DOM โดยตรงหลังเพิ่ม. เทสต์: ng build ผ่าน · ui_allergy 16/16 (+Enter เร็วแล้วช่องว่าง) · ui_pref_allergy 35/35
   (+390 fill+Enter ทันทีแล้วช่องว่าง) · ui_profile 45/45
+- [4: scratchpad ui_spin2.py (ไม่ได้อยู่ใน repo), docs/AGENTS.md (+shared/allergy-picker)] ui_spin2 รองรับภาพสำรอง: อ่าน
+  loadExternalMenuImages จาก frontend/src/environments/environment.ts — true → ตรวจ <img src> = imageUrl เหมือนเดิม,
+  false → ตรวจ app-menu-image แสดง .fallback[role=img] ที่ aria-label มีชื่อเมนูและไม่มี <img> (ผลสุ่ม + hero หน้ารายละเอียด).
+  ผล ui_spin2 42/42 (เดิม 40/42)
