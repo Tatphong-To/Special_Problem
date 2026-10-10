@@ -57,6 +57,14 @@ class AllergenMatcherTest {
     }
 
     @Test
+    void causes_areLabelsOrCustomWordsThatBlockTheMenu() {
+        Allergies a = new Allergies(List.of("shrimp", "fish", "crab"), List.of("ผักชี"));
+        // กะปิ → กุ้ง (label), น้ำปลา → ปลา, ผักชีจากชื่อเมนู; ปู ไม่ตรง (น้ำปูนใส เป็นคำยกเว้น)
+        assertThat(matcher.causes("ยำผักชีกุ้ง", List.of("กะปิ", "น้ำปลา", "น้ำปูนใส"), a)).containsExactly("กุ้ง", "ปลา", "ผักชี");
+        assertThat(matcher.causes("ต้มจืด", List.of("หมูสับ"), a)).isEmpty();
+    }
+
+    @Test
     void legacyArrayFormat_isRead() {
         Allergies a = Allergies.parse(com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.arrayNode()
                 .add("shrimp").add("ผักชี"), matcher.keys());

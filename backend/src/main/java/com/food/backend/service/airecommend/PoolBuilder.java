@@ -143,6 +143,12 @@ public class PoolBuilder {
         return minor || has(m.menuName(), w) ? Level.MINOR : Level.NONE;
     }
 
+    /** ตรงทุกคำที่พูดถึง (ระดับใดก็ได้) — ใช้ตรวจว่าเมนูที่ตรงกับที่ขอถูกตัดหมดเพราะอาหารที่แพ้หรือไม่ */
+    boolean matchesAllIncludes(Menu m, Conditions c) {
+        return m != null && !c.includeKeywords().isEmpty()
+                && c.includeKeywords().stream().allMatch(w -> includeLevel(m, w) != Level.NONE);
+    }
+
     /** text มีคำนั้น หลังลบคำยกเว้น (เช่น ฟักทอง ใน "เมล็ดฟักทอง" ไม่นับ) */
     private boolean has(String text, String w) {
         if (text == null) return false;

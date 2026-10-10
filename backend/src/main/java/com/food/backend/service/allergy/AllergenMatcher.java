@@ -54,6 +54,33 @@ public class AllergenMatcher {
         return new ArrayList<>(out);
     }
 
+    /**
+     * อาหารที่แพ้ที่ทำให้เมนูนี้ถูกตัด: label ของ key มาตรฐาน (เช่น "กุ้ง") หรือคำที่ผู้ใช้เพิ่มเอง — ตามลำดับในโปรไฟล์
+     */
+    public List<String> causes(String shortName, List<String> ingredients, Allergies a) {
+        if (a == null || a.isEmpty()) return List.of();
+        List<String> texts = new ArrayList<>();
+        for (String ing : ingredients) if (ing != null) texts.add(norm(ing));
+        String name = norm(shortName);
+        List<String> out = new ArrayList<>();
+        for (String key : a.keys()) {
+            Item item = items.get(key);
+            if (item == null) continue;
+            boolean hit = texts.stream().anyMatch(t -> hitsItem(t, item));
+            if (!hit && !name.isEmpty()) {
+                String cleaned = strip(name, item);
+                hit = item.words().stream().anyMatch(w -> cleaned.contains(norm(w)));
+            }
+            if (hit) out.add(item.label());
+        }
+        for (String c : a.custom()) {
+            String w = norm(c);
+            if (w.isEmpty()) continue;
+            if (name.contains(w) || texts.stream().anyMatch(t -> t.contains(w))) out.add(c.strip());
+        }
+        return out;
+    }
+
     public boolean blocked(String shortName, List<String> ingredients, Allergies a) {
         return !matches(shortName, ingredients, a).isEmpty();
     }

@@ -272,11 +272,26 @@ class AiRecommendControllerTest {
             assertThat(g.get("recipes")).isEmpty();
         });
         assertThat(none.get("recipes")).isEmpty();
-        assertThat(none.get("reply").asText()).contains("ยังไม่พบเมนูสำหรับมื้อเช้า และมื้อเย็น");
+        // ทุกมื้อไม่พบเพราะอาหารที่แพ้ (ถ้าไม่ตัดจะเจอ) → บอกเหตุผล (ไม่เกิน 3 รายการ) แทน "ยังไม่พบเมนู"
+        assertThat(none.get("reply").asText()).startsWith("เมนูที่ตรงกับที่ขอมี").contains("ซึ่งคุณระบุว่าแพ้");
         assertThat(none.get("notices").toString()).contains("ไม่พบเมนูสำหรับมื้อเช้าตามเงื่อนไข");
         jdbc.update("UPDATE users SET allergies = '[]'::jsonb WHERE id = ?", s.userId());
 
         // บางมื้อไม่พบ → AiChatServiceMultiMealTest (เมนูสังเคราะห์ กำหนดได้แน่นอน)
+    }
+
+    @Test
+    void notFoundBecauseOfAllergyTellsTheReason() throws Exception {
+        Session s = register();
+        jdbc.update("UPDATE users SET allergies = '{\"keys\":[\"shrimp\"],\"custom\":[]}'::jsonb WHERE id = ?", s.userId());
+        JsonNode r = ask(s, "ต้มยำกุ้ง");
+        assertThat(r.get("recipes")).isEmpty();
+        assertThat(r.get("reply").asText())
+                .isEqualTo("เมนูที่ตรงกับที่ขอมีกุ้งซึ่งคุณระบุว่าแพ้ ลองบอกความต้องการแบบอื่นดูนะ");
+
+        // ไม่ได้แพ้ → เจอเมนูตามปกติ (ยืนยันว่าสาเหตุคืออาหารที่แพ้)
+        jdbc.update("UPDATE users SET allergies = '[]'::jsonb WHERE id = ?", s.userId());
+        assertThat(ask(s, "ต้มยำกุ้ง").get("recipes")).isNotEmpty();
     }
 
     @Test

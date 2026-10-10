@@ -11,8 +11,10 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -65,6 +67,25 @@ public class AllergyService {
         Set<UUID> out = new HashSet<>();
         index().forEach((id, m) -> { if (matcher.blocked(m.shortName(), m.ingredients(), a)) out.add(id); });
         return out;
+    }
+
+    /**
+     * อาหารที่แพ้ที่เป็นสาเหตุให้เมนูเหล่านี้ถูกตัด (แชต AI: "เมนูที่ตรงกับที่ขอมีกุ้งซึ่งคุณระบุว่าแพ้") —
+     * เรียงตามจำนวนเมนูที่ตัด (มากก่อน) ไม่เกิน limit รายการ
+     */
+    public List<String> causes(UUID userId, Collection<UUID> menuIds, int limit) {
+        Allergies a = of(userId);
+        if (a.isEmpty() || menuIds.isEmpty()) return List.of();
+        Map<UUID, MenuText> idx = index();
+        Map<String, Integer> count = new LinkedHashMap<>();
+        for (UUID id : menuIds) {
+            MenuText m = idx.get(id);
+            if (m == null) continue;
+            matcher.causes(m.shortName(), m.ingredients(), a).forEach(c -> count.merge(c, 1, Integer::sum));
+        }
+        List<String> out = new ArrayList<>(count.keySet());
+        out.sort((x, y) -> count.get(y) - count.get(x));   // stable → เท่ากันตามลำดับในโปรไฟล์
+        return out.subList(0, Math.min(limit, out.size()));
     }
 
     /** หน้ารายละเอียดเมนู: วัตถุดิบ/คำที่ตรงกับอาหารที่แพ้ (ไม่มี → ว่าง) */
