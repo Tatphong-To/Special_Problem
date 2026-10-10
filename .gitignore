@@ -41,3 +41,6 @@ compare/raw/derived/*
 !compare/raw/derived/posthoc.json
 compare/.test_runs.json
 compare/__pycache__/
+
+# ชุดเทสต์ e2e — ภาพหน้าจอ / log / state ของการรัน (tests/e2e/shots/)
+tests/e2e/shots/

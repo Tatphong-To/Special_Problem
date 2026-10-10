@@ -123,6 +123,10 @@ Special_Problem/      # working dir (branch: Natcha-Update)
              account.service.ts, profile.validators.ts, auth.guard.ts, logout.service.ts, history.service.ts, analysis.service.ts, dashboard.service.ts, ai-recommend.service.ts,
              app.component.ts, app.routes.ts, app.config.ts}
     public/images/{banner, food-types, main}/
+  tests/e2e/           # ชุดเทสต์ API + Playwright (Python, venv ของ scraper) — README.md บอกวิธีเปิดระบบเทสต์และรัน
+    e2e_config.py, stub_images.py, test_cleanup.py, quota_reset.py, login_helper.py, mock_ollama.py,
+    run_suites.sh, proxy.e2e.json, api_*.py, ui_*.py, test_demo_script.py
+    shots/             # ผลการรัน (ภาพหน้าจอ / log / state) — .gitignore
   docs/
     AGENTS.md         # ไฟล์นี้ (source of truth)
     PLAN.md           # แผนงานละเอียด (Phase 0–8)
@@ -178,8 +182,8 @@ Special_Problem/      # working dir (branch: Natcha-Update)
    (มี 4 เมนูที่ชื่อมีอักษรเกาหลี) หรือในข้อความผู้ใช้
 8. **เทสต์ Playwright ui_spin2 / ui_guest429 เคยล้มเป็นบางครั้ง** — มีมาก่อนงานนี้ (ล้มที่ baseline ed9e6ff ด้วย):
    สคริปต์เติมช่อง login ทันทีที่ URL เปลี่ยนเป็น /login ก่อนฟอร์มพร้อม → กดเข้าสู่ระบบตอนช่องว่าง ("กรุณากรอก Username").
-   แก้แล้วในสคริปต์ (รอช่อง visible/enabled แล้วตรวจค่าก่อนกด) — ผ่าน 5/5 รอบ. สคริปต์ชุดนี้อยู่ใน scratchpad ของ agent
-   ไม่ได้อยู่ใน repo; ชุดใหม่ที่ login ผ่านฟอร์มควรใช้วิธีเดียวกัน
+   แก้แล้วในสคริปต์ (รอช่อง visible/enabled แล้วตรวจค่าก่อนกด) — ผ่าน 5/5 รอบ. สคริปต์อยู่ที่ `tests/e2e/`;
+   ชุดใหม่ที่ login ผ่านฟอร์มควรใช้ `login_helper.fill_login` (วิธีเดียวกัน)
 
 ## 4. กติกาการทำงาน (สำคัญ — agent ต้องทำตามทุกครั้ง)
 
@@ -204,7 +208,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
 9. **ห้ามเรียก aroifin.com จากสคริปต์/เทสต์ใด ๆ จนกว่าเจ้าของจะอนุญาต** (ตั้งแต่ 2026-10-10 — IP เครื่องนี้โดน SiteGround
    SG-Captcha บล็อก: ทุกคำขอได้ 202 text/html แทนเนื้อหา/รูป)
    - รวม `--rescrape-aroifin`, `aroifin_source_check`, `scrapers/recipe/aroifin.py` และสคริปต์ที่ดึงรูปเมนู
-   - Playwright ทุกชุดต้อง `import stub_images` (ใน scratchpad ของ agent) ก่อนเปิด browser: ดักทุกคำขอไป `*.aroifin.com`
+   - Playwright ทุกชุดต้อง `import stub_images` (`tests/e2e/stub_images.py`) ก่อนเปิด browser: ดักทุกคำขอไป `*.aroifin.com`
      ในเครื่อง — รูปตอบด้วยรูปทดสอบ PNG, อย่างอื่นตอบ 404; `requests` ไป aroifin.com จะ raise ทันที.
      ชุดที่จำลองรูปเสียให้ `ctx.route(stub_images.AROIFIN, ...)` เพิ่มเอง (route ที่ลงทีหลังชนะ)
    - หน้าเว็บยังลิงก์รูปจาก aroifin.com (ยังไม่ย้ายรูป) แต่ `frontend/src/environments/environment.ts` ตั้ง
@@ -245,9 +249,13 @@ python -m unittest discover -s scraper/tests -t .
 cd backend && ./mvnw -B -ntp compile
 cd backend && ./mvnw -B -ntp test
 #   เทสต์ที่สร้างผู้ใช้ใน DB จริงต้องลบเองใน @AfterEach ด้วย support/TestUsers.delete(...) + sweep(prefix) (ลบตัวนับโควตา/OTP ที่ไม่มี FK ด้วย)
-#   ชุดเทสต์ API/Playwright (scratchpad ของ agent) เรียก test_cleanup.track(R) — ลบบัญชี/ข้อมูลของรอบนั้นตอนจบแม้ล้มกลางทาง
-#   api_test3.py ต้องรัน backend เทสต์ด้วย --app.password-reset.ip-max-requests=100 (ชุดยิง forgot-password เกิน 10 ครั้ง/10 นาที)
 cd backend && ./mvnw -B -ntp spring-boot:run
+
+# ชุดเทสต์ e2e (API + Playwright) — tests/e2e/ (วิธีเปิด backend 8082 / frontend 4300 / mock LLM / Mailpit ดู tests/e2e/README.md)
+#   ทุกชุดเรียก test_cleanup.track(R) — ลบบัญชี/ข้อมูลของรอบนั้นตอนจบแม้ล้มกลางทาง; ไม่มี secret ในโค้ด (ค่าอยู่ใน e2e_config.py / env)
+#   api_test3.py ต้องรัน backend เทสต์ด้วย --app.password-reset.ip-max-requests=100 (ชุดยิง forgot-password เกิน 10 ครั้ง/10 นาที)
+cd tests/e2e && python ui_random.py              # ชุดเดียว (venv ของ scraper)
+bash tests/e2e/run_suites.sh [ชุด ...]           # ทุกชุด/บางชุด — log + ภาพหน้าจออยู่ใน tests/e2e/shots/ (.gitignore)
 
 # postgres (docker) — DB mealrec / user mealrec_user / pass mealrec_pass @ localhost:5432
 #   เครื่องนี้: docker-compose.override.yml map เป็น localhost:5434 — loader ใช้ $MEALREC_DSN (ตั้งให้ตรง backend/.env)
@@ -272,8 +280,8 @@ docker exec -it mealrec-postgres psql -U mealrec_user -d mealrec
 | Frontend (`ng serve`) | 4200 | dev server ของเจ้าของ (proxy /api → 8080) |
 | Frontend สำหรับเทสต์ (agent) | 4300 | `ng serve --port 4300` + proxy /api → 8082 |
 | Ollama (LLM) | 11434 | qwen3.5:9b เขียนคำแนะนำ (`OLLAMA_BASE_URL`) |
-| Ollama จำลองสำหรับเทสต์ (agent) | 11501 | `mock_ollama.py` ใน scratchpad — backend เทสต์ 8082 ชี้ด้วย `OLLAMA_BASE_URL` |
-| Mailpit (`kinrai-mailpit-test`) | 1025 (SMTP), 8025 (เว็บ/API) | SMTP ทดสอบตอนรันเทสต์ — backend เทสต์ชี้ด้วย env `MAIL_HOST=localhost MAIL_PORT=1025` |
+| Ollama จำลองสำหรับเทสต์ (agent) | 11501 | `tests/e2e/mock_ollama.py` — backend เทสต์ 8082 ชี้ด้วย `OLLAMA_BASE_URL` |
+| Mailpit (`kinrai-mailpit-test`) | 1025 (SMTP), 8025 (เว็บ/API) | SMTP ทดสอบตอนรันเทสต์ — backend เทสต์ชี้ด้วย env `MAIL_HOST=localhost MAIL_PORT=1025`; เปิดด้วย `docker run -d --rm --name kinrai-mailpit-test -p 1025:1025 -p 8025:8025 axllent/mailpit` |
 
 > ⚠️ เครื่องนี้มีโปรเจกต์อื่นเปิดพร้อมกันบ่อย: **IT Project** (`itproject_db` ใช้ **5433**, `itproject_pgadmin` ใช้ **8081**)
 > และ PostgreSQL 18 native ใช้ **5432** — ห้ามใช้พอร์ตเหล่านี้ซ้ำ และห้ามแตะ container/volume ของ IT Project

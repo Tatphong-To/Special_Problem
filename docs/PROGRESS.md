@@ -1697,3 +1697,21 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   loadExternalMenuImages จาก frontend/src/environments/environment.ts — true → ตรวจ <img src> = imageUrl เหมือนเดิม,
   false → ตรวจ app-menu-image แสดง .fallback[role=img] ที่ aria-label มีชื่อเมนูและไม่มี <img> (ผลสุ่ม + hero หน้ารายละเอียด).
   ผล ui_spin2 42/42 (เดิม 40/42)
+
+## 2026-10-10 (ย้ายชุดเทสต์ e2e เข้า repo: tests/e2e/)
+- [tests/e2e/ (ใหม่), .gitignore (+tests/e2e/shots/), docs/AGENTS.md] ย้ายชุดเทสต์ API + Playwright จาก scratchpad ของ agent
+  (หลาย session — เลือกเวอร์ชันล่าสุดของแต่ละไฟล์) เข้า repo: api_test3, api_random, api_spin2, ui_test3, ui_close, ui_usermenu, ui_profile,
+  ui_password_otp, ui_email_change, ui_random, ui_spin2, ui_guest429, ui_pref_allergy, ui_allergy (+ui_allergy_c), ui_menu_image,
+  ui_menu_ingredients, ui_menu_shop, ui_ai_chat, ui_analysis, ui_review_edit, ui_history, ui_dashboard, ui_dashboard_data, ui_trends,
+  test_demo_script + helper stub_images, test_cleanup, quota_reset, login_helper, mock_ollama + run_suites.sh, proxy.e2e.json.
+  ไม่ย้าย: สคริปต์แก้โค้ดครั้งเดียว (edit_*), สำเนาเก่า (*_v1, *_before_*, *_backup), dbg, งานทดลอง LLM จริง (real_*, live_*, judg ฯลฯ),
+  ui_test/ui_test2/api_test รุ่นเก่า (แทนด้วยรุ่น 3)
+- e2e_config.py (ใหม่): URL/พอร์ตจาก env (E2E_FRONTEND 4300, E2E_API 8082, E2E_MOCK_LLM 11501, E2E_MAILPIT 8025, E2E_PG_CONTAINER),
+  รหัสผ่านบัญชีทดสอบสุ่มใหม่ทุกรอบตามกฎ backend (หรือ E2E_TEST_PASSWORD), DSN จาก $MEALREC_DSN หรือ backend/.env (test_demo_script),
+  path ทั้งหมดสัมพันธ์กับ repo (ไม่มี path ของ scratchpad/เครื่อง), ผลการรัน + ledger ของ test_cleanup อยู่ที่ tests/e2e/shots/ (.gitignore).
+  แปลงทุกไฟล์ด้วยสคริปต์ (URL, PW/NEW_PW, "Ab1234!57" → other_password(PW), ชื่อ container, path ไฟล์ใน repo); ตรวจแล้วไม่มี secret
+  (มีแค่ตัวอย่างรหัสผ่านที่ผิดกฎในชุดตรวจกฎ เช่น "Ab1234!5")
+- README.md: ติดตั้ง (venv ของ scraper + playwright install chromium), เปิด mock LLM 11501 / Mailpit 1025+8025 / backend 8082 / frontend 4300,
+  env, ตารางชุดเทสต์ + สิ่งที่ต้องใช้ + อาร์กิวเมนต์พิเศษ (api_random restart, api_test3 iplimit, ui_allergy --c, ui_menu_image --home-text)
+- ยืนยันจากตำแหน่งใหม่ (bash tests/e2e/run_suites.sh ui_random ui_pref_allergy api_spin2 test_demo_script): 47/47, 35/35, 27/27, 13/13,
+  บัญชีทดสอบไม่ค้าง, ledger ว่าง
