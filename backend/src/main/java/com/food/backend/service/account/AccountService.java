@@ -16,6 +16,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -32,9 +33,14 @@ public class AccountService {
     private final AccountProperties props;
     private final TransactionTemplate tx;
     private final AllergyService allergies;
+    private final com.fasterxml.jackson.databind.ObjectMapper json;
+    private final jakarta.validation.Validator validator;
 
     public AccountService(UserRepository users, AvatarStorage avatars, AccountProperties props,
-                          TransactionTemplate tx, AllergyService allergies) {
+                          TransactionTemplate tx, AllergyService allergies,
+                          com.fasterxml.jackson.databind.ObjectMapper json, jakarta.validation.Validator validator) {
+        this.json = json;
+        this.validator = validator;
         this.users = users;
         this.avatars = avatars;
         this.props = props;
@@ -47,12 +53,73 @@ public class AccountService {
         return AccountResponse.of(load(userId));
     }
 
-    /** PATCH /me — แทนค่าทุกช่อง (null = ล้าง) ยกเว้นอีเมล */
+    /** ช่องของ PATCH /api/users/me ตามลำดับฟอร์ม → ชนิดของค่า */
+    private static final Map<String, Class<?>> PATCH_FIELDS = new java.util.LinkedHashMap<>();
+
+    static {
+        PATCH_FIELDS.put("username", String.class);
+        PATCH_FIELDS.put("age", Integer.class);
+        PATCH_FIELDS.put("gender", String.class);
+        PATCH_FIELDS.put("weightKg", java.math.BigDecimal.class);
+        PATCH_FIELDS.put("heightCm", java.math.BigDecimal.class);
+    }
+
+    /**
+     * PATCH /api/users/me แบบ partial: ช่องที่ไม่มีใน body = คงค่าเดิม, null ชัดเจน = ล้าง (allergies null = ล้างเป็นว่าง).
+     * ตรวจเฉพาะช่องที่ส่งมาด้วย annotation เดิมของ {@link ProfileFields} (ค่าเดิมใน DB ไม่ถูกตรวจซ้ำ)
+     */
     @Transactional
-    public AccountResponse updateProfile(UUID userId, ProfileFields fields) {
+    public AccountResponse updateProfile(UUID userId, com.fasterxml.jackson.databind.JsonNode body) {
+        if (body == null || !body.isObject()) throw new FieldValidationException("body", "รูปแบบข้อมูลไม่ถูกต้อง");
         User user = load(userId);
-        applyProfile(user, fields);
+        Map<String, Object> values = new java.util.LinkedHashMap<>();
+        Map<String, String> errors = new java.util.LinkedHashMap<>();
+        for (var f : PATCH_FIELDS.entrySet()) {
+            if (!body.has(f.getKey())) continue;
+            var node = body.get(f.getKey());
+            Object v;
+            try {
+                v = node.isNull() ? null : json.convertValue(node, f.getValue());
+            } catch (IllegalArgumentException e) {
+                errors.put(f.getKey(), "รูปแบบข้อมูลไม่ถูกต้อง");
+                continue;
+            }
+            if (v instanceof String str) v = "username".equals(f.getKey()) ? str.strip() : str.isBlank() ? null : str.strip();
+            values.put(f.getKey(), v);
+            String msg = firstViolation(f.getKey(), v);
+            if (msg != null) errors.put(f.getKey(), msg);
+        }
+        ProfileFields.AllergiesInput allergiesIn = null;
+        if (body.has("allergies")) {
+            var node = body.get("allergies");
+            try {
+                allergiesIn = node.isNull() ? new ProfileFields.AllergiesInput(List.of(), List.of())
+                        : json.convertValue(node, ProfileFields.AllergiesInput.class);
+            } catch (IllegalArgumentException e) {
+                errors.put("allergies", "รูปแบบข้อมูลไม่ถูกต้อง");
+            }
+        }
+        if (!errors.isEmpty()) throw new FieldValidationException(errors);
+
+        ProfileFields merged = new ProfileFields(
+                values.containsKey("username") ? (String) values.get("username") : user.getUsername(),
+                values.containsKey("age") ? (Integer) values.get("age") : user.getAge(),
+                values.containsKey("gender") ? (String) values.get("gender") : user.getGender(),
+                values.containsKey("weightKg") ? (java.math.BigDecimal) values.get("weightKg") : user.getWeightKg(),
+                values.containsKey("heightCm") ? (java.math.BigDecimal) values.get("heightCm") : user.getHeightCm(),
+                allergiesIn);
+        applyProfile(user, merged);
         return AccountResponse.of(flush(user));
+    }
+
+    /** ข้อความแรกของช่องนี้ตาม annotation ใน ProfileFields ("ต้องกรอก" ชนะ — แบบเดียวกับ @Valid handler) */
+    private String firstViolation(String field, Object value) {
+        var violations = validator.validateValue(ProfileFields.class, field, value);
+        if (violations.isEmpty()) return null;
+        return violations.stream()
+                .sorted(java.util.Comparator.comparing(v -> v.getConstraintDescriptor().getAnnotation()
+                        .annotationType().getSimpleName().equals("NotBlank") ? 0 : 1))
+                .map(jakarta.validation.ConstraintViolation::getMessage).findFirst().orElse(null);
     }
 
     /** POST /me/avatar — ตรวจไฟล์ก่อน, อัปโหลดนอก transaction (network), แล้วบันทึก URL + public_id */

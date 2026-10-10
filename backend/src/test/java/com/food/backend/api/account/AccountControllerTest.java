@@ -1,5 +1,7 @@
 package com.food.backend.api.account;
 
+import com.food.backend.api.account.dto.ProfileFields;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.food.backend.exception.AvatarUploadFailedException;
@@ -139,6 +141,52 @@ class AccountControllerTest {
         // ส่งว่าง → ล้าง
         res = call(patch("/api/users/me"), s.access(), withAllergies(s.username(), List.of(), List.of()), 200);
         assertThat(res.get("allergies").get("keys").isEmpty() && res.get("allergies").get("custom").isEmpty()).isTrue();
+    }
+
+    @Test
+    void partialPatch_omittedFieldsKept_explicitNullClears() throws Exception {
+        Session s = register(null);
+        call(patch("/api/users/me"), s.access(), withAllergies(s.username(), List.of("egg"), List.of("ผักชี")), 200);
+        call(patch("/api/users/me"), s.access(), profile(s.username(), 30, "female", 60.5, 165), 200);
+
+        // ส่งแค่ allergies → ข้อมูลส่วนตัวไม่หาย
+        JsonNode res = call(patch("/api/users/me"), s.access(), Map.of("allergies", Map.of("keys", List.of("shrimp"), "custom", List.of())), 200);
+        assertThat(res.get("age").asInt()).isEqualTo(30);
+        assertThat(res.get("gender").asText()).isEqualTo("female");
+        assertThat(res.get("weightKg").decimalValue()).isEqualByComparingTo("60.5");
+        assertThat(res.get("heightCm").decimalValue()).isEqualByComparingTo("165");
+        assertThat(res.get("username").asText()).isEqualTo(s.username());
+        assertThat(res.get("allergies").get("keys")).extracting(JsonNode::asText).containsExactly("shrimp");
+
+        // ส่งแค่ age → ช่องอื่น + allergies ไม่หาย
+        res = call(patch("/api/users/me"), s.access(), Map.of("age", 31), 200);
+        assertThat(res.get("age").asInt()).isEqualTo(31);
+        assertThat(res.get("gender").asText()).isEqualTo("female");
+        assertThat(res.get("allergies").get("keys")).hasSize(1);
+
+        // null ชัดเจน = ล้างเฉพาะช่องนั้น
+        Map<String, Object> clearWeight = new LinkedHashMap<>();
+        clearWeight.put("weightKg", null);
+        res = call(patch("/api/users/me"), s.access(), clearWeight, 200);
+        assertThat(res.get("weightKg").isNull()).isTrue();
+        assertThat(res.get("heightCm").decimalValue()).isEqualByComparingTo("165");
+        Map<String, Object> clearAllergies = new LinkedHashMap<>();
+        clearAllergies.put("allergies", null);
+        res = call(patch("/api/users/me"), s.access(), clearAllergies, 200);
+        assertThat(res.get("allergies").get("keys").isEmpty() && res.get("allergies").get("custom").isEmpty()).isTrue();
+        assertThat(res.get("age").asInt()).isEqualTo(31);
+
+        // ตรวจเฉพาะช่องที่ส่ง; username ล้างไม่ได้; ชนิดผิด → 400 ช่องนั้น
+        JsonNode err = call(patch("/api/users/me"), s.access(), Map.of("age", 0), 400);
+        assertThat(err.get("fieldErrors").get("age").asText()).isEqualTo(ProfileFields.AGE_RULE);
+        Map<String, Object> noName = new LinkedHashMap<>();
+        noName.put("username", null);
+        err = call(patch("/api/users/me"), s.access(), noName, 400);
+        assertThat(err.get("fieldErrors").get("username").asText()).isEqualTo("กรุณากรอก Username");
+        err = call(patch("/api/users/me"), s.access(), Map.of("heightCm", "สูง"), 400);
+        assertThat(err.get("fieldErrors").has("heightCm")).isTrue();
+        call(patch("/api/users/me"), s.access(), List.of(1, 2), 400);
+        assertThat(call(get("/api/users/me"), s.access(), null, 200).get("age").asInt()).isEqualTo(31);   // 400 ไม่เปลี่ยนอะไร
     }
 
     @Test

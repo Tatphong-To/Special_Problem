@@ -26,7 +26,7 @@ export interface OtpSentResponse {
   expiresInSeconds: number;
 }
 
-/** ข้อมูลส่วนตัวที่แก้ได้ (ไม่รวมอีเมล) — ส่งครบทุกช่อง, null = ล้างค่า */
+/** ข้อมูลส่วนตัวที่แก้ได้ (ไม่รวมอีเมล) — หน้าโปรไฟล์ส่งครบทุกช่อง (backend รับแบบ partial: ไม่ส่ง = ไม่เปลี่ยน, null = ล้างค่า) */
 export interface ProfileFields {
   username: string;
   age: number | null;

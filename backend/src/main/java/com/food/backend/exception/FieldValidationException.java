@@ -12,6 +12,12 @@ public class FieldValidationException extends RuntimeException {
         this.fieldErrors = Map.of(field, message);
     }
 
+    /** หลายช่องพร้อมกัน (ลำดับตาม map ที่ส่งมา) */
+    public FieldValidationException(Map<String, String> fieldErrors) {
+        super(String.join("; ", fieldErrors.entrySet().stream().map(e -> e.getKey() + " " + e.getValue()).toList()));
+        this.fieldErrors = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(fieldErrors));
+    }
+
     public Map<String, String> getFieldErrors() {
         return fieldErrors;
     }

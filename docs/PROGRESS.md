@@ -1670,3 +1670,14 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   (ชุดเดิมปรับให้กด "เริ่มสุ่มเมนู" ในขั้นที่ 2 ด้วย) · ui_spin2 40/42 — 2 ข้อที่ล้มคาดหวังรูปจริงจาก aroifin.com (img src / .hero-img img)
   ซึ่งไม่แสดงตั้งแต่ commit e8df99c (loadExternalMenuImages: false) ไม่เกี่ยวกับงานนี้ — ชุดนี้ต้องปรับให้รองรับภาพสำรอง.
   ภาพ: scratchpad shots_pref_allergy/{step2_1440, step2_390, step2_390_full}.png
+
+## 2026-10-10 (เก็บงาน: PATCH /me partial, แบนเนอร์ guest, ช่องพิมพ์อาหารที่แพ้, ui_spin2)
+- [1: api/account/AccountController, service/account/AccountService, exception/FieldValidationException(Map),
+  frontend food-preference.service.ts, account.service.ts (คอมเมนต์)] PATCH /api/users/me เป็น partial update จริง: รับ JSON object,
+  ช่องที่ไม่ได้ส่ง = ไม่เปลี่ยน, null ชัดเจน = ล้าง (allergies: null = ล้างเป็นว่าง — เดิม null = ไม่เปลี่ยน; username null → 400).
+  ตรวจเฉพาะช่องที่ส่งด้วย annotation เดิมของ ProfileFields (Validator.validateValue, NotBlank ชนะ) — ค่าเดิมใน DB ไม่ถูกตรวจซ้ำ
+  (เช่น น้ำหนัก 60.50 scale 2); ชนิดผิด → 400 ช่องนั้น; body ไม่ใช่ object → 400. หน้าโปรไฟล์ยังส่งครบทุกช่องเหมือนเดิม;
+  pop-up ความชอบส่งแค่ {allergies} (เลิก GET /me ก่อน PATCH). เทสต์: AccountControllerTest 11
+  (+partialPatch_omittedFieldsKept_explicitNullClears) · ui_profile 45/45 · ui_allergy 15/15 · ui_pref_allergy 33/33.
+  หมายเหตุ: ไม่มี container Mailpit ในเครื่องแล้ว — รัน `docker run -d --rm --name kinrai-mailpit-test -p 1025:1025 -p 8025:8025 axllent/mailpit`
+  ก่อนชุดที่ใช้ OTP (ui_profile)

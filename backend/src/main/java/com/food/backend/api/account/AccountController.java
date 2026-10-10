@@ -47,10 +47,13 @@ public class AccountController {
         return accounts.get(principal.userId());
     }
 
-    /** แก้ username / อายุ / เพศ / น้ำหนัก / ส่วนสูง (ส่งครบทุกช่อง, null = ล้างค่า) — ไม่รวมอีเมล */
+    /**
+     * partial update ของ username / อายุ / เพศ / น้ำหนัก / ส่วนสูง / อาหารที่แพ้ (ไม่รวมอีเมล):
+     * ช่องที่ไม่ได้ส่ง = ไม่เปลี่ยน, ส่ง null ชัดเจน = ล้างค่า (username ล้างไม่ได้ → 400). กฎของแต่ละช่องดู {@link ProfileFields}
+     */
     @PatchMapping
     public AccountResponse update(@AuthenticationPrincipal AuthPrincipal principal,
-                                  @Valid @RequestBody ProfileFields request) {
+                                  @RequestBody com.fasterxml.jackson.databind.JsonNode request) {
         return accounts.updateProfile(principal.userId(), request);
     }
 

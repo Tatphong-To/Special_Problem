@@ -32,15 +32,6 @@ export const FOOD_PREFERENCE_OPTIONS: FoodPreferenceOption[] = [
   { key: 'noodle', label: 'ก๋วยเตี๋ยว', image: 'images/food-types/noodle.jpg', fallback: '🍜' },
 ];
 
-/** ช่องของ GET /api/users/me ที่ต้องส่งกลับไปกับ PATCH (ส่งครบทุกช่อง) */
-interface ProfileSnapshot {
-  username: string;
-  age: number | null;
-  gender: string | null;
-  weightKg: number | null;
-  heightCm: number | null;
-}
-
 /**
  * ความชอบด้านอาหารสำหรับโหมดสุ่ม
  * - login: เก็บที่ backend (users.food_preferences) ผ่าน GET/PUT /api/users/me/food-preferences
@@ -74,16 +65,9 @@ export class FoodPreferenceService {
       .pipe(map(r => r.allergies ?? NO_ALLERGIES));
   }
 
-  /**
-   * login: บันทึกอาหารที่แพ้ด้วย PATCH /api/users/me เดิม (ตรวจค่า 400 ก่อน) แล้วจึงบันทึกความชอบ (PUT เดิม).
-   * PATCH รับข้อมูลส่วนตัวครบทุกช่องทุกครั้ง (null = ล้าง) → อ่านค่าปัจจุบันก่อน แล้วส่งกลับไปเหมือนเดิม เปลี่ยนแค่ allergies
-   */
+  /** login: บันทึกอาหารที่แพ้ (PATCH /api/users/me แบบ partial — ส่งแค่ allergies, ตรวจค่า 400 ก่อน) แล้วจึงบันทึกความชอบ (PUT เดิม) */
   saveForUserWithAllergies(keys: FoodPreferenceKey[], allergies: AllergyValue): Observable<FoodPreferenceKey[]> {
-    return this.http.get<ProfileSnapshot>('/api/users/me').pipe(
-      concatMap(me => this.http.patch('/api/users/me', {
-        username: me.username, age: me.age, gender: me.gender, weightKg: me.weightKg, heightCm: me.heightCm, allergies
-      })),
-      concatMap(() => this.saveForUser(keys)));
+    return this.http.patch('/api/users/me', { allergies }).pipe(concatMap(() => this.saveForUser(keys)));
   }
 
   getGuestAllergies(): AllergyValue | null {
