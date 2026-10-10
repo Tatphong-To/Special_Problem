@@ -1686,3 +1686,10 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   login ไม่สน body ใช้โปรไฟล์ + users.allergies. GET /banner เดิมยังอยู่ (ไม่กรองอาหารที่แพ้ของ guest) — หน้าเว็บเปลี่ยนไปใช้ POST.
   เทสต์: GuestAllergyControllerTest 5 (+banner: guest ไม่มีเมนูที่ถูกตัด, ไม่ส่ง → มี, ค่าผิด 400, login ไม่สน body / ใช้ DB) ·
   ui_pref_allergy 34/34 (+แบนเนอร์ guest เป็น POST มี allergies ใน body ไม่มีอะไรใน URL; รอคำขอแชตแทน sleep) · ui_random 47/47
+- [3: shared/allergy-picker/allergy-picker.component.* (ใหม่), pages/profile/account/allergy-field.component.*,
+  shared/food-preference-dialog/{food-preference-dialog.component.{ts,html}, food-preference-allergy.css}] ตัวเลือกอาหารที่แพ้
+  ใช้ component เดียวกันทั้งหน้าโปรไฟล์ (โหมดแก้ไข, idPrefix pf-allergy — id เดิม) และขั้นที่ 2 ของ pop-up (variant popup + emoji +
+  "ไม่มีอาหารที่แพ้"); ลบตรรกะ/สไตล์ซ้ำในสองที่. บั๊ก Enter เร็ว: ด้วย eventCoalescing พิมพ์แล้วกด Enter ก่อน CD รัน → binding
+  ([value] หรือ ngModel) เห็น '' → '' จึงไม่เขียนค่าว่างกลับ ข้อความค้างในช่อง — แก้ที่ ngModel ในรอบก่อนไม่พอ (390 ยังค้าง)
+  → ล้าง input ที่ DOM โดยตรงหลังเพิ่ม. เทสต์: ng build ผ่าน · ui_allergy 16/16 (+Enter เร็วแล้วช่องว่าง) · ui_pref_allergy 35/35
+  (+390 fill+Enter ทันทีแล้วช่องว่าง) · ui_profile 45/45

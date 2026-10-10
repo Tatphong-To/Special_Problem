@@ -53,42 +53,8 @@
         <p id="fpd-lead" class="fpd-lead">เราจะไม่แนะนำเมนูที่มีอาหารเหล่านี้ให้คุณ</p>
         <h2 id="fpd-title" class="fpd-title" tabindex="-1">มีอาหารที่แพ้ไหม?</h2>
 
-        @if (allergenOptions) {
-          <div class="fpa-grid" role="group" aria-label="อาหารที่แพ้ เลือกได้หลายข้อ (ไม่บังคับ)">
-            @for (o of allergenOptions.items; track o.key) {
-              <button type="button" class="fpa-chip" [class.on]="allergyKeys.has(o.key)" [attr.aria-pressed]="allergyKeys.has(o.key)"
-                      [attr.data-key]="o.key" (click)="toggleAllergy(o.key)">
-                <span class="fpa-emoji" aria-hidden="true">{{ emoji(o.key) }}</span>{{ o.label }}
-              </button>
-            }
-            <button type="button" class="fpa-chip fpa-none" [class.on]="noAllergy" [attr.aria-pressed]="noAllergy" (click)="chooseNone()">
-              <span class="fpa-emoji" aria-hidden="true">🙂</span>ไม่มีอาหารที่แพ้
-            </button>
-          </div>
-        } @else if (allergenLoadError) {
-          <p class="fpd-error" role="alert">โหลดตัวเลือกอาหารที่แพ้ไม่สำเร็จ — พิมพ์เพิ่มเองด้านล่างได้</p>
-        } @else {
-          <p class="fpa-loading" aria-live="polite">กำลังโหลดตัวเลือก...</p>
-        }
-
-        @if (allergyCustom.length) {
-          <ul class="fpa-tags" aria-label="อาหารที่แพ้ที่เพิ่มเอง">
-            @for (c of allergyCustom; track c) {
-              <li class="fpa-tag">{{ c }}
-                <button type="button" class="fpa-tag-x" [attr.aria-label]="'ลบ ' + c" (click)="removeCustom(c)">✕</button>
-              </li>
-            }
-          </ul>
-        }
-        <div class="fpa-add">
-          <input id="fpa-add-input" type="text" [(ngModel)]="draft" (ngModelChange)="draftError = ''"
-                 (keydown)="onDraftKeydown($event)" [attr.maxlength]="maxLength + 10" autocomplete="off"
-                 placeholder="พิมพ์อาหารที่แพ้เพิ่มเอง แล้วกด Enter" aria-label="เพิ่มอาหารที่แพ้เอง"
-                 [attr.aria-invalid]="!!draftError" aria-describedby="fpa-error fpa-note">
-          <button type="button" class="fpa-add-btn" (click)="addCustom()" [disabled]="!draft.trim()">เพิ่ม</button>
-        </div>
-        @if (draftError) { <p id="fpa-error" class="fpa-field-error" role="alert">{{ draftError }}</p> }
-        <p id="fpa-note" class="fpa-note">ระบบกรองจากข้อมูลวัตถุดิบในสูตร อาจไม่ครบทุกส่วนผสม กรุณาตรวจสอบรายการวัตถุดิบก่อนรับประทาน</p>
+        <app-allergy-picker class="fpa-picker" variant="popup" idPrefix="fpa" [showNone]="true" [showEmoji]="true"
+                            [value]="allergyValue" (valueChange)="allergyValue = $event"></app-allergy-picker>
 
         @if (errorMessage) {
           <p class="fpd-error" role="alert">{{ errorMessage }}</p>

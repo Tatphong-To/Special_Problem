@@ -1,14 +1,16 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { AllergenOptions, AllergyService, AllergyValue, NO_ALLERGIES } from '../../../allergy.service';
+import { AllergyPickerComponent } from '../../../shared/allergy-picker/allergy-picker.component';
 
 /**
  * แถว "อาหารที่แพ้" ในหน้าบัญชีของฉัน.
- * ดู: ป้ายสีแดงอ่อน (ไม่มี → "ไม่มี"). แก้: ป้ายตัวเลือกมาตรฐานกดเลือก/ยกเลิก + ช่องพิมพ์เพิ่มเอง (Enter = เพิ่ม, ✕ = ลบ).
+ * ดู: ป้ายสีแดงอ่อน (ไม่มี → "ไม่มี"). แก้: {@link AllergyPickerComponent} (ตัวเดียวกับขั้นที่ 2 ของ pop-up ความชอบ).
  * บันทึก/ยกเลิกใช้ปุ่มเดิมของหน้า (ส่งค่าใหม่ผ่าน valueChange); backend ตรวจซ้ำ (key, ≤10 รายการ, ≤30 ตัวอักษร).
  */
 @Component({
   selector: 'app-allergy-field',
   standalone: true,
+  imports: [AllergyPickerComponent],
   templateUrl: './allergy-field.component.html',
   styleUrl: './allergy-field.component.css'
 })
@@ -18,17 +20,12 @@ export class AllergyFieldComponent implements OnInit {
   @Output() valueChange = new EventEmitter<AllergyValue>();
 
   options: AllergenOptions | null = null;
-  draft = '';
-  error = '';
 
   constructor(private allergies: AllergyService) {}
 
   ngOnInit(): void {
     this.allergies.options().subscribe({ next: o => (this.options = o), error: () => (this.options = null) });
   }
-
-  get maxItems(): number { return this.options?.customMaxItems ?? 10; }
-  get maxLength(): number { return this.options?.customMaxLength ?? 30; }
 
   label(key: string): string {
     return this.options?.items.find(i => i.key === key)?.label ?? key;
@@ -41,40 +38,7 @@ export class AllergyFieldComponent implements OnInit {
     return [...keys.map(k => this.label(k)), ...this.value.custom];
   }
 
-  selected(key: string): boolean {
-    return this.value.keys.includes(key);
-  }
-
-  toggle(key: string): void {
-    const keys = this.selected(key) ? this.value.keys.filter(k => k !== key) : [...this.value.keys, key];
-    this.emit({ ...this.value, keys });
-  }
-
-  add(): void {
-    const v = this.draft.trim().replace(/\s+/g, ' ');
-    this.error = '';
-    if (!v) return;
-    if ([...v].length > this.maxLength) { this.error = `แต่ละรายการยาวไม่เกิน ${this.maxLength} ตัวอักษร`; return; }
-    if (this.value.custom.some(c => c === v)) { this.draft = ''; return; }
-    if (this.value.custom.length >= this.maxItems) { this.error = `เพิ่มเองได้ไม่เกิน ${this.maxItems} รายการ`; return; }
-    this.emit({ ...this.value, custom: [...this.value.custom, v] });
-    this.draft = '';
-  }
-
-  onKeydown(e: KeyboardEvent): void {
-    if (e.key === 'Enter') {
-      e.preventDefault();   // ไม่ส่งฟอร์มของหน้า
-      e.stopPropagation();
-      this.add();
-    }
-  }
-
-  remove(item: string): void {
-    this.error = '';
-    this.emit({ ...this.value, custom: this.value.custom.filter(c => c !== item) });
-  }
-
-  private emit(v: AllergyValue): void {
+  onChange(v: AllergyValue): void {
     this.value = v;
     this.valueChange.emit(v);
   }
