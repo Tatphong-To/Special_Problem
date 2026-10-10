@@ -77,6 +77,8 @@ bash run_suites.sh ui_random ui_spin2    # เฉพาะบางชุด
 | `ui_bmi` | BMI ในหน้าโปรไฟล์ (ดู / ขณะพิมพ์ — ตรงกับ backend ที่ขอบเกณฑ์) + การ์ด BMI ใน Dashboard | |
 | `test_demo_script` | สคริปต์ข้อมูลสาธิต `scraper.processing.load.demo_analyses` (สร้าง/ลบ) | `MEALREC_DSN` หรือ `backend/.env` |
 
+`ui_responsive_audit` ไม่อยู่ใน `run_suites.sh` — เป็นเครื่องมือตรวจ ไม่ใช่ pass/fail: ถ่ายทุกหน้า/pop-up ที่ 360/390/768/1024/1440 (guest + login) วัด scroll แนวนอน ข้อความล้น ปุ่ม < 44px และตัวอักษร < 14px (เฉพาะมือถือ) รูปยืด pop-up ล้นจอ → `shots/responsive/<tag>/findings.json` + ภาพ. `python ui_responsive_audit.py before` / `after` (`--widths 360,390` = บางขนาด) ใช้ Ollama จำลอง
+
 ## Helper
 
 - `e2e_config.py` — URL, พอร์ต, path, รหัสผ่านทดสอบ และ DSN
