@@ -84,7 +84,7 @@ with sync_playwright() as p:
     nav = page.evaluate("""(() => { const n = document.querySelector('.menu'); const a = n.querySelector('.menu-item.active');
         const nr = n.getBoundingClientRect(), ar = a.getBoundingClientRect();
         return { overflow: n.scrollWidth > n.clientWidth, inView: ar.left >= nr.left - 1 && ar.right <= nr.right + 1, rows: new Set([...n.children].map(c => Math.round(c.getBoundingClientRect().top))).size }; })()""")
-    check("390px: all 4 tabs fit in one row (no overflow), active tab visible", nav["inView"] and nav["rows"] == 1 and not nav["overflow"], nav)
+    check("390px: 4 tabs in a 2×2 grid (no overflow), active tab visible", nav["inView"] and nav["rows"] == 2 and not nav["overflow"], nav)
     page.screenshot(path=os.path.join(SHOTS, "dashboard_390.png"), full_page=True)
     page.set_viewport_size({"width": 320, "height": 700}); page.wait_for_timeout(300)
     page.click(".menu-item:has-text('บัญชีของฉัน')"); page.wait_for_url("**/profile"); page.wait_for_timeout(300)
