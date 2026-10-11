@@ -1996,3 +1996,8 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   (+ เครดิต AI) · ui_menu_cdn_image 15/15 (+ 1440/390 "ภาพสร้างด้วย AI (Canva)" ไม่มีลิงก์) · ng build ผ่าน
 - container mealrec-postgres หายไประหว่างงาน (docker ps -a ว่างทั้งเครื่อง) → `docker compose up -d postgres` จาก D:\Special_Problem;
   volume special_problem_mealrec_pgdata อยู่ครบ (recipe 711, users 4, V18)
+
+## 2026-10-11 (สร้าง checklist ใหม่ — หัวตารางรองรับรูป AI)
+- [recipe_images/checklist.xlsx] สร้างใหม่จากไฟล์ที่เจ้าของบันทึก (สำรองเดิมที่ recipe_images/backup/checklist_20261011_210829.xlsx):
+  710 แถว, ค่าที่กรอกไว้ 8 แถว (แหล่งที่มา/เว็บ/ช่างภาพ) คงอยู่ครบ — เทียบทีละช่องแล้วไม่ต่าง; หัวตารางใหม่ + dropdown เว็บ/เครื่องมือ AI พิมพ์เองได้
+- check_images: ทำแล้ว 8/710 พร้อมอัปโหลด 8 (ผัด 2, ทอด 2, ก๋วยเตี๋ยว/เส้น 2, ยำ/ตำ 1, ของหวาน 1) ไม่พบปัญหา (ขนาด 1280–1920px ด้านยาว, 177KB–1.2MB)
