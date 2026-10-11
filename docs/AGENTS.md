@@ -54,7 +54,11 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       load/{db_loader.py,       # Phase 3: โหลดครั้งแรก (INSERT, dry-run default); --update-categories, --food-groups
             recipe_refresh.py,  # refresh เมนูที่มีอยู่แล้ว — UPDATE คง menu_id, แทนที่ step/ingredient (dry-run default)
             demo_analyses.py,   # ข้อมูลสาธิต: ผลวิเคราะห์ย้อนหลังของบัญชีที่ระบุ (is_demo, V17) — สร้าง/ลบ (dry-run default)
+            recipe_images.py,   # รูปเมนูของเรา → Cloudinary kinrai/recipes + recipe.cdn_image_url/image_credit (V18, dry-run default)
             quantity.py}
+      images/{common.py,          # path recipe_images/, ค่าจาก backend/.env, psql ผ่าน docker (psycopg2 ถูก Windows บล็อก)
+              build_checklist.py, # recipe_images/checklist.xlsx (เรียงความนิยม, ประเภท, คำค้น EN จาก LLM — cache data/images/)
+              check_images.py}    # ตรวจรูปใน recipe_images/incoming/ (อ่านอย่างเดียว)
     tests/             # unittest (stdlib) — python -m unittest discover -s scraper/tests -t .
     data/
       raw/
@@ -101,10 +105,10 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       allergens.yml        # อาหารที่แพ้: ตัวเลือกมาตรฐาน (key/label) + คำในวัตถุดิบที่ต้องตัด (รวมวัตถุดิบแฝง) + คำยกเว้น + ขีดจำกัดรายการที่เพิ่มเอง
       analysis-rules.yml   # กฎวิเคราะห์พฤติกรรมการกิน (BMI, คะแนน 4 ด้าน, ระดับ, มื้อ, แบบสอบถาม, template คำแนะนำ, advice-check, dashboard) — แก้ได้ไม่ต้องแก้โค้ด
       recipe-quality/suspect-recipes.txt   # menu_id ที่ซ่อนจากการสุ่ม/แบนเนอร์ (app.recipe-quality.*)
-      db/migration/    # V1–V17 apply แล้ว (Flyway ตอน backend start; devtools apply ทันทีที่ save) — ล่าสุด:
+      db/migration/    # V1–V18 apply แล้ว (Flyway ตอน backend start; devtools apply ทันทีที่ save) — ล่าสุด:
         # V4 users_username · V5 normalize_usernames · V6 refresh_token_remember_me · V7 password_reset_otp
         # V8 users_email_unique_lower · V9 random_spin_and_food_preferences · V10 spin_history_guest_and_like_context
-        # V11 users_avatar · V12 otp_purpose_and_email_change_ticket · V13 ingredient_food_group · V14 eating_analysis · V15 ai_recommend · V16 user_meal_log_review_edits · V17 eating_analysis_demo_flag
+        # V11 users_avatar · V12 otp_purpose_and_email_change_ticket · V13 ingredient_food_group · V14 eating_analysis · V15 ai_recommend · V16 user_meal_log_review_edits · V17 eating_analysis_demo_flag · V18 recipe_cdn_image
   frontend/            # Angular 19 (standalone components)
     src/environments/environment.ts   # สวิตช์ frontend: loadExternalMenuImages (false = ไม่โหลดรูปเมนูจาก aroifin.com)
     src/app/pages/
@@ -123,6 +127,8 @@ Special_Problem/      # working dir (branch: Natcha-Update)
              account.service.ts, profile.validators.ts, auth.guard.ts, logout.service.ts, history.service.ts, analysis.service.ts, dashboard.service.ts, ai-recommend.service.ts,
              app.component.ts, app.routes.ts, app.config.ts}
     public/images/{banner, food-types, main}/
+  recipe_images/       # รูปเมนูของเรา (แทนรูป aroifin) — README.md วิธีใช้; checklist.xlsx + manifest.csv เข้า git,
+                       # incoming/ (รูปที่เจ้าของโหลดมา, ชื่อ {menu_id}.jpg) + backup/ + ไฟล์รูปทั้งหมดไม่เข้า git
   tests/e2e/           # ชุดเทสต์ API + Playwright (Python, venv ของ scraper) — README.md บอกวิธีเปิดระบบเทสต์และรัน
     e2e_config.py, stub_images.py, test_cleanup.py, quota_reset.py, login_helper.py, mock_ollama.py,
     run_suites.sh, proxy.e2e.json, api_*.py, ui_*.py, test_demo_script.py
@@ -149,7 +155,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
     `wongnai.com/_api/v1.6/cooking/recipes` — ปัจจุบันแหล่งหลักคือ Aroifin แทน)
 - **Output / DB**: ข้อมูล clean+match โหลดเข้า Postgres แล้ว (Phase 3, `db_loader`); แก้รายเมนูภายหลังด้วย
   `recipe_refresh` (คง `menu_id` เพราะ likes/history ผูก ON DELETE CASCADE)
-- **Backend**: Flyway **V1–V17** — 25 ตาราง (+ email_change_ticket, ingredient_food_group, eating_analysis, eating_analysis_meal, eating_analysis_recommendation, ai_recommend_history, ai_chat_usage): `users, refresh_tokens, password_reset_otp, password_reset_token,
+- **Backend**: Flyway **V1–V18** — 25 ตาราง (+ email_change_ticket, ingredient_food_group, eating_analysis, eating_analysis_meal, eating_analysis_recommendation, ai_recommend_history, ai_chat_usage): `users, refresh_tokens, password_reset_otp, password_reset_token,
   user_preference, recipe, recipe_step, ingredient_master, recipe_ingredient, food_item, food_nutrition_serving,
   ingredient_food_mapping, product, user_activity_log, user_meal_log, user_recipe_likes, random_spin_usage,
   random_spin_history`. มี JWT auth (+ refresh/remember me, forgot password OTP), Browse/Search API, Profile API,
@@ -198,8 +204,13 @@ Special_Problem/      # working dir (branch: Natcha-Update)
    ถ้าต้องเปลี่ยน schema ให้สร้าง migration ใหม่ (เช่น `V2__...sql`) แทนการแก้ของเดิม
 4. **Python ทั้งหมดต้องรันผ่าน venv** ของโปรเจกต์ ห้ามติดตั้ง package แบบ global
 5. **Scraper ส่งออกข้อมูลเป็นไฟล์ (.xlsx/.csv) เท่านั้น** — ห้ามเขียน DB ตรงจากโค้ด scraper
-   - การเขียนเข้า DB ทำผ่าน `processing/load/db_loader.py` (โหลดครั้งแรก) หรือ `processing/load/recipe_refresh.py`
-     (อัปเดตเมนูเดิม) เท่านั้น
+   - การเขียนเข้า DB ทำผ่าน `processing/load/db_loader.py` (โหลดครั้งแรก), `processing/load/recipe_refresh.py`
+     (อัปเดตเมนูเดิม), `processing/load/demo_analyses.py` (ข้อมูลสาธิต) หรือ `processing/load/recipe_images.py`
+     (เฉพาะ recipe.cdn_image_url / image_credit — เจ้าของอนุมัติ 2026-10-11) เท่านั้น
+   - รูปเมนูที่หน้าเว็บแสดง = รูปของเราบน Cloudinary (recipe.cdn_image_url) เท่านั้น ไม่มี → ภาพสำรอง; recipe.image_url (aroifin) ห้ามทับ —
+     ยังใช้คัดเมนูที่มีรูป (สุ่ม/แบนเนอร์/แชต AI/เมนูแนะนำ)
+   - psycopg2 โหลดไม่ได้บนเครื่องนี้ (Windows Application Control บล็อก DLL ของ libpq, 2026-10-11) — สคริปต์ใหม่คุย DB ผ่าน
+     `docker exec mealrec-postgres psql` (ดู `processing/images/common.py`)
    - ก่อนเขียน DB ทุกครั้ง: ต้องสำรองข้อมูล, ทดลองรันแบบย้อนกลับ (dry-run), ห้ามเปลี่ยน `recipe.menu_id` (id ของเมนู)
      และต้องได้รับอนุมัติจากเจ้าของโปรเจกต์ก่อน `--commit`
 6. **ห้ามลบ/เขียนทับข้อมูลใน `data/raw/`** โดยไม่ backup — ข้อมูลดิบมีค่า ใช้เวลา scrape นาน
@@ -241,6 +252,12 @@ python -m scraper.processing.load.recipe_refresh --urls <urls>.txt --old-master 
 # ข้อมูลสาธิตส่วน "แนวโน้มของคุณ" (รันเมื่อสั่งเอง, ต้องตั้ง $MEALREC_DSN ให้ตรง backend/.env)
 python -m scraper.processing.load.demo_analyses --user <username> [--days 30] [--seed N] --commit
 python -m scraper.processing.load.demo_analyses --user <username> --delete --commit
+# รูปเมนูของเรา (recipe_images/README.md) — ค่าเชื่อมต่ออ่านจาก backend/.env เอง
+python -m scraper.processing.images.build_checklist [--api http://localhost:8082]   # ต้องเปิด backend + Ollama
+python -m scraper.processing.images.check_images
+python -m scraper.processing.load.recipe_images                    # dry-run
+python -m scraper.processing.load.recipe_images --commit --limit 50
+python -m scraper.processing.load.recipe_images --remove <id> --commit
 python -m scraper.processing.profiling.recipe_consistency
 python -m scraper.processing.profiling.aroifin_source_check   # ยิงเว็บจริง ~1.5 ชม. (resume ได้)
 python -m unittest discover -s scraper/tests -t .

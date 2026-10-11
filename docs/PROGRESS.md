@@ -1955,3 +1955,15 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   เติม URL Cloudinary ปลอมในคำตอบแบนเนอร์ + ตอบรูปทดสอบ (ไม่แก้ DB); ui_spin2 ข้อหน้ารายละเอียดไม่มีรูป: ซ่อนรูป → ภาพสำรอง.
   ผ่าน: ui_menu_image 15, ui_menu_shop 113, ui_random 47, ui_spin2 42, ui_guest429, ui_ai_chat 60, ui_analysis 68, ui_review_edit 36,
   ui_history 52, ui_dashboard_data 31, ui_trends 24, ui_navbar_mobile 48 · ng build ผ่าน
+
+## 2026-10-11 (รูปเมนูของเรา — G: ทดลองจริงครบขั้น + เอกสาร)
+- ทดลองจริงครั้งเดียวกับรูปทดสอบที่สร้างเอง 3 รูป (jpg 1600×1200, png 900×1400, webp 1000×1000) ของเมนู 3 อันดับแรกใน checklist
+  (กรอกเครดิตทดสอบ Pexels/Unsplash/Pixabay): ตรวจ → พร้อม 3 · dry-run → แผน 3 รูป (1200²/900²/1000² WebP 41–104KB) ไม่แตะ DB/manifest ·
+  --commit → usage 0.7% ของแพ็กเกจ Free → pg_dump database/backup/mealrec_before_recipe_images_upload_2026-10-11_172745.dump →
+  อัปโหลด 3 (public_id kinrai/recipes/recipe_{id}) → DB แถวที่เปลี่ยน 3 → manifest · --commit ซ้ำ → ข้าม 3 ไม่อัปโหลด ·
+  ui_menu_cdn_image --real 25/25 (รูปจริงจาก Cloudinary w_1200 โหลดได้, เครดิตสองแบบ, ไม่มีคำขอ aroifin) ·
+  ลบ: --remove --commit (pg_dump ..._remove_2026-10-11_172835.dump) → Cloudinary destroy ok, Admin API 404 ทั้ง 3, kinrai/recipes ว่าง,
+  kinrai/avatars ไม่ถูกแตะ (2 รูปเท่าเดิม), DB แถว cdn_image_url/image_credit = 0; คืน checklist.xlsx เดิม ลบรูปทดสอบ + manifest.csv
+- [docs/AGENTS.md] โครงสร้าง (recipe_images/, processing/images/, load/recipe_images.py, V18), กติกาข้อ 5 เพิ่ม recipe_images.py /
+  demo_analyses.py ในรายการที่เขียน DB ได้ + รูปเมนู = cdn_image_url เท่านั้น (image_url ห้ามทับ ใช้คัดเมนู) + psycopg2 ถูกบล็อก → psql ผ่าน docker,
+  คำสั่งที่ใช้บ่อย · scraper unittest ทั้งหมด 43 ผ่าน
