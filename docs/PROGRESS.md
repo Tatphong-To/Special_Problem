@@ -2001,3 +2001,25 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - [recipe_images/checklist.xlsx] สร้างใหม่จากไฟล์ที่เจ้าของบันทึก (สำรองเดิมที่ recipe_images/backup/checklist_20261011_210829.xlsx):
   710 แถว, ค่าที่กรอกไว้ 8 แถว (แหล่งที่มา/เว็บ/ช่างภาพ) คงอยู่ครบ — เทียบทีละช่องแล้วไม่ต่าง; หัวตารางใหม่ + dropdown เว็บ/เครื่องมือ AI พิมพ์เองได้
 - check_images: ทำแล้ว 8/710 พร้อมอัปโหลด 8 (ผัด 2, ทอด 2, ก๋วยเตี๋ยว/เส้น 2, ยำ/ตำ 1, ของหวาน 1) ไม่พบปัญหา (ขนาด 1280–1920px ด้านยาว, 177KB–1.2MB)
+
+## 2026-10-11 (เครื่องมือเลือกรูปเมนูจาก Unsplash + Pixabay)
+- [scraper/processing/images/picker.{py,html} (ใหม่), scraper/tests/test_recipe_images_picker.py (ใหม่), backend/.env.example
+  (UNSPLASH_ACCESS_KEY, PIXABAY_API_KEY ค่าว่าง), recipe_images/README.md, docs/AGENTS.md (พอร์ต 8770), .gitignore (recipe_images/.cache/)]
+  `python -m scraper.processing.images.picker` → http://127.0.0.1:8770 (stdlib http.server, ไม่เพิ่ม dependency): ทีละเมนูตามลำดับ checklist
+  ข้ามที่มีรูปใน incoming / หมายเหตุมี "ข้าม"; แสดงชื่อสั้น ประเภท วัตถุดิบหลัก (มีหมู่อาหารก่อน 3–5 อย่าง จาก DB) + 9 รูป (Unsplash 5 +
+  Pixabay 4 ขาดเติมจากอีกฝั่ง) พร้อมเว็บ + ช่างภาพใต้รูป; คลิก/1–9 เลือก, S ข้าม (ต่อท้ายหมายเหตุ ไม่ลบข้อความเดิม), แก้คำค้น + Enter,
+  ← ย้อน (เลือกใหม่ได้เฉพาะที่เครื่องมือเลือกเองในรอบนี้; S ที่เมนูนั้น = เอารูป + เครดิตที่ใส่ออก); ความคืบหน้าบนหัวหน้า.
+  เลือก = ดาวน์โหลด (Unsplash raw + fm=jpg&fit=max&w=h=1920, เรียก download_location ก่อน; Pixabay largeImageURL 1280) → JPEG
+  incoming/{id}.jpg (ไม่ใช่ JPEG/ใหญ่เกิน → แปลง/ย่อ, ด้านสั้น < 400 → ปฏิเสธ) → checklist: แหล่งที่มา = ลิงก์หน้ารูป, เว็บ = Unsplash/
+  Pixabay, ช่างภาพ. กติกา API: Unsplash hotlink รูปตัวอย่างจาก images.unsplash.com, ตัด premium/plus/sponsorship/plus.unsplash.com,
+  เครดิต "Photo by … on Unsplash" + utm; Pixabay ติดป้ายทุกผล, cache 24 ชม., ดาวน์โหลดมาเก็บเอง; cache ผลค้นต่อคำ (.cache/, Unsplash 7 วัน);
+  rate limit จาก X-Ratelimit-Remaining (Unsplash เหลือ ≤ 5 → พัก 1 ชม. แจ้งบนหน้า แสดง Pixabay อย่างเดียว; Pixabay ≤ 3 → พัก 60 วิ);
+  ดาวน์โหลดได้เฉพาะ URL ของเว็บนั้นจากผลค้นล่าสุด (ไม่รับ URL จากหน้าเว็บ). checklist: เขียนเฉพาะช่องว่าง/ช่องที่เครื่องมือเขียนเองในรอบนี้,
+  สำรอง backup/checklist_*_picker.xlsx ก่อนเขียนครั้งแรก, เปิดใน Excel (~$ ไฟล์ล็อก / PermissionError) → 409 + ข้อความบนหน้า ไม่บันทึกอะไร
+  (ลบรูปที่เพิ่งโหลดคืน); เขียนผ่านไฟล์ชั่วคราวแล้ว replace
+- เทสต์: unittest 12 (HTTP ปลอมทั้งหมด): ลำดับ/ข้ามเมนูที่ทำแล้ว, 9 รูปไม่มีรูปเสียเงิน + cache, ไม่มี key → ข้ามเว็บ, ใกล้เพดาน Unsplash →
+  Pixabay อย่างเดียว, เลือก Unsplash เรียก download endpoint ก่อน + ไฟล์ {id}.jpg + checklist, Pixabay PNG → JPEG ≤ 1920, ข้ามต่อท้ายหมายเหตุ,
+  ย้อนแล้วเลือกใหม่/ข้าม, ไม่ทับค่า/รูปของเจ้าของ, Excel เปิดค้าง → แจ้ง + ไม่เขียน, รูปเล็กเกิน, endpoint HTTP + 409 · scraper unittest ทั้งหมด 62 ผ่าน
+- ทดลอง API จริง 3 เมนูผ่านหน้าเว็บ (Playwright): กะเพรา ← Unsplash (1440×1920), เห็ดเข็มทองทอด ← Pixabay (1280×853), ส้มผัก ข้าม, ← กลับมาที่ส้มผัก;
+  เบราว์เซอร์ขอรูปจาก images.unsplash.com / pixabay.com เท่านั้น; check_images ผ่าน. แล้วลบรูป 2 ไฟล์ + คืน checklist จากสำเนาก่อนทดลอง
+  (md5 ตรงเดิม) + ลบ backup ของรอบทดลอง

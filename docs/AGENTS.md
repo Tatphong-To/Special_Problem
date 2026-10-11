@@ -59,7 +59,8 @@ Special_Problem/      # working dir (branch: Natcha-Update)
             quantity.py}
       images/{common.py,          # path recipe_images/, ค่าจาก backend/.env, psql ผ่าน docker (psycopg2 ถูก Windows บล็อก)
               build_checklist.py, # recipe_images/checklist.xlsx (เรียงความนิยม, ประเภท, คำค้น EN จาก LLM — cache data/images/)
-              check_images.py}    # ตรวจรูปใน recipe_images/incoming/ (อ่านอย่างเดียว)
+              check_images.py,    # ตรวจรูปใน recipe_images/incoming/ (อ่านอย่างเดียว)
+              picker.py + picker.html}   # เลือกรูปจาก Unsplash/Pixabay → incoming/ + checklist (พอร์ต 8770; key ใน backend/.env)
     tests/             # unittest (stdlib) — python -m unittest discover -s scraper/tests -t .
     data/
       raw/
@@ -257,6 +258,7 @@ python -m scraper.processing.load.demo_analyses --user <username> --delete --com
 # รูปเมนูของเรา (recipe_images/README.md) — ค่าเชื่อมต่ออ่านจาก backend/.env เอง
 python -m scraper.processing.images.build_checklist [--api http://localhost:8082]   # ต้องเปิด backend + Ollama
 python -m scraper.processing.images.check_images
+python -m scraper.processing.images.picker              # เลือกรูปจาก Unsplash/Pixabay (http://127.0.0.1:8770)
 python -m scraper.processing.load.recipe_images                    # dry-run
 python -m scraper.processing.load.recipe_images --commit --limit 50
 python -m scraper.processing.load.recipe_images --remove <id> --commit
@@ -300,6 +302,7 @@ docker exec -it mealrec-postgres psql -U mealrec_user -d mealrec
 | Frontend สำหรับเทสต์ (agent) | 4300 | `ng serve --port 4300` + proxy /api → 8082 |
 | Ollama (LLM) | 11434 | qwen3.5:9b เขียนคำแนะนำ (`OLLAMA_BASE_URL`) |
 | Ollama จำลองสำหรับเทสต์ (agent) | 11501 | `tests/e2e/mock_ollama.py` — backend เทสต์ 8082 ชี้ด้วย `OLLAMA_BASE_URL` |
+| เครื่องมือเลือกรูปเมนู (`scraper.processing.images.picker`) | 8770 | หน้าเว็บในเครื่องให้เจ้าของเลือกรูปจาก Unsplash/Pixabay (127.0.0.1 เท่านั้น) |
 | Mailpit (`kinrai-mailpit-test`) | 1025 (SMTP), 8025 (เว็บ/API) | SMTP ทดสอบตอนรันเทสต์ — backend เทสต์ชี้ด้วย env `MAIL_HOST=localhost MAIL_PORT=1025`; เปิดด้วย `docker run -d --rm --name kinrai-mailpit-test -p 1025:1025 -p 8025:8025 axllent/mailpit` |
 
 > ⚠️ เครื่องนี้มีโปรเจกต์อื่นเปิดพร้อมกันบ่อย: **IT Project** (`itproject_db` ใช้ **5433**, `itproject_pgadmin` ใช้ **8081**)

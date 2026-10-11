@@ -52,6 +52,7 @@ frontend/images_originals/
 recipe_images/incoming/
 recipe_images/backup/
 recipe_images/~$*
+recipe_images/.cache/
 recipe_images/**/*.jpg
 recipe_images/**/*.jpeg
 recipe_images/**/*.png
