@@ -3,7 +3,9 @@
     python -m scraper.processing.images.picker            # เปิด http://127.0.0.1:8770 ในเบราว์เซอร์
     python -m scraper.processing.images.picker --port 8771 --no-browser
 
-- ข้ามเมนูที่มีรูปใน recipe_images/incoming/ แล้ว หรือหมายเหตุมีคำว่า "ข้าม"
+- ข้ามเมนูที่มีรูปใน recipe_images/incoming/ แล้ว หรือหมายเหตุมีคำว่า "ข้าม" หรืออยู่ในรายการซ่อนของ backend
+- รูปที่เมนูอื่นใช้แล้ว (ลิงก์หน้ารูปตรงกับ checklist) มีป้าย "ใช้แล้วกับ …" + จางลง (ยังเลือกได้); เมนูที่ชื่อสั้นซ้ำ
+  (ยกเว้น SEPARATE_SHORT_NAMES) มีปุ่ม "ใช้รูปนี้กับเมนูชื่อเดียวกันด้วย" — เลือกครั้งเดียวได้รูป + เครดิตทุกเมนูในกลุ่มที่ยังว่าง
 - แสดงชื่อสั้น ประเภท วัตถุดิบหลัก (จาก DB) + ผลค้นจากคำค้นภาษาอังกฤษใน checklist รวม 9 รูป
 - เลือก = ดาวน์โหลดขนาดกลาง (ด้านยาว ≤ 1920px) เป็น incoming/{id}.jpg + เขียนลิงก์หน้ารูป/เว็บ/ช่างภาพลง checklist แล้วไปเมนูถัดไป
 - key ใน backend/.env: UNSPLASH_ACCESS_KEY, PIXABAY_API_KEY (ไม่มี = ข้ามเว็บนั้น)
@@ -45,6 +47,14 @@ PAUSE = {"unsplash": 3600, "pixabay": 60}                   # Unsplash รีเ
 MAX_SIDE = 1920
 SKIP_WORD = "ข้าม"
 CREDIT_KEYS = ("source", "site", "photographer")
+# ชื่อสั้นซ้ำแต่คนละจาน/หน้าตาต่างกัน (เจ้าของตัดสิน 2026-10-11) → ไม่เสนอ "ใช้รูปนี้กับเมนูชื่อเดียวกันด้วย"
+SEPARATE_SHORT_NAMES = {"ขนมปังไส้ทะลัก", "น้ำผักผลไม้", "เมอแรงค์", "น้ำเต้าหู้"}
+
+
+def page_key(url: str) -> str:
+    """ลิงก์หน้ารูปแบบเทียบกันได้ (ตัด query / fragment / / ท้าย, ตัวพิมพ์เล็ก)"""
+    u = urlparse((url or "").strip())
+    return f"{(u.hostname or '').lower().removeprefix('www.')}{u.path.rstrip('/').lower()}" if u.hostname else ""
 
 
 class PickerError(Exception):
@@ -268,7 +278,10 @@ class Checklist:
         return value != "" and self.ours.get(mid, {}).get(key) == value
 
     def update(self, mid: str, values: dict[str, str]) -> None:
-        """values: {key: ค่าใหม่ ('' = ลบค่าที่เราเขียน)} — ช่องที่มีค่าของเจ้าของ → PickerError ไม่เขียนอะไรเลย"""
+        self.update_rows({mid: values})
+
+    def update_rows(self, changes: dict[str, dict[str, str]]) -> None:
+        """{id: {key: ค่าใหม่ ('' = ลบค่าที่เราเขียน)}} บันทึกครั้งเดียว — ช่องที่มีค่าของเจ้าของ → PickerError ไม่เขียนอะไรเลย"""
         from openpyxl import load_workbook
 
         self.ensure_writable()
@@ -276,20 +289,24 @@ class Checklist:
         ws = wb.worksheets[0]
         by_title = {**common.OLD_HEADERS, **{t: k for k, t, _ in common.COLUMNS}}
         col = {by_title[str(c.value).strip()]: c.column for c in ws[1] if c.value is not None and str(c.value).strip() in by_title}
-        row = next((r for r in range(2, ws.max_row + 1) if str(ws.cell(r, col["id"]).value or "").strip().lower() == mid), None)
-        if row is None:
-            raise PickerError("ไม่พบเมนูนี้ใน checklist")
-        for key, new in values.items():
-            cur = str(ws.cell(row, col[key]).value or "").strip()
-            appended = key == "note" and new.startswith(cur + " · ")     # ต่อท้ายหมายเหตุของเจ้าของ (ไม่ลบข้อความเดิม)
-            if cur and cur != new and not appended and not self.is_ours(mid, key, cur):
-                raise PickerError(f"ช่อง \"{common.HEADERS[key]}\" ของเมนูนี้มีค่าที่กรอกไว้แล้ว — ไม่ทับ (แก้ใน checklist เองถ้าจะเปลี่ยน)")
-        for key, new in values.items():
-            ws.cell(row, col[key]).value = new or None
-            if new:
-                self.ours.setdefault(mid, {})[key] = new
-            else:
-                self.ours.get(mid, {}).pop(key, None)
+        index = {str(ws.cell(r, col["id"]).value or "").strip().lower(): r for r in range(2, ws.max_row + 1)}
+        for mid, values in changes.items():
+            row = index.get(mid)
+            if row is None:
+                raise PickerError("ไม่พบเมนูนี้ใน checklist")
+            for key, new in values.items():
+                cur = str(ws.cell(row, col[key]).value or "").strip()
+                appended = key == "note" and new.startswith(cur + " · ")     # ต่อท้ายหมายเหตุของเจ้าของ (ไม่ลบข้อความเดิม)
+                if cur and cur != new and not appended and not self.is_ours(mid, key, cur):
+                    raise PickerError(f"ช่อง \"{common.HEADERS[key]}\" ของเมนูนี้มีค่าที่กรอกไว้แล้ว — ไม่ทับ (แก้ใน checklist เองถ้าจะเปลี่ยน)")
+        for mid, values in changes.items():
+            row = index[mid]
+            for key, new in values.items():
+                ws.cell(row, col[key]).value = new or None
+                if new:
+                    self.ours.setdefault(mid, {})[key] = new
+                else:
+                    self.ours.get(mid, {}).pop(key, None)
         if not self.backed_up:
             backup = self.path.parent / "backup" / f"checklist_{datetime.now():%Y%m%d_%H%M%S}_picker.xlsx"
             backup.parent.mkdir(parents=True, exist_ok=True)
@@ -327,17 +344,18 @@ def load_ingredients() -> dict[str, list[str]]:
 
 class Picker:
     def __init__(self, search: Search, checklist: Checklist, incoming: Path = common.INCOMING,
-                 ingredients: dict[str, list[str]] | None = None):
+                 ingredients: dict[str, list[str]] | None = None, hidden: set[str] | None = None):
         self.search = search
         self.checklist = checklist
         self.incoming = incoming
         self.ingredients = ingredients if ingredients is not None else {}
+        self.hidden = common.suspect_ids() if hidden is None else hidden     # รายการซ่อนของ backend — ไม่แสดง
         self.our_images: set[str] = set()
         self.lock = threading.Lock()
         self.reload()
 
     def reload(self) -> None:
-        rows = common.read_checklist(self.checklist.path)
+        rows = {m: r for m, r in common.read_checklist(self.checklist.path).items() if m not in self.hidden}
         self.rows = rows
         self.order = sorted(rows, key=lambda m: int(rows[m].get("no") or 0))
 
@@ -357,6 +375,20 @@ class Picker:
                 "left": len(self.order) - done - skipped, "locked": self.checklist.locked(),
                 "sites": [s.title() for s in self.search.sites()]}
 
+    def siblings(self, mid: str) -> list[str]:
+        """เมนูอื่นที่ชื่อสั้นเดียวกัน (ไม่รวมรายการซ่อน และกลุ่มที่เจ้าของให้แยก)"""
+        short = (self.rows.get(mid) or {}).get("short", "").strip()
+        if not short or short in SEPARATE_SHORT_NAMES:
+            return []
+        return [m for m in self.order if m != mid and self.rows[m].get("short", "").strip() == short]
+
+    def sibling_state(self, mid: str) -> str:
+        if self.images_of(mid) and mid not in self.our_images:
+            return "มีรูปแล้ว"
+        if any(self.rows[mid].get(k) and not self.checklist.is_ours(mid, k, self.rows[mid][k]) for k in CREDIT_KEYS):
+            return "กรอกแหล่งที่มาไว้แล้ว"
+        return ""
+
     def menu(self, mid: str) -> dict:
         r = self.rows.get(mid)
         if not r:
@@ -365,7 +397,9 @@ class Picker:
                 "query": r.get("query"), "ingredients": self.ingredients.get(mid, []),
                 "images": [p.name for p in self.images_of(mid)], "skipped": self.skipped(mid),
                 "credit": {k: r.get(k, "") for k in CREDIT_KEYS}, "note": r.get("note", ""),
-                "ours": mid in self.our_images or bool(self.checklist.ours.get(mid))}
+                "ours": mid in self.our_images or bool(self.checklist.ours.get(mid)),
+                "siblings": [{"id": m, "no": self.rows[m].get("no"), "full": self.rows[m].get("full"), "state": self.sibling_state(m)}
+                             for m in self.siblings(mid)]}
 
     def next_after(self, mid: str | None) -> dict | None:
         start = self.order.index(mid) + 1 if mid in self.order else 0
@@ -377,45 +411,68 @@ class Picker:
     def find(self, mid: str, q: str | None) -> dict:
         query = q if q is not None else (self.rows.get(mid) or {}).get("query", "")
         photos, notices = self.search.find(query)
+        used: dict[str, list[str]] = {}                     # ลิงก์หน้ารูป → ชื่อเมนูอื่นที่ใช้รูปนี้แล้ว (จาก checklist)
+        for m, r in self.rows.items():
+            k = page_key(r.get("source", ""))
+            if m != mid and k:
+                used.setdefault(k, []).append(r.get("short") or m)
         return {"query": query, "photos": [{k: getattr(p, k) for k in ("key", "site", "thumb", "page", "photographer", "profile")}
-                                           | {"profile": _utm(p.profile), "page_utm": _utm(p.page) if p.site == "Unsplash" else p.page}
+                                           | {"profile": _utm(p.profile), "page_utm": _utm(p.page) if p.site == "Unsplash" else p.page,
+                                              "used_by": used.get(page_key(p.page), [])}
                                            for p in photos], "notices": notices}
 
-    def select(self, mid: str, key: str) -> dict:
+    def _check_free(self, mid: str) -> None:
+        existing = self.images_of(mid)
+        if existing and not (mid in self.our_images and [p.name for p in existing] == [f"{mid}.jpg"]):
+            raise PickerError(f"เมนูนี้มีรูปใน incoming อยู่แล้ว ({', '.join(p.name for p in existing)}) — ไม่ทับ")
+        for k in CREDIT_KEYS:
+            cur = self.rows[mid].get(k, "")
+            if cur and not self.checklist.is_ours(mid, k, cur):
+                raise PickerError(f"ช่อง \"{common.HEADERS[k]}\" ของเมนูนี้มีค่าที่กรอกไว้แล้ว — ไม่ทับ")
+
+    def _values(self, mid: str, photo: Photo) -> dict[str, str]:
+        values = {"source": photo.page, "site": photo.site, "photographer": photo.photographer or "-"}
+        note = self.rows[mid].get("note", "")
+        if SKIP_WORD in note and self.checklist.is_ours(mid, "note", note):
+            values["note"] = self._without_skip(note)
+        return values
+
+    def select(self, mid: str, key: str, with_siblings: bool = False) -> dict:
+        """เลือกรูป; with_siblings = ใช้รูป + เครดิตเดียวกันกับเมนูชื่อสั้นเดียวกันที่ยังว่าง (ที่มีรูป/เครดิตของเจ้าของแล้วข้าม)"""
         with self.lock:
             self.reload()
             if mid not in self.rows:
                 raise PickerError("ไม่พบเมนูนี้ใน checklist")
-            existing = self.images_of(mid)
-            if existing and not (mid in self.our_images and [p.name for p in existing] == [f"{mid}.jpg"]):
-                raise PickerError(f"เมนูนี้มีรูปใน incoming อยู่แล้ว ({', '.join(p.name for p in existing)}) — ไม่ทับ")
-            for k in CREDIT_KEYS:
-                cur = self.rows[mid].get(k, "")
-                if cur and not self.checklist.is_ours(mid, k, cur):
-                    raise PickerError(f"ช่อง \"{common.HEADERS[k]}\" ของเมนูนี้มีค่าที่กรอกไว้แล้ว — ไม่ทับ")
+            self._check_free(mid)
+            targets, skipped = [mid], []
+            if with_siblings:
+                for m in self.siblings(mid):
+                    state = self.sibling_state(m)
+                    (skipped.append({"short": self.rows[m].get("short"), "no": self.rows[m].get("no"), "why": state})
+                     if state else targets.append(m))
             self.checklist.ensure_writable()
             photo, data = self.search.fetch(key)
             data = to_jpeg(data)
-            target = self.incoming / f"{mid}.jpg"
             self.incoming.mkdir(parents=True, exist_ok=True)
-            previous = target.read_bytes() if target.exists() else None
-            target.write_bytes(data)
-            note = self.rows[mid].get("note", "")
-            values = {"source": photo.page, "site": photo.site, "photographer": photo.photographer or "-"}
-            if SKIP_WORD in note and self.checklist.is_ours(mid, "note", note):
-                values["note"] = self._without_skip(note)
+            previous = {}
+            for m in targets:
+                target = self.incoming / f"{m}.jpg"
+                previous[m] = target.read_bytes() if target.exists() else None
+                target.write_bytes(data)
             try:
-                self.checklist.update(mid, values)
+                self.checklist.update_rows({m: self._values(m, photo) for m in targets})
             except Exception:
-                if previous is None:
-                    target.unlink(missing_ok=True)
-                else:
-                    target.write_bytes(previous)
+                for m, old in previous.items():
+                    if old is None:
+                        (self.incoming / f"{m}.jpg").unlink(missing_ok=True)
+                    else:
+                        (self.incoming / f"{m}.jpg").write_bytes(old)
                 raise
-            self.our_images.add(mid)
+            self.our_images.update(targets)
             self.reload()
-            return {"saved": target.name, "site": photo.site, "photographer": photo.photographer,
-                    "progress": self.progress(), "next": self.next_after(mid)}
+            return {"saved": f"{mid}.jpg", "site": photo.site, "photographer": photo.photographer,
+                    "also": [{"short": self.rows[m].get("short"), "no": self.rows[m].get("no")} for m in targets[1:]],
+                    "not_applied": skipped, "progress": self.progress(), "next": self.next_after(mid)}
 
     @staticmethod
     def _without_skip(note: str) -> str:
@@ -490,7 +547,7 @@ def make_handler(picker: Picker):
             u = urlparse(self.path)
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
             if u.path == "/api/select":
-                self._run(lambda: picker.select(body.get("id", ""), body.get("key", "")))
+                self._run(lambda: picker.select(body.get("id", ""), body.get("key", ""), bool(body.get("with_siblings"))))
             elif u.path == "/api/skip":
                 self._run(lambda: picker.skip(body.get("id", "")))
             else:

@@ -36,6 +36,13 @@
   .card .cap a{ color:inherit; }
   .card .site{ font-weight:700; color:var(--ink); }
   .done{ padding:30px; text-align:center; font-size:18px; }
+  .card.used img{ opacity:.4; }
+  .card .used-tag{ position:absolute; top:8px; right:8px; max-width:calc(100% - 48px); padding:2px 8px; border-radius:6px;
+    background:rgba(31,45,77,.88); color:#fff; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sibs{ display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; padding:8px 12px; border:1.5px dashed var(--line); border-radius:8px; }
+  .sibs button[aria-pressed=true]{ background:var(--navy); color:#fff; }
+  .sibs .list{ font-size:13px; color:var(--muted); }
+  [hidden]{ display:none !important; }
   @media (max-width:700px){ .grid{ grid-template-columns:repeat(2, minmax(0, 1fr)); } }
 </style>
 </head>
@@ -56,12 +63,18 @@
   </div>
   <div class="meta" style="color:var(--muted);font-size:13px">คลิกรูปหรือกด <kbd>1</kbd>–<kbd>9</kbd> เพื่อเลือก ·
     <kbd>S</kbd> ข้าม · <kbd>←</kbd> ย้อนเมนูก่อนหน้า · แก้คำค้นแล้ว <kbd>Enter</kbd> ค้นใหม่</div>
+  <div id="sibs" class="sibs" hidden>
+    <button id="sib-toggle" type="button" aria-pressed="true">ใช้รูปนี้กับเมนูชื่อเดียวกันด้วย</button>
+    <span id="sib-list" class="list"></span>
+  </div>
   <div id="notices"></div>
   <section id="grid" class="grid" aria-label="ผลค้นรูป"></section>
 </main>
 <script>
 const $ = s => document.querySelector(s);
 let menu = null, photos = [], history = [], busy = false;
+let withSiblings = true;
+try { withSiblings = localStorage.getItem('kinrai_picker_siblings') !== 'off'; } catch {}
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 async function api(path, body) {
@@ -94,6 +107,10 @@ function showMenu(m) {
   $('#menu').innerHTML = `<h2>${esc(m.short)}</h2><span class="meta">#${esc(m.no)} · ${esc(m.type)} · ${esc(m.full)}</span>`
     + (state ? `<span class="meta"><b>${state}</b></span>` : '');
   $('#ings').innerHTML = m.ingredients.map(x => `<span>${esc(x)}</span>`).join('') || '<span>ไม่มีข้อมูลวัตถุดิบ</span>';
+  const sibs = m.siblings || [];
+  $('#sibs').hidden = !sibs.length;
+  $('#sib-toggle').setAttribute('aria-pressed', String(withSiblings));
+  $('#sib-list').innerHTML = sibs.map(s => `#${esc(s.no)} ${esc(s.full)}` + (s.state ? ` <b>(${esc(s.state)} — ไม่ทับ)</b>` : '')).join(' · ');
   $('#q').value = m.query || '';
   search();
 }
@@ -110,9 +127,10 @@ async function search(q) {
     photos = r.photos;
     $('#notices').innerHTML = r.notices.map(n => `<div class="notice">${esc(n)}</div>`).join('');
     $('#grid').innerHTML = photos.map((p, i) => `
-      <figure class="card" tabindex="0" data-i="${i}" style="margin:0">
+      <figure class="card${p.used_by.length ? ' used' : ''}" tabindex="0" data-i="${i}" style="margin:0">
         <img src="${esc(p.thumb)}" alt="${i + 1}" referrerpolicy="no-referrer">
         <span class="n">${i + 1}</span>
+        ${p.used_by.length ? `<span class="used-tag" title="${esc(p.used_by.join(', '))}">ใช้แล้วกับ ${esc(p.used_by.join(', '))}</span>` : ''}
         <figcaption class="cap"><span class="site">${esc(p.site)}</span> ·
           ${p.site === 'Unsplash'
             ? `Photo by <a href="${esc(p.profile)}" target="_blank" rel="noopener">${esc(p.photographer)}</a> on <a href="https://unsplash.com/?utm_source=kinrai&utm_medium=referral" target="_blank" rel="noopener">Unsplash</a>`
@@ -141,8 +159,12 @@ async function select(i) {
   setBusy(true);
   flash(`กำลังดาวน์โหลดรูปที่ ${i + 1} (${p.site})…`);
   try {
-    const r = await api('/api/select', { id: menu.id, key: p.key });
-    flash(`บันทึก ${r.saved} (${r.site} · ${r.photographer}) แล้ว`, 'ok');
+    const useSibs = withSiblings && (menu.siblings || []).length > 0;
+    const r = await api('/api/select', { id: menu.id, key: p.key, with_siblings: useSibs });
+    let msg = `บันทึก ${r.saved} (${r.site} · ${r.photographer}) แล้ว`;
+    if (r.also.length) msg += ` + ใช้กับ ${r.also.map(x => '#' + x.no + ' ' + x.short).join(', ')}`;
+    if (r.not_applied.length) msg += ` · ไม่ทับ ${r.not_applied.map(x => '#' + x.no + ' (' + x.why + ')').join(', ')}`;
+    flash(msg, 'ok');
     history.push(menu.id);
     showProgress(r.progress);
     showMenu(r.next);
@@ -178,6 +200,11 @@ async function back() {
 
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); search($('#q').value); } });
 $('#skip').addEventListener('click', skip);
+$('#sib-toggle').addEventListener('click', () => {
+  withSiblings = !withSiblings;
+  $('#sib-toggle').setAttribute('aria-pressed', String(withSiblings));
+  try { localStorage.setItem('kinrai_picker_siblings', withSiblings ? 'on' : 'off'); } catch {}
+});
 $('#back').addEventListener('click', back);
 document.addEventListener('keydown', e => {
   if (e.target === $('#q') || e.ctrlKey || e.metaKey || e.altKey) return;

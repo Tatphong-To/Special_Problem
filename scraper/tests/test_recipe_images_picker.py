@@ -81,12 +81,12 @@ class FakeHttp:
         return Resp(status=404)
 
 
-def make_checklist(path: Path, notes=None, credits=None) -> None:
+def make_checklist(path: Path, notes=None, credits=None, shorts=None) -> None:
     wb = Workbook()
     ws = wb.active
     ws.append([t for _, t, _ in common.COLUMNS])
     for i, mid in enumerate((A, B, C, D), 1):
-        row = {"no": i, "id": mid, "file": f"{mid}.jpg", "short": f"เมนู{i}", "full": f"เมนูเต็ม {i}", "type": "ผัด",
+        row = {"no": i, "id": mid, "file": f"{mid}.jpg", "short": (shorts or {}).get(mid, f"เมนู{i}"), "full": f"เมนูเต็ม {i}", "type": "ผัด",
                "query": f"thai dish {i}", "note": (notes or {}).get(mid, ""), **(credits or {}).get(mid, {})}
         ws.append([row.get(k, "") for k, _, _ in common.COLUMNS])
     wb.save(path)
@@ -101,11 +101,12 @@ class PickerTest(unittest.TestCase):
         self.incoming.mkdir()
         self.http = FakeHttp()
 
-    def picker(self, keys=None, **checklist):
+    def picker(self, keys=None, hidden=None, **checklist):
         make_checklist(self.path, **checklist)
         search = pk.Search(keys if keys is not None else {"unsplash": "u-key", "pixabay": "p-key"}, http=self.http,
                            cache_dir=self.dir / ".cache")
-        return pk.Picker(search, pk.Checklist(self.path), self.incoming, ingredients={A: ["หมู", "กะเพรา", "พริก"]})
+        return pk.Picker(search, pk.Checklist(self.path), self.incoming, ingredients={A: ["หมู", "กะเพรา", "พริก"]},
+                         hidden=hidden or set())
 
     def row(self, mid):
         return common.read_checklist(self.path)[mid]
@@ -234,6 +235,42 @@ class PickerTest(unittest.TestCase):
         with self.assertRaises(pk.PickerError):
             p.select(A, p.find(A, None)["photos"][0]["key"])
         self.assertFalse((self.incoming / f"{A}.jpg").exists())
+
+    def test_hidden_menus_are_not_shown(self):
+        p = self.picker(hidden={A, C})
+        self.assertEqual(p.next_after(None)["id"], B)
+        self.assertEqual(p.next_after(B)["id"], D)
+        self.assertEqual(p.progress()["total"], 2)
+
+    def test_photo_used_by_other_menu_is_labelled(self):
+        p = self.picker(credits={B: {"source": "https://unsplash.com/photos/u2/?ref=x", "site": "Unsplash", "photographer": "x"}})
+        photos = {x["key"]: x for x in p.find(A, None)["photos"]}
+        self.assertEqual(photos["unsplash:u2"]["used_by"], ["เมนู2"])
+        self.assertEqual(photos["unsplash:u1"]["used_by"], [])
+        self.assertEqual(p.find(B, None)["photos"][1]["used_by"], [])     # เมนูตัวเองไม่นับ
+
+    def test_use_photo_for_same_short_name_menus(self):
+        p = self.picker(shorts={A: "กะเพรา", B: "กะเพรา", C: "กะเพรา"},
+                        credits={C: {"site": "Gemini"}})                    # C มีเครดิตของเจ้าของ → ไม่ทับ
+        self.assertEqual([x["id"] for x in p.menu(A)["siblings"]], [B, C])
+        key = p.find(A, None)["photos"][0]["key"]
+        r = p.select(A, key, with_siblings=True)
+        self.assertEqual([x["no"] for x in r["also"]], ["2"])
+        self.assertEqual(r["not_applied"][0]["why"], "กรอกแหล่งที่มาไว้แล้ว")
+        self.assertEqual((self.incoming / f"{A}.jpg").read_bytes(), (self.incoming / f"{B}.jpg").read_bytes())
+        self.assertFalse((self.incoming / f"{C}.jpg").exists())
+        self.assertEqual(self.row(B)["source"], self.row(A)["source"])
+        self.assertEqual(self.row(C)["site"], "Gemini")
+        self.assertEqual(r["next"]["id"], C)                                   # B มีรูปแล้ว → ข้ามไป C
+
+    def test_without_toggle_only_current_menu(self):
+        p = self.picker(shorts={A: "กะเพรา", B: "กะเพรา"})
+        p.select(A, p.find(A, None)["photos"][0]["key"])
+        self.assertFalse((self.incoming / f"{B}.jpg").exists())
+
+    def test_separate_groups_have_no_siblings(self):
+        p = self.picker(shorts={A: "เมอแรงค์", B: "เมอแรงค์"})
+        self.assertEqual(p.menu(A)["siblings"], [])
 
     def test_http_endpoints_and_locked_message(self):
         p = self.picker()
