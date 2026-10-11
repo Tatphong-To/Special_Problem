@@ -26,7 +26,9 @@ BACKUP_DIR = REPO / "database" / "backup"
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
 MIN_SIDE = 400                    # ด้านสั้นต่ำกว่านี้ = เล็กเกิน
 MAX_BYTES = 15 * 1024 * 1024      # ไฟล์ใหญ่เกิน 15MB
-SITES = ("Pexels", "Unsplash", "Pixabay")
+SITES = ("Pexels", "Unsplash", "Pixabay")       # เว็บรูปฟรี: ต้องมีลิงก์หน้ารูป + ชื่อช่างภาพ
+# ค่าอื่นในช่อง "เว็บ / เครื่องมือ AI" = ชื่อเครื่องมือที่สร้างรูปด้วย AI (ไม่ต้องมีลิงก์/ช่างภาพ) — รายการนี้แค่ตัวเลือกใน dropdown
+AI_TOOLS = ("Microsoft Designer", "Canva", "Gemini", "ChatGPT", "Adobe Firefly")
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 # คอลัมน์ของ checklist.xlsx (หัวตารางภาษาไทย) — (key, หัวตาราง, ความกว้าง)
@@ -40,12 +42,14 @@ COLUMNS = [
     ("query", "คำค้นภาษาอังกฤษ", 34),
     ("likes", "ถูกใจ", 8),
     ("spins", "สุ่มได้", 8),
-    ("source", "แหล่งที่มา (ลิงก์หน้ารูป)", 48),
-    ("site", "เว็บ", 12),
-    ("photographer", "ชื่อช่างภาพ", 24),
+    ("source", "แหล่งที่มา (ลิงก์หน้ารูป — เฉพาะรูปจากเว็บ)", 48),
+    ("site", "เว็บ / เครื่องมือ AI", 22),
+    ("photographer", "ชื่อช่างภาพ (เฉพาะรูปจากเว็บ)", 26),
     ("note", "หมายเหตุ", 30),
 ]
 HEADERS = {key: title for key, title, _ in COLUMNS}
+# หัวตารางรุ่นก่อน (checklist ที่สร้างก่อนรองรับรูป AI) — อ่านได้ ค่าที่กรอกไว้ไม่หาย
+OLD_HEADERS = {"แหล่งที่มา (ลิงก์หน้ารูป)": "source", "เว็บ": "site", "ชื่อช่างภาพ": "photographer"}
 # คอลัมน์ที่เจ้าของกรอก/แก้เอง — สร้าง checklist ใหม่แล้วค่าเดิมต้องอยู่ครบ
 USER_KEYS = ("query", "source", "site", "photographer", "note")
 
@@ -91,7 +95,7 @@ def read_checklist(path: Path = CHECKLIST) -> dict[str, dict]:
     ws = wb.worksheets[0]
     rows = ws.iter_rows(values_only=True)
     header = next(rows, None) or ()
-    by_title = {title: key for key, title, _ in COLUMNS}
+    by_title = {**OLD_HEADERS, **{title: key for key, title, _ in COLUMNS}}
     keys = [by_title.get(str(h).strip()) if h is not None else None for h in header]
     out: dict[str, dict] = {}
     for row in rows:
@@ -103,24 +107,40 @@ def read_checklist(path: Path = CHECKLIST) -> dict[str, dict]:
     return out
 
 
+def stock_site(row: dict) -> str | None:
+    """ชื่อเว็บรูปฟรีแบบตัวสะกดมาตรฐาน — ไม่ใช่เว็บรูปฟรี → None"""
+    v = (row.get("site") or "").strip().lower()
+    return next((s for s in SITES if s.lower() == v), None)
+
+
 def credit_of(row: dict) -> dict | None:
-    """เครดิตจากแถว checklist: {site, photographer, url} — กรอกไม่ครบ/ลิงก์ไม่ใช่ http(s)/เว็บไม่อยู่ในรายการ → None"""
-    url = (row.get("source") or "").strip()
-    site = next((s for s in SITES if s.lower() == (row.get("site") or "").strip().lower()), None)
-    who = (row.get("photographer") or "").strip()
-    if not (url.startswith(("http://", "https://")) and site and who):
+    """เครดิตจากแถว checklist:
+    - เว็บรูปฟรี → {site, photographer, url} (ต้องมีลิงก์ http(s) + ชื่อช่างภาพ)
+    - ค่าอื่นในช่องเว็บ = รูปสร้างด้วย AI → {site: ชื่อเครื่องมือ, ai: true} (ไม่ต้องมีลิงก์/ช่างภาพ)
+    - ไม่กรอกเว็บ / กรอกไม่ครบ → None"""
+    site = (row.get("site") or "").strip()
+    if not site:
         return None
-    return {"site": site, "photographer": who, "url": url}
+    stock = stock_site(row)
+    if not stock:
+        return {"site": " ".join(site.split()), "ai": True}
+    url = (row.get("source") or "").strip()
+    who = (row.get("photographer") or "").strip()
+    if not (url.startswith(("http://", "https://")) and who):
+        return None
+    return {"site": stock, "photographer": who, "url": url}
 
 
 def missing_credit_fields(row: dict | None) -> list[str]:
     if row is None:
         return ["แถวใน checklist"]
+    if not (row.get("site") or "").strip():
+        return [HEADERS["site"]]
+    if not stock_site(row):
+        return []                                     # รูป AI: ชื่อเครื่องมืออย่างเดียวพอ
     out = []
     if not (row.get("source") or "").strip().startswith(("http://", "https://")):
         out.append(HEADERS["source"])
-    if (row.get("site") or "").strip().lower() not in {s.lower() for s in SITES}:
-        out.append(HEADERS["site"])
     if not (row.get("photographer") or "").strip():
         out.append(HEADERS["photographer"])
     return out

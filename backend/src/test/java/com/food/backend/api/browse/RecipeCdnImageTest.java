@@ -66,7 +66,19 @@ class RecipeCdnImageTest {
         assertThat(d.get("imageCredit").get("site").asText()).isEqualTo("Pexels");
         assertThat(d.get("imageCredit").get("photographer").asText()).isEqualTo("Somchai Test");
         assertThat(d.get("imageCredit").get("url").asText()).isEqualTo("https://www.pexels.com/photo/123/");
+        assertThat(d.get("imageCredit").get("ai").asBoolean()).isFalse();
         assertThat(d.get("sourceUrl").asText()).startsWith("https://aroifin.com/");
+    }
+
+    @Test
+    void detail_aiImage_creditIsToolOnly() throws Exception {
+        jdbc.update("UPDATE recipe SET image_credit = '{\"site\":\"Canva\",\"ai\":true}'::jsonb WHERE menu_id = ?::uuid", withImage);
+        JsonNode c = getJson("/api/recipes/" + withImage).get("imageCredit");
+        assertThat(c.get("site").asText()).isEqualTo("Canva");
+        assertThat(c.get("ai").asBoolean()).isTrue();
+        assertThat(c.get("photographer").isNull()).isTrue();
+        assertThat(c.get("url").isNull()).isTrue();
+        assertThat(getJson("/api/recipes/" + withImage + "").get("imageUrl").asText()).contains("res.cloudinary.com");
     }
 
     @Test

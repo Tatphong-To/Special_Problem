@@ -77,14 +77,33 @@ class CheckImagesTest(unittest.TestCase):
     def test_missing_source(self):
         image(self.dir / f"{A}.jpg")
         image(self.dir / f"{B}.jpg", color=(9, 9, 9))
-        r = rows(**{A: {"source": "", "site": "Flickr", "photographer": ""},
-                    B: {"source": "www.pexels.com/x", "site": "Unsplash", "photographer": "Bo"}})
+        r = rows(**{A: {"source": "", "site": "", "photographer": ""},
+                    B: {"source": "www.pexels.com/x", "site": "Unsplash", "photographer": ""}})
         rep = check_images.inspect(self.dir, r)
         self.assertEqual(set(rep.ok), {A, B})
         self.assertEqual(rep.ready, {})
-        self.assertEqual(rep.missing_credit[A], ["แหล่งที่มา (ลิงก์หน้ารูป)", "เว็บ", "ชื่อช่างภาพ"])
-        self.assertEqual(rep.missing_credit[B], ["แหล่งที่มา (ลิงก์หน้ารูป)"])
+        self.assertEqual(rep.missing_credit[A], ["เว็บ / เครื่องมือ AI"])
+        self.assertEqual(rep.missing_credit[B], ["แหล่งที่มา (ลิงก์หน้ารูป — เฉพาะรูปจากเว็บ)", "ชื่อช่างภาพ (เฉพาะรูปจากเว็บ)"])
         self.assertIn("ยังไม่กรอกแหล่งที่มา", check_images.render(rep))
+
+    def test_ai_tool_needs_only_the_tool_name(self):
+        image(self.dir / f"{A}.jpg")
+        image(self.dir / f"{B}.jpg", color=(9, 9, 9))
+        r = rows(**{A: {"source": "", "site": "  Microsoft   Designer ", "photographer": ""},
+                    B: {"source": "", "site": "pexels", "photographer": ""}})   # เว็บรูปฟรียังต้องมีลิงก์ + ช่างภาพ
+        rep = check_images.inspect(self.dir, r)
+        self.assertEqual(rep.ready, {A: {"site": "Microsoft Designer", "ai": True}})
+        self.assertEqual(set(rep.missing_credit), {B})
+
+    def test_old_checklist_headers_still_read(self):
+        from openpyxl import Workbook
+        wb = Workbook()
+        ws = wb.active
+        ws.append(["id", "แหล่งที่มา (ลิงก์หน้ารูป)", "เว็บ", "ชื่อช่างภาพ"])
+        ws.append([A, "https://www.pexels.com/photo/1/", "Pexels", "Ann"])
+        wb.save(self.dir / "old.xlsx")
+        row = common.read_checklist(self.dir / "old.xlsx")[A]
+        self.assertEqual((row["source"], row["site"], row["photographer"]), ("https://www.pexels.com/photo/1/", "Pexels", "Ann"))
 
     def test_same_pixels_on_two_menus_is_only_a_warning(self):
         image(self.dir / f"{A}.png")

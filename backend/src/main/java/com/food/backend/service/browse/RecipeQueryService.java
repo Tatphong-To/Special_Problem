@@ -106,12 +106,18 @@ public class RecipeQueryService {
         );
     }
 
-    /** เครดิตจาก recipe.image_credit — ข้อมูลไม่ครบ/ลิงก์ไม่ใช่ http(s) → null */
+    /**
+     * เครดิตจาก recipe.image_credit: รูป AI ({site, ai: true}) ต้องมีชื่อเครื่องมือ; รูปจากเว็บต้องมีช่างภาพ + ลิงก์ http(s)
+     * — ไม่ครบ → null
+     */
     private static RecipeDetail.ImageCredit credit(JsonNode c) {
         if (c == null || !c.isObject()) return null;
-        String site = c.path("site").asText("").strip(), who = c.path("photographer").asText("").strip();
+        String site = c.path("site").asText("").strip();
+        if (site.isEmpty()) return null;
+        if (c.path("ai").asBoolean(false)) return new RecipeDetail.ImageCredit(site, null, null, true);
+        String who = c.path("photographer").asText("").strip();
         String url = RecipePresentation.safeHttpUrl(c.path("url").asText(null));
-        return site.isEmpty() || who.isEmpty() || url == null ? null : new RecipeDetail.ImageCredit(site, who, url);
+        return who.isEmpty() || url == null ? null : new RecipeDetail.ImageCredit(site, who, url, false);
     }
 
     private RecipeDetail.Ingredient toIngredient(RecipeIngredient ri, ProductRepository.IngredientMedia m,

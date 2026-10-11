@@ -1983,3 +1983,16 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   tests/e2e/test_demo_script 13/13 (บัญชีทดสอบ DemoT/DemoO: dry-run ROLLBACK ไม่บันทึก, --commit 28 วัน, กันรันซ้ำ, --delete, ผลจริงไม่ถูกแตะ;
   ลบบัญชีแล้ว) · db_loader dry-run ต่อ DB ได้ (หยุดที่ "target tables not empty" ตามออกแบบ) · recipe_consistency / food_group_preview
   อ่าน DB ได้ (ไฟล์ audit ที่เปลี่ยนจากข้อมูลล่าสุดคืนค่าเดิม ไม่ commit) · recipe_refresh: compile ผ่าน (ต้องมีไฟล์ rescrape จาก aroifin จึงไม่ได้รันจริง)
+
+## 2026-10-11 (รูปเมนูสร้างด้วย AI)
+- [scraper/processing/images/{common, build_checklist}.py, scraper/tests/test_recipe_images_{check,upload}.py, recipe_images/README.md,
+  RecipeDetail.ImageCredit (+ ai), RecipeQueryService, RecipeCdnImageTest, recipe.service.ts, menu-detail.component.{ts,html},
+  tests/e2e/ui_menu_cdn_image.py] ช่อง "เว็บ / เครื่องมือ AI" ใน checklist: Pexels/Unsplash/Pixabay = รูปจากเว็บ (ต้องมีลิงก์หน้ารูป + ช่างภาพ
+  เหมือนเดิม); ค่าอื่น = ชื่อเครื่องมือ AI (Microsoft Designer, Canva, Gemini, …) ไม่บังคับลิงก์/ช่างภาพ → เครดิต {site: เครื่องมือ, ai: true}.
+  dropdown มีเว็บรูปฟรี + เครื่องมือ AI ที่ใช้บ่อย และพิมพ์ชื่ออื่นเองได้ (ไม่ขึ้น error). หัวตารางใหม่ "แหล่งที่มา (ลิงก์หน้ารูป — เฉพาะรูปจากเว็บ)",
+  "เว็บ / เครื่องมือ AI", "ชื่อช่างภาพ (เฉพาะรูปจากเว็บ)" — read_checklist อ่านหัวตารางเดิมได้ (OLD_HEADERS) ค่าที่กรอกไว้ไม่หาย.
+  API: imageCredit.ai (true = photographer/url null); หน้ารายละเอียดเมนูแสดง "ภาพสร้างด้วย AI ({เครื่องมือ})" ไม่มีลิงก์.
+- เทสต์: scraper unittest 50 ผ่าน (+ รูป AI ใช้ชื่อเครื่องมืออย่างเดียว, อ่าน checklist หัวตารางเดิม, อัปโหลดเก็บเครดิต AI) · RecipeCdnImageTest 4
+  (+ เครดิต AI) · ui_menu_cdn_image 15/15 (+ 1440/390 "ภาพสร้างด้วย AI (Canva)" ไม่มีลิงก์) · ng build ผ่าน
+- container mealrec-postgres หายไประหว่างงาน (docker ps -a ว่างทั้งเครื่อง) → `docker compose up -d postgres` จาก D:\Special_Problem;
+  volume special_problem_mealrec_pgdata อยู่ครบ (recipe 711, users 4, V18)

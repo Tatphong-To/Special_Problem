@@ -39,8 +39,11 @@ public record RecipeDetail(
         List<String> allergyMatches,
         ImageCredit imageCredit
 ) {
-    /** "ภาพโดย {photographer} จาก {site}" ลิงก์ไป url (หน้ารูปบนเว็บต้นทาง) */
-    public record ImageCredit(String site, String photographer, String url) {
+    /**
+     * รูปจากเว็บรูปฟรี: "ภาพโดย {photographer} จาก {site}" ลิงก์ไป url (หน้ารูปบนเว็บต้นทาง), ai = false.
+     * รูปสร้างด้วย AI: "ภาพสร้างด้วย AI ({site})" — site = ชื่อเครื่องมือ, photographer/url = null, ai = true
+     */
+    public record ImageCredit(String site, String photographer, String url, boolean ai) {
     }
 
     /**

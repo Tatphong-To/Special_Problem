@@ -77,11 +77,13 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
     this.sub = this.route.paramMap.subscribe(p => this.load(p.get('id') ?? ''));
   }
 
-  /** เครดิตรูปของเรา — ลิงก์ไม่ใช่ http(s) → ไม่แสดง */
+  /** เครดิตรูปของเรา — รูป AI ต้องมีชื่อเครื่องมือ; รูปจากเว็บต้องมีช่างภาพ + ลิงก์ http(s) ไม่งั้นไม่แสดง */
   get imageCredit(): RecipeImageCredit | null {
     const c = this.recipe?.imageCredit;
-    const url = safeExternalUrl(c?.url);
-    return c && url && c.photographer && c.site ? { ...c, url } : null;
+    if (!c?.site) return null;
+    if (c.ai) return { site: c.site, photographer: null, url: null, ai: true };
+    const url = safeExternalUrl(c.url);
+    return url && c.photographer ? { ...c, url } : null;
   }
 
   /** ลิงก์บทความสูตรต้นทาง (aroifin.com) ใต้วิธีทำ — ลิงก์อย่างเดียว ไม่โหลดอะไรจากเว็บนั้น */

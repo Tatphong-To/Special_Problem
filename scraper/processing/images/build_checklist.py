@@ -195,8 +195,11 @@ def write_xlsx(menus: list[dict], path: Path) -> None:
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = ws.dimensions
     site_col = get_column_letter([k for k, _, _ in COLUMNS].index("site") + 1)
-    dv = DataValidation(type="list", formula1='"' + ",".join(common.SITES) + '"', allow_blank=True,
-                        error="เลือก Pexels / Unsplash / Pixabay", errorTitle="เว็บ")
+    # ตัวเลือก = เว็บรูปฟรี + เครื่องมือ AI ที่ใช้บ่อย; พิมพ์ชื่อเครื่องมืออื่นเองได้ (ไม่ขึ้น error)
+    dv = DataValidation(type="list", formula1='"' + ",".join(common.SITES + common.AI_TOOLS) + '"', allow_blank=True,
+                        showErrorMessage=False, promptTitle="เว็บ / เครื่องมือ AI",
+                        prompt="รูปจากเว็บ: Pexels / Unsplash / Pixabay (กรอกลิงก์ + ช่างภาพด้วย) · รูป AI: ชื่อเครื่องมือ เช่น Canva")
+    dv.showInputMessage = True
     dv.add(f"{site_col}2:{site_col}{len(menus) + 1}")
     ws.add_data_validation(dv)
     path.parent.mkdir(parents=True, exist_ok=True)
