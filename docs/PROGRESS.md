@@ -1929,3 +1929,16 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - เทสต์: RecipeImageTest 3, RecipeCdnImageTest 3 (ใส่ค่าให้ 1 เมนูชั่วคราว: detail = w_1200 + เครดิต + sourceUrl, ไม่มีรูป = null ไม่มี wp-content,
   search/list = w_600 หรือ null) · AnalysisControllerTest / TrendsControllerTest ปรับข้อ "imageUrl ขึ้นต้น http" → null หรือ Cloudinary ·
   mvnw test ทั้งชุด 307 ผ่าน
+
+## 2026-10-11 (รูปเมนูของเรา — D: สคริปต์อัปโหลด)
+- [scraper/processing/load/recipe_images.py (ใหม่), scraper/tests/test_recipe_images_upload.py (ใหม่)]
+  อ่านเฉพาะรูปที่ผ่าน check_images และกรอกเครดิตครบ → ครอปตรงกลาง 1:1 (สัดส่วนเดียวที่ใช้ได้ทุกจุด: รูปหลัก/จานเป็นวงกลม, การ์ด cover)
+  → ด้านยาว ≤ 1200px → WebP q85 → Cloudinary Upload API แบบ signed (requests): folder kinrai/recipes, public_id recipe_{id}, overwrite +
+  invalidate (เปลี่ยนรูป = ทับ). ไม่แตะ kinrai/avatars (ตรวจ public_id ที่ได้กลับ + destroy ปฏิเสธ path นอก kinrai/recipes/).
+  แผนต่อเมนู: อัปโหลด (ใหม่ / sha256 เปลี่ยน / DB ยังไม่มี url) · แก้เครดิตอย่างเดียว · ข้าม — manifest.csv
+  (id, source_file, public_id, secure_url, sha256, uploaded_at). ค่าเริ่มต้น dry-run (ไม่เรียก Cloudinary ไม่เขียน DB/manifest);
+  --commit: usage API (แพ็กเกจ Free ใช้ credits: 1 credit = 1GB) ถ้าหลังอัปโหลดเกิน --max-usage 70% → หยุด → pg_dump -t recipe
+  ไป database/backup/ → อัปโหลด (รูปที่ล้มข้ามไป) → UPDATE ใน transaction เดียว (รายงานแถวที่เปลี่ยน) → manifest. --limit N = ทีละชุด,
+  --remove <id> = ลบออกจาก Cloudinary + DB + manifest. DB ผ่าน psql ใน container; ค่า Cloudinary จาก CLOUDINARY_URL ใน backend/.env.
+- unittest 11/11 (Cloudinary/DB/pg_dump ปลอม): dry-run ไม่แตะอะไร, รันซ้ำไม่อัปโหลดซ้ำ, เปลี่ยนรูปแล้วอัปโหลดทับ public_id เดิม,
+  แก้เครดิตอย่างเดียว, เกินโควตาแล้วหยุด, --limit, ครอป 1:1 ≤ 1200 WebP, ลบ, ห้ามลบนอก kinrai/recipes, ลายเซ็นตรงตัวอย่างในเอกสาร Cloudinary
