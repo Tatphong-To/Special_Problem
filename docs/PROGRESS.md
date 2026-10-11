@@ -1897,3 +1897,16 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - เทสต์: ui_analysis_result 50/50 (ครบ/ไม่ครบ ที่ 1440/1024/390: สีหัวข้อ+ไอคอน, contrast ≥ 4.5, ขอบกรอบคำแนะนำ = การ์ดคะแนน ±1px,
   ชิดซ้าย, ไอคอนรูปโหลดได้ + alt + 38×38; route รูป 404 → emoji ครบ 4 ด้าน) · ui_analysis 68/68 · ng build ผ่าน
   (analysis-result-sections.css 4.23kB ไกลจาก 8kB ไม่ต้องย้าย)
+
+## 2026-10-11 (รูปเมนูของเรา — A+B: checklist + โฟลเดอร์)
+- [scraper/processing/images/{__init__,common,build_checklist}.py (ใหม่), scraper/data/images/search_terms_cache.json,
+  recipe_images/{checklist.xlsx, README.md}, .gitignore] เตรียมให้เจ้าของใส่รูปเมนูเองจาก Pexels/Unsplash/Pixabay แทนรูป aroifin.com
+  - build_checklist: เมนู 710 รายการ (ไม่รวมรายการซ่อน suspect-recipes.txt 1 เมนู) เรียงความนิยม (ถูกใจ + สุ่มได้) มากไปน้อย; คอลัมน์ ลำดับ,
+    id, ชื่อไฟล์ ({id}.jpg ให้คัดลอก — id เป็น UUID 36 ตัว), ชื่อสั้น (displayName จาก backend API — logic อยู่ที่ backend ที่เดียว),
+    ชื่อเต็ม, ประเภท (tag เครื่องดื่ม/ของหวาน → คำขึ้นต้นชื่อสั้น → tag อื่น → คำในชื่อ; tag "เมนูข้าวราดแกง" ไม่นับเป็นแกง),
+    คำค้นภาษาอังกฤษ (ร่างด้วย qwen3.5:9b ใน Ollama ทีละ 20 เมนู ~5 นาที, cache ใน scraper/data/images — รันซ้ำไม่ถามใหม่),
+    ถูกใจ, สุ่มได้ + ช่องให้กรอก (พื้นเหลือง): แหล่งที่มา, เว็บ (dropdown Pexels/Unsplash/Pixabay), ชื่อช่างภาพ, หมายเหตุ.
+    ตรึงแถวหัว, ฟิลเตอร์, ฟอนต์ Tahoma; สร้างซ้ำได้ — ค่าที่เจ้าของกรอก (รวมคำค้นที่แก้เอง) คงไว้ + สำรองไฟล์เดิมใน recipe_images/backup/
+  - DB อ่าน/เขียนผ่าน `docker exec mealrec-postgres psql` (common.psql/query): psycopg2 ใช้ไม่ได้แล้วบนเครื่องนี้ —
+    Windows Application Control บล็อก DLL ของ libpq ("An Application Control policy has blocked this file"); ชื่อ DB/ผู้ใช้อ่านจาก backend/.env
+  - .gitignore: recipe_images/incoming/, backup/ และไฟล์รูปทุกไฟล์ใต้ recipe_images/ (checklist.xlsx, manifest.csv, README เข้า git)

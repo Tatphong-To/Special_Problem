@@ -47,3 +47,11 @@ tests/e2e/shots/
 
 # ต้นฉบับรูปก่อนย่อ/แปลงเป็น WebP (frontend/public/images) — เก็บในเครื่อง ไม่ commit
 frontend/images_originals/
+
+# รูปเมนูของเรา (recipe_images/README.md): รูปต้นฉบับ/สำรองไม่เข้า git — checklist.xlsx, manifest.csv, README เข้า git
+recipe_images/incoming/
+recipe_images/backup/
+recipe_images/**/*.jpg
+recipe_images/**/*.jpeg
+recipe_images/**/*.png
+recipe_images/**/*.webp
