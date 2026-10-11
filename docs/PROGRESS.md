@@ -1910,3 +1910,9 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   - DB อ่าน/เขียนผ่าน `docker exec mealrec-postgres psql` (common.psql/query): psycopg2 ใช้ไม่ได้แล้วบนเครื่องนี้ —
     Windows Application Control บล็อก DLL ของ libpq ("An Application Control policy has blocked this file"); ชื่อ DB/ผู้ใช้อ่านจาก backend/.env
   - .gitignore: recipe_images/incoming/, backup/ และไฟล์รูปทุกไฟล์ใต้ recipe_images/ (checklist.xlsx, manifest.csv, README เข้า git)
+
+## 2026-10-11 (รูปเมนูของเรา — C: สคริปต์ตรวจความคืบหน้า)
+- [scraper/processing/images/check_images.py (ใหม่), scraper/tests/test_recipe_images_check.py (ใหม่)] ตรวจ recipe_images/incoming/
+  เทียบ checklist.xlsx (อ่านไฟล์อย่างเดียว ไม่แตะ DB/Cloudinary): ทำแล้ว x/710 + ตามประเภท, ชื่อไฟล์ไม่ใช่ id ใน checklist, นามสกุลไม่รองรับ,
+  id ซ้ำ (หลายไฟล์ต่อเมนู), ไม่ใช่รูป/ไฟล์เสีย (PIL verify), ด้านสั้น < 400px, ใหญ่ > 15MB, ยังไม่กรอกแหล่งที่มา/เว็บ/ช่างภาพ (บอกช่องที่ขาด),
+  เตือนรูปเหมือนกันทุกพิกเซลแต่คนละเมนู. inspect() คืนผลให้สคริปต์อัปโหลดใช้ (เฉพาะรูปที่ผ่าน + เครดิตครบ) · unittest 6/6

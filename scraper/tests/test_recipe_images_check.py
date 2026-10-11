@@ -1,0 +1,100 @@
+"""ตรวจรูปเมนูใน incoming/ (scraper.processing.images.check_images) — ไฟล์ชั่วคราว ไม่แตะ DB / Cloudinary
+
+    python -m unittest scraper.tests.test_recipe_images_check
+"""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from PIL import Image
+
+from scraper.processing.images import check_images, common
+
+A = "11111111-1111-4111-8111-111111111111"
+B = "22222222-2222-4222-8222-222222222222"
+C = "33333333-3333-4333-8333-333333333333"
+D = "44444444-4444-4444-8444-444444444444"
+E = "55555555-5555-4555-8555-555555555555"
+CREDIT = {"source": "https://www.pexels.com/photo/1/", "site": "pexels", "photographer": "Ann"}
+
+
+def rows(**credits) -> dict:
+    out = {}
+    for i, mid in enumerate((A, B, C, D, E)):
+        out[mid] = {"id": mid, "short": f"เมนู{i}", "type": "ผัด" if i < 3 else "แกง", **credits.get(mid, CREDIT)}
+    return out
+
+
+def image(path: Path, size=(800, 600), color=(200, 30, 30), fmt=None) -> Path:
+    Image.new("RGB", size, color).save(path, fmt)
+    return path
+
+
+class CheckImagesTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+
+    def test_good_image_is_ready_and_counted_by_type(self):
+        image(self.dir / f"{A}.jpg")
+        image(self.dir / f"{B}.PNG", color=(1, 2, 3))
+        rep = check_images.inspect(self.dir, rows())
+        self.assertEqual(set(rep.ok), {A, B})
+        self.assertEqual(rep.ready[A], {"site": "Pexels", "photographer": "Ann", "url": "https://www.pexels.com/photo/1/"})
+        self.assertEqual(rep.problems, 0)
+        text = check_images.render(rep)
+        self.assertIn("ทำแล้ว 2/5", text)
+        self.assertIn("ผัด 2/3", text)
+        self.assertIn("แกง 0/2", text)
+
+    def test_wrong_name_and_extension(self):
+        image(self.dir / "ต้มยำ.jpg")
+        image(self.dir / "99999999-9999-4999-8999-999999999999.jpg")   # รูปแบบ id ถูก แต่ไม่มีใน checklist
+        (self.dir / f"{A}.gif").write_bytes(b"GIF89a")
+        rep = check_images.inspect(self.dir, rows())
+        self.assertEqual(sorted(rep.bad_name), ["99999999-9999-4999-8999-999999999999.jpg", "ต้มยำ.jpg"])
+        self.assertEqual(rep.bad_ext, [f"{A}.gif"])
+        self.assertEqual(rep.ok, {})
+
+    def test_duplicate_id(self):
+        image(self.dir / f"{A}.jpg")
+        image(self.dir / f"{A}.webp", fmt="WEBP")
+        rep = check_images.inspect(self.dir, rows())
+        self.assertEqual(sorted(rep.duplicate_ids[A]), [f"{A}.jpg", f"{A}.webp"])
+        self.assertNotIn(A, rep.ok)
+
+    def test_not_an_image_too_small_too_big(self):
+        (self.dir / f"{A}.jpg").write_text("not really a jpeg", encoding="utf-8")
+        image(self.dir / f"{B}.jpg", size=(1200, 399))
+        big = self.dir / f"{C}.png"
+        big.write_bytes(b"\0" * (common.MAX_BYTES + 1))
+        rep = check_images.inspect(self.dir, rows())
+        self.assertEqual(rep.not_image, [f"{A}.jpg"])
+        self.assertEqual(rep.too_small, [(f"{B}.jpg", 1200, 399)])
+        self.assertEqual(rep.too_big[0][0], f"{C}.png")
+        self.assertEqual(rep.ok, {})
+
+    def test_missing_source(self):
+        image(self.dir / f"{A}.jpg")
+        image(self.dir / f"{B}.jpg", color=(9, 9, 9))
+        r = rows(**{A: {"source": "", "site": "Flickr", "photographer": ""},
+                    B: {"source": "www.pexels.com/x", "site": "Unsplash", "photographer": "Bo"}})
+        rep = check_images.inspect(self.dir, r)
+        self.assertEqual(set(rep.ok), {A, B})
+        self.assertEqual(rep.ready, {})
+        self.assertEqual(rep.missing_credit[A], ["แหล่งที่มา (ลิงก์หน้ารูป)", "เว็บ", "ชื่อช่างภาพ"])
+        self.assertEqual(rep.missing_credit[B], ["แหล่งที่มา (ลิงก์หน้ารูป)"])
+        self.assertIn("ยังไม่กรอกแหล่งที่มา", check_images.render(rep))
+
+    def test_same_pixels_on_two_menus_is_only_a_warning(self):
+        image(self.dir / f"{A}.png")
+        image(self.dir / f"{B}.png")   # พิกเซลเดียวกัน คนละไฟล์ (PNG ไม่ lossy)
+        image(self.dir / f"{C}.jpg", color=(0, 0, 0))
+        rep = check_images.inspect(self.dir, rows())
+        self.assertEqual(rep.same_pixels, [sorted([A, B])])
+        self.assertEqual(set(rep.ready), {A, B, C})
+        self.assertIn("เหมือนกันทุกพิกเซล", check_images.render(rep))
+
+
+if __name__ == "__main__":
+    unittest.main()
