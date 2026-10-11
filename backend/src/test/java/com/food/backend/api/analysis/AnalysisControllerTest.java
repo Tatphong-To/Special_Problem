@@ -215,7 +215,8 @@ class AnalysisControllerTest {
         for (JsonNode rec : recs) {
             UUID rid = UUID.fromString(rec.get("id").asText());
             assertThat(menus).doesNotContain(rid);
-            assertThat(rec.get("imageUrl").asText()).startsWith("http");
+            // รูปของเราเท่านั้น (V18): ยังไม่มี → null, มี → Cloudinary — ไม่ส่งรูป aroifin แล้ว
+            assertThat(rec.get("imageUrl").isNull() || rec.get("imageUrl").asText().startsWith("https://res.cloudinary.com/")).isTrue();
             assertThat(suspects.isExcluded(rid)).isFalse();
             if (!missing.isEmpty()) assertThat(groupsOf(rid)).containsAnyElementsOf(missing);
         }

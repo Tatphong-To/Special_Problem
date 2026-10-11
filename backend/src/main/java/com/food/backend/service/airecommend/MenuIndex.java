@@ -1,5 +1,6 @@
 package com.food.backend.service.airecommend;
 
+import com.food.backend.service.recipe.RecipeImage;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.food.backend.service.analysis.MenuFacts;
 import com.food.backend.service.recipe.RecipePresentation;
@@ -88,7 +89,7 @@ public class MenuIndex {
             String foodText = (f.menuName() + " " + String.join(" ", foodIngredients.getOrDefault(f.id(), List.of()))
                     + " " + String.join(" ", tags)).toLowerCase(Locale.ROOT);
             out.put(f.id(), new Menu(f.id(), f.menuName(), presentation.shortName(f.menuName()),
-                    RecipePresentation.safeHttpUrl(f.imageUrl()), tags, f.groups(), ings, text, foodText));
+                    RecipeImage.card(f.cdnImageUrl()), tags, f.groups(), ings, text, foodText));
         }
         return out;
     }

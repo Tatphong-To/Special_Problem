@@ -1,5 +1,7 @@
 package com.food.backend.service.browse;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.food.backend.service.recipe.RecipeImage;
 import com.food.backend.api.browse.dto.RecipeDetail;
 import com.food.backend.api.browse.dto.RecipeSummary;
 import com.food.backend.api.common.PageResponse;
@@ -95,12 +97,21 @@ public class RecipeQueryService {
                 .toList();
 
         return new RecipeDetail(
-                r.getMenuId(), r.getMenuName(), r.getTags(), r.getImageUrl(), r.getServings(),
+                r.getMenuId(), r.getMenuName(), r.getTags(), RecipeImage.detail(r.getCdnImageUrl()), r.getServings(),
                 r.getPrepTimeMinutes(), r.getCookTimeMinutes(), r.getSource(), r.getSourceUrl(),
                 presentation.description(r.getDescription()), ings, steps,
                 presentation.shortName(r.getMenuName()), null, presentation.highlights(r.getTags(), false), null,
-                allergyMatches(userId, r.getMenuName(), rows)
+                allergyMatches(userId, r.getMenuName(), rows),
+                r.getCdnImageUrl() == null ? null : credit(r.getImageCredit())
         );
+    }
+
+    /** เครดิตจาก recipe.image_credit — ข้อมูลไม่ครบ/ลิงก์ไม่ใช่ http(s) → null */
+    private static RecipeDetail.ImageCredit credit(JsonNode c) {
+        if (c == null || !c.isObject()) return null;
+        String site = c.path("site").asText("").strip(), who = c.path("photographer").asText("").strip();
+        String url = RecipePresentation.safeHttpUrl(c.path("url").asText(null));
+        return site.isEmpty() || who.isEmpty() || url == null ? null : new RecipeDetail.ImageCredit(site, who, url);
     }
 
     private RecipeDetail.Ingredient toIngredient(RecipeIngredient ri, ProductRepository.IngredientMedia m,

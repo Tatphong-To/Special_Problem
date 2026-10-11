@@ -193,7 +193,8 @@ class TrendsControllerTest {
             assertThat(r.get("foodGroups").toString()).contains("mineral");
             assertThat(blocked).doesNotContain(id);
             assertThat(suspects.isExcluded(id)).isFalse();
-            assertThat(r.get("imageUrl").asText()).startsWith("http");
+            // รูปของเราเท่านั้น (V18): ยังไม่มี → null, มี → Cloudinary — ไม่ส่งรูป aroifin แล้ว
+            assertThat(r.get("imageUrl").isNull() || r.get("imageUrl").asText().startsWith("https://res.cloudinary.com/")).isTrue();
             assertThat(names.add(r.get("name").asText())).isTrue();
             assertThat(jdbc.queryForObject("""
                     SELECT count(*) FROM recipe_ingredient ri JOIN ingredient_food_group g ON g.ingredient_id = ri.ingredient_id

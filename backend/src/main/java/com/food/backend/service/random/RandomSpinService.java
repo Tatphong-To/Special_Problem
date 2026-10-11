@@ -1,5 +1,6 @@
 package com.food.backend.service.random;
 
+import com.food.backend.service.recipe.RecipeImage;
 import com.food.backend.config.RandomPickProperties;
 import com.food.backend.config.RandomSpinProperties;
 import com.food.backend.domain.recipe.Recipe;
@@ -140,7 +141,7 @@ public class RandomSpinService {
     public RecipeCard card(UUID recipeId) {
         Recipe r = recipes.findById(recipeId).orElseThrow(() -> new NotFoundException("recipe"));
         return new RecipeCard(r.getMenuId(), presentation.shortName(r.getMenuName()), r.getMenuName(),
-                presentation.description(r.getDescription()), r.getImageUrl(), null,
+                presentation.description(r.getDescription()), RecipeImage.detail(r.getCdnImageUrl()), null,
                 presentation.highlights(r.getTags(), false));
     }
 

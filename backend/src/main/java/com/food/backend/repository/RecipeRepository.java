@@ -12,11 +12,15 @@ import java.util.UUID;
 
 public interface RecipeRepository extends JpaRepository<Recipe, UUID> {
 
-    /** ข้อมูลเบาๆ สำหรับรูปแบนเนอร์หน้าโหมดสุ่ม (จัดอันดับตามโปรไฟล์ความชอบ) */
-    record BannerCandidate(UUID id, String name, String imageUrl, com.fasterxml.jackson.databind.JsonNode tags) {
+    /**
+     * ข้อมูลเบาๆ สำหรับรูปแบนเนอร์หน้าโหมดสุ่ม (จัดอันดับตามโปรไฟล์ความชอบ).
+     * imageUrl = recipe.image_url เดิม (ใช้คัดเมนูเท่านั้น), cdnImageUrl = รูปของเราที่ส่งให้หน้าเว็บ (ไม่มี → null)
+     */
+    record BannerCandidate(UUID id, String name, String imageUrl, com.fasterxml.jackson.databind.JsonNode tags,
+                           String cdnImageUrl) {
     }
 
-    @Query("select new com.food.backend.repository.RecipeRepository$BannerCandidate(r.menuId, r.menuName, r.imageUrl, r.tags) "
+    @Query("select new com.food.backend.repository.RecipeRepository$BannerCandidate(r.menuId, r.menuName, r.imageUrl, r.tags, r.cdnImageUrl) "
             + "from Recipe r where r.imageUrl is not null and r.imageUrl <> ''")
     List<BannerCandidate> findBannerCandidates();
 

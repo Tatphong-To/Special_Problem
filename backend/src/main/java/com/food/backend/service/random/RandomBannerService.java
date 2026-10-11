@@ -1,5 +1,6 @@
 package com.food.backend.service.random;
 
+import com.food.backend.service.recipe.RecipeImage;
 import com.food.backend.config.RandomSpinProperties;
 import com.food.backend.repository.RecipeRepository;
 import com.food.backend.repository.RecipeRepository.BannerCandidate;
@@ -60,6 +61,6 @@ public class RandomBannerService {
             Collections.shuffle(others, ThreadLocalRandom.current());
             others.stream().limit(props.bannerSize() - picked.size()).forEach(picked::add);
         }
-        return picked.stream().map(c -> new BannerItem(c.id(), c.name(), c.imageUrl())).toList();
+        return picked.stream().map(c -> new BannerItem(c.id(), c.name(), RecipeImage.detail(c.cdnImageUrl()))).toList();
     }
 }

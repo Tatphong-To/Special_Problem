@@ -31,7 +31,7 @@ class RandomMenuPickerTest {
     }
 
     private static BannerCandidate c(String name, String image, String... tags) {
-        return new BannerCandidate(UUID.nameUUIDFromBytes(name.getBytes()), name, image, JSON.valueToTree(List.of(tags)));
+        return new BannerCandidate(UUID.nameUUIDFromBytes(name.getBytes()), name, image, JSON.valueToTree(List.of(tags)), null);
     }
 
     private static final List<BannerCandidate> MENU = List.of(

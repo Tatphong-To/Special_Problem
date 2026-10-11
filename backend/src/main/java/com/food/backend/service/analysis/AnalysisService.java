@@ -1,5 +1,6 @@
 package com.food.backend.service.analysis;
 
+import com.food.backend.service.recipe.RecipeImage;
 import com.food.backend.api.analysis.dto.AnalysisDtos.*;
 import com.food.backend.config.AnalysisProperties;
 import com.food.backend.config.AnalysisProperties.FoodGroup;
@@ -230,7 +231,7 @@ public class AnalysisService {
         Map<UUID, Facts> facts = menus.of(recIds);
         List<RecommendedMenu> recs = recIds.stream().map(facts::get).filter(Objects::nonNull)
                 .map(f -> new RecommendedMenu(f.id(), presentation.shortName(f.menuName()), f.menuName(),
-                        RecipePresentation.safeHttpUrl(f.imageUrl()), null)).toList();
+                        RecipeImage.card(f.cdnImageUrl()), null)).toList();
 
         return new Result(a.getId(), a.getAnalysisDate(), a.getStatus().name(), person,
                 done ? marks(new HashSet<>(present)) : List.of(), missing, done && missing.isEmpty(), scores,

@@ -1916,3 +1916,16 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   เทียบ checklist.xlsx (อ่านไฟล์อย่างเดียว ไม่แตะ DB/Cloudinary): ทำแล้ว x/710 + ตามประเภท, ชื่อไฟล์ไม่ใช่ id ใน checklist, นามสกุลไม่รองรับ,
   id ซ้ำ (หลายไฟล์ต่อเมนู), ไม่ใช่รูป/ไฟล์เสีย (PIL verify), ด้านสั้น < 400px, ใหญ่ > 15MB, ยังไม่กรอกแหล่งที่มา/เว็บ/ช่างภาพ (บอกช่องที่ขาด),
   เตือนรูปเหมือนกันทุกพิกเซลแต่คนละเมนู. inspect() คืนผลให้สคริปต์อัปโหลดใช้ (เฉพาะรูปที่ผ่าน + เครดิตครบ) · unittest 6/6
+
+## 2026-10-11 (รูปเมนูของเรา — E: DB + backend)
+- [db/migration/V18__recipe_cdn_image.sql (ใหม่ — apply แล้วผ่าน backend เทสต์ 8082), domain/recipe/Recipe, service/recipe/RecipeImage (ใหม่),
+  RecipeSummary, RecipeDetail (+ imageCredit ต่อท้าย), RecipeQueryService, RecipeSearchService, RandomSpinService, RandomBannerService,
+  RecipeRepository.BannerCandidate (+ cdnImageUrl), MenuFacts.Facts (+ cdnImageUrl), MenuIndex, AnalysisService, DayMeals]
+  recipe.cdn_image_url (varchar 500) + recipe.image_credit (jsonb {site, photographer, url}); image_url เดิมไม่แตะ.
+  ทุก API ที่คืนรูปเมนูใช้ cdn_image_url ผ่าน RecipeImage: การ์ด/รายการ = c_limit,w_600,f_auto,q_auto, รูปหลักหน้ารายละเอียด/จานหน้าสุ่ม
+  (ผลสุ่ม + แบนเนอร์) = c_limit,w_1200,f_auto,q_auto (แทรกหลัง /image/upload/); ไม่มีรูปของเรา → null (ไม่ส่งรูป aroifin แล้ว → หน้าเว็บภาพสำรอง).
+  ตัวคัดเมนูที่เคยใช้ "มีรูป" (แบนเนอร์/สุ่ม/แชต AI/เมนูแนะนำ) ยังดู image_url เดิม — ไม่งั้นทุกฟีเจอร์ว่างจนกว่าจะมีรูปของเรา.
+  GET /api/recipes/{id}: imageCredit = {site, photographer, url} เฉพาะเมนูที่มีรูปของเราและเครดิตครบ/ลิงก์ http(s), ไม่งั้น null.
+- เทสต์: RecipeImageTest 3, RecipeCdnImageTest 3 (ใส่ค่าให้ 1 เมนูชั่วคราว: detail = w_1200 + เครดิต + sourceUrl, ไม่มีรูป = null ไม่มี wp-content,
+  search/list = w_600 หรือ null) · AnalysisControllerTest / TrendsControllerTest ปรับข้อ "imageUrl ขึ้นต้น http" → null หรือ Cloudinary ·
+  mvnw test ทั้งชุด 307 ผ่าน

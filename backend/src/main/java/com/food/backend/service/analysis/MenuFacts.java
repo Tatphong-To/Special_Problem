@@ -19,8 +19,12 @@ import java.util.*;
 @Component
 public class MenuFacts {
 
+    /**
+     * @param imageUrl    recipe.image_url เดิม (ใช้คัดเมนูที่มีรูป เท่านั้น — ไม่ส่งให้หน้าเว็บ)
+     * @param cdnImageUrl รูปของเราบน Cloudinary (ยังไม่ย่อ) — ส่งให้หน้าเว็บผ่าน RecipeImage
+     */
     public record Facts(UUID id, String menuName, String imageUrl, JsonNode tags, List<String> groups,
-                        boolean fried, boolean processed, boolean dessert) {
+                        boolean fried, boolean processed, boolean dessert, String cdnImageUrl) {
     }
 
     private final JdbcTemplate jdbc;
@@ -69,7 +73,7 @@ public class MenuFacts {
         }
 
         Map<UUID, Facts> out = new LinkedHashMap<>();
-        query("SELECT r.menu_id, r.menu_name, r.image_url, r.tags::text FROM recipe r " + where + " ORDER BY r.menu_id",
+        query("SELECT r.menu_id, r.menu_name, r.image_url, r.tags::text, r.cdn_image_url FROM recipe r " + where + " ORDER BY r.menu_id",
                 ids, null, rs -> {
                     UUID id = rs.getObject(1, UUID.class);
                     JsonNode tags = parse(rs.getString(4));
@@ -78,7 +82,7 @@ public class MenuFacts {
                     out.put(id, new Facts(id, rs.getString(2), rs.getString(3), tags,
                             rules.ordered(groups.getOrDefault(id, Set.of())),
                             tagSet.stream().anyMatch(fried::contains), processed.contains(id),
-                            tagSet.stream().anyMatch(sweet::contains)));
+                            tagSet.stream().anyMatch(sweet::contains), rs.getString(5)));
                 });
         return out;
     }

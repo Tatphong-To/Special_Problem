@@ -1,5 +1,6 @@
 package com.food.backend.service.analysis;
 
+import com.food.backend.service.recipe.RecipeImage;
 import com.food.backend.domain.activity.UserMealLog;
 import com.food.backend.domain.recipe.Recipe;
 import com.food.backend.domain.recipe.UserRecipeLike;
@@ -67,7 +68,7 @@ public class DayMeals {
             if (e != null && e.isExcluded()) continue;
             String slot = e != null && e.getMealSlot() != null ? e.getMealSlot() : rules.mealSlot(l.getCreatedAt()).key();
             Recipe r = l.getRecipe();
-            out.add(new Entry(l.getId(), LIKE, r.getMenuId(), r.getMenuName(), r.getImageUrl(), l.getCreatedAt(), slot));
+            out.add(new Entry(l.getId(), LIKE, r.getMenuId(), r.getMenuName(), RecipeImage.card(r.getCdnImageUrl()), l.getCreatedAt(), slot));
         }
         List<UserMealLog> manual = logs.findManual(userId, date).stream()
                 .filter(m -> !m.isExcluded() && m.getMenuId() != null).toList();
@@ -76,7 +77,7 @@ public class DayMeals {
         for (UserMealLog m : manual) {
             Recipe r = byId.get(m.getMenuId());
             if (r == null) continue;
-            out.add(new Entry(m.getId(), MANUAL, r.getMenuId(), r.getMenuName(), r.getImageUrl(), m.getConsumedAt(),
+            out.add(new Entry(m.getId(), MANUAL, r.getMenuId(), r.getMenuName(), RecipeImage.card(r.getCdnImageUrl()), m.getConsumedAt(),
                     m.getMealSlot()));
         }
         out.sort(Comparator.comparingInt((Entry e) -> rules.slotOrder(e.slot()))

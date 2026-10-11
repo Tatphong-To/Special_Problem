@@ -1,5 +1,6 @@
 package com.food.backend.service.browse;
 
+import com.food.backend.service.recipe.RecipeImage;
 import com.food.backend.api.browse.dto.RecipeSearchItem;
 import com.food.backend.service.allergy.AllergyService;
 import com.food.backend.service.analysis.MenuFacts;
@@ -21,7 +22,7 @@ public class RecipeSearchService {
     public static final int MIN_LENGTH = 2;
     private static final int MAX_LENGTH = 50;
 
-    private record Row(UUID id, String menuName, String shortName, String imageUrl) {
+    private record Row(UUID id, String menuName, String shortName, String cdnImageUrl) {
     }
 
     private final JdbcTemplate jdbc;
@@ -48,7 +49,7 @@ public class RecipeSearchService {
 
         Set<UUID> blocked = allergies.blockedMenus(userId);
         List<Row> rows = new ArrayList<>();
-        jdbc.query("SELECT menu_id, menu_name, image_url FROM recipe WHERE menu_name ILIKE ?", rs -> {
+        jdbc.query("SELECT menu_id, menu_name, cdn_image_url FROM recipe WHERE menu_name ILIKE ?", rs -> {
             UUID id = rs.getObject(1, UUID.class);
             if (suspects.isExcluded(id) || blocked.contains(id)) return;
             String name = rs.getString(2);
@@ -63,7 +64,7 @@ public class RecipeSearchService {
         Map<UUID, MenuFacts.Facts> facts = menus.of(top.stream().map(Row::id).toList());
         return top.stream().map(r -> {
             MenuFacts.Facts f = facts.get(r.id());
-            return new RecipeSearchItem(r.id(), r.shortName(), r.menuName(), RecipePresentation.safeHttpUrl(r.imageUrl()),
+            return new RecipeSearchItem(r.id(), r.shortName(), r.menuName(), RecipeImage.card(r.cdnImageUrl()),
                     f == null ? List.of() : f.groups());
         }).toList();
     }

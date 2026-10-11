@@ -37,6 +37,15 @@ public class Recipe {
     @Column(name = "image_url", length = 500)
     private String imageUrl;
 
+    /** รูปของเราบน Cloudinary (V18) — null = ยังไม่มีรูป; เขียนโดยสคริปต์ recipe_images เท่านั้น */
+    @Column(name = "cdn_image_url", length = 500)
+    private String cdnImageUrl;
+
+    /** เครดิตรูป {"site", "photographer", "url"} (V18) */
+    @Type(JsonType.class)
+    @Column(name = "image_credit", columnDefinition = "jsonb")
+    private JsonNode imageCredit;
+
     private Integer servings;
 
     @Column(columnDefinition = "text")

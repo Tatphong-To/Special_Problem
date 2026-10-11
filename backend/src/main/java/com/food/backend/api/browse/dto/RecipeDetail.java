@@ -16,6 +16,8 @@ import java.util.UUID;
  * @param highlights  ป้ายจาก tag (logic เดียวกับการ์ดผลสุ่ม)
  * @param nutrition   ยังไม่มีข้อมูล → null
  * @param allergyMatches login และเมนูมีอาหารที่ผู้ใช้แพ้ → วัตถุดิบ/คำที่ตรง (เรียงตามสูตร); ไม่ login/ไม่ตรง → null
+ * @param imageCredit เครดิตรูปของเรา (เว็บรูปฟรี) — ไม่มีรูปของเรา/ข้อมูลไม่ครบ → null
+ * imageUrl = รูปของเราบน Cloudinary ขนาดรูปหลัก (RecipeImage.detail) — ยังไม่มี → null; sourceUrl = บทความสูตรต้นทาง (aroifin.com)
  */
 public record RecipeDetail(
         UUID id,
@@ -34,8 +36,13 @@ public record RecipeDetail(
         String calories,
         List<Chip> highlights,
         Nutrition nutrition,
-        List<String> allergyMatches
+        List<String> allergyMatches,
+        ImageCredit imageCredit
 ) {
+    /** "ภาพโดย {photographer} จาก {site}" ลิงก์ไป url (หน้ารูปบนเว็บต้นทาง) */
+    public record ImageCredit(String site, String photographer, String url) {
+    }
+
     /**
      * @param imageUrl รูปจากสินค้าที่จับคู่ได้ (Lotus/Big C) — ไม่มี → null
      * @param linkUrl  ลิงก์สินค้า http/https เท่านั้น — ไม่มี/ไม่ปลอดภัย → null
