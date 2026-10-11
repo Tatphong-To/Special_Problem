@@ -2023,3 +2023,11 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - ทดลอง API จริง 3 เมนูผ่านหน้าเว็บ (Playwright): กะเพรา ← Unsplash (1440×1920), เห็ดเข็มทองทอด ← Pixabay (1280×853), ส้มผัก ข้าม, ← กลับมาที่ส้มผัก;
   เบราว์เซอร์ขอรูปจาก images.unsplash.com / pixabay.com เท่านั้น; check_images ผ่าน. แล้วลบรูป 2 ไฟล์ + คืน checklist จากสำเนาก่อนทดลอง
   (md5 ตรงเดิม) + ลบ backup ของรอบทดลอง
+
+## 2026-10-11 (ซ่อนสูตรที่ซ้ำ 2 สูตร)
+- [backend/.../recipe-quality/suspect-recipes.txt, SuspectRecipesTest, scraper/processing/images/check_images.py,
+  scraper/tests/test_recipe_images_check.py] กุ้งย่างเนย #99 (070ce2da) ซ้ำ #98 (5d97b26d) และกุ้งเต้น #104 (87d53b61) ซ้ำ #103 (5f6f40b9)
+  — วัตถุดิบเหมือนกันทุกอย่าง ชื่อบทความเกือบตรงกัน; ความนิยมเท่ากัน (ถูกใจ 0 สุ่ม 0) → เหลือสูตรแรก ซ่อนสูตรหลัง (ซ่อนจากสุ่ม/แบนเนอร์/
+  แชต AI/ค้นหา/เมนูแนะนำ ตามกลไกเดิม — backend ต้อง restart ถึงอ่านรายการใหม่). check_images ไม่นับเมนูในรายการซ่อน (708 เมนู) และรายงาน
+  รูปของเมนูนั้นแยก "ไม่นับ/ไม่อัปโหลด" — รูป #99 ที่เจ้าของเลือกไว้ใน incoming ไม่ได้ลบ · SuspectRecipesTest 3, ReviewMeals 6, Analysis 9,
+  Trends 4 ผ่าน

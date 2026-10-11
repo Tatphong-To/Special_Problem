@@ -105,6 +105,16 @@ class CheckImagesTest(unittest.TestCase):
         row = common.read_checklist(self.dir / "old.xlsx")[A]
         self.assertEqual((row["source"], row["site"], row["photographer"]), ("https://www.pexels.com/photo/1/", "Pexels", "Ann"))
 
+    def test_hidden_menu_not_counted_and_not_ready(self):
+        image(self.dir / f"{A}.jpg")
+        image(self.dir / f"{B}.jpg", color=(9, 9, 9))
+        rep = check_images.inspect(self.dir, rows(), hidden={B})
+        self.assertEqual(rep.total, 4)
+        self.assertEqual(set(rep.ready), {A})
+        self.assertEqual(rep.hidden, [f"{B}.jpg"])
+        self.assertEqual(rep.bad_name, [])
+        self.assertIn("ซ่อนแล้ว", check_images.render(rep))
+
     def test_same_pixels_on_two_menus_is_only_a_warning(self):
         image(self.dir / f"{A}.png")
         image(self.dir / f"{B}.png")   # พิกเซลเดียวกัน คนละไฟล์ (PNG ไม่ lossy)

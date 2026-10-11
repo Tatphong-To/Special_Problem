@@ -40,6 +40,7 @@ class Report:
     too_big: list[tuple[str, int]] = field(default_factory=list)
     missing_credit: dict[str, list[str]] = field(default_factory=dict)
     same_pixels: list[list[str]] = field(default_factory=list)      # กลุ่ม id ที่รูปเหมือนกันทุกพิกเซล
+    hidden: list[str] = field(default_factory=list)                 # รูปของเมนูในรายการซ่อน (suspect-recipes.txt) — ไม่นับ/ไม่อัปโหลด
     types: dict[str, str] = field(default_factory=dict)
 
     @property
@@ -65,8 +66,13 @@ def _read_image(f: ImageFile) -> str | None:
         return type(exc).__name__
 
 
-def inspect(incoming: Path = common.INCOMING, checklist: dict[str, dict] | None = None) -> Report:
+def inspect(incoming: Path = common.INCOMING, checklist: dict[str, dict] | None = None,
+            hidden: set[str] | None = None) -> Report:
+    """hidden = menu_id ในรายการซ่อน (ค่าเริ่มต้นอ่านจาก backend) — ไม่นับในความคืบหน้า และรูปของเมนูนั้นไม่อัปโหลด"""
     rows = common.read_checklist() if checklist is None else checklist
+    hidden = common.suspect_ids() if hidden is None else hidden
+    hidden_rows = {m for m in rows if m in hidden}
+    rows = {m: r for m, r in rows.items() if m not in hidden}
     rep = Report(total=len(rows))
     for mid, row in rows.items():
         t = row.get("type") or "อื่น ๆ"
@@ -82,6 +88,9 @@ def inspect(incoming: Path = common.INCOMING, checklist: dict[str, dict] | None 
                 rep.bad_ext.append(p.name)
                 continue
             stem = p.stem.strip().lower()
+            if stem in hidden_rows or stem in hidden:
+                rep.hidden.append(p.name)
+                continue
             if stem not in rows:
                 rep.bad_name.append(p.name)
                 continue
@@ -131,6 +140,7 @@ def render(rep: Report, rows: dict[str, dict] | None = None) -> str:
                 lines.append(f"  … อีก {len(items) - 30} รายการ")
 
     section("ชื่อไฟล์ผิด — ไม่ใช่ id ใน checklist (ต้องเป็น <id>.jpg)", rep.bad_name)
+    section("รูปของเมนูที่ซ่อนแล้ว (suspect-recipes.txt) — ไม่นับ/ไม่อัปโหลด ลบทิ้งได้", rep.hidden)
     section("นามสกุลไม่รองรับ (ใช้ .jpg .jpeg .png .webp)", rep.bad_ext)
     section("id ซ้ำ — เมนูเดียวมีหลายไฟล์ ให้เหลือไฟล์เดียว", [f"{mid} {name(mid)}: {', '.join(v)}" for mid, v in rep.duplicate_ids.items()])
     section("ไม่ใช่ไฟล์รูป / ไฟล์เสีย", rep.not_image)
