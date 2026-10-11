@@ -37,6 +37,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
     excel/food_database.xlsx   # ปลายทาง export ของ build_database.py (multi-sheet: recipes/products/nutrition)
     backup/            # local เท่านั้น (.git/info/exclude) — pg_dump/CSV สำรองก่อนแก้ข้อมูลใน DB
   scraper/             # Python — เก็บ/ประมวลผลข้อมูลดิบ
+    db.py              # ต่อ Postgres ของทุกสคริปต์ (API แบบ psycopg2 ผ่าน docker exec psql — psycopg2 ถูก Windows บล็อก)
     scrapers/
       base_scraper.py
       ingredient/{bigc.py, lotus.py}
@@ -209,8 +210,9 @@ Special_Problem/      # working dir (branch: Natcha-Update)
      (เฉพาะ recipe.cdn_image_url / image_credit — เจ้าของอนุมัติ 2026-10-11) เท่านั้น
    - รูปเมนูที่หน้าเว็บแสดง = รูปของเราบน Cloudinary (recipe.cdn_image_url) เท่านั้น ไม่มี → ภาพสำรอง; recipe.image_url (aroifin) ห้ามทับ —
      ยังใช้คัดเมนูที่มีรูป (สุ่ม/แบนเนอร์/แชต AI/เมนูแนะนำ)
-   - psycopg2 โหลดไม่ได้บนเครื่องนี้ (Windows Application Control บล็อก DLL ของ libpq, 2026-10-11) — สคริปต์ใหม่คุย DB ผ่าน
-     `docker exec mealrec-postgres psql` (ดู `processing/images/common.py`)
+   - psycopg2 โหลดไม่ได้บนเครื่องนี้ (Windows Application Control บล็อก DLL ของ libpq, 2026-10-11) — สคริปต์ Python ทุกตัวต่อ DB
+     ผ่าน `scraper/db.py` (API แบบ psycopg2: connect/cursor/execute/execute_values บน `docker exec mealrec-postgres psql`
+     session เดียวต่อ connection; ชื่อ DB/ผู้ใช้จาก backend/.env) — ห้าม import psycopg2 ในโค้ดใหม่
    - ก่อนเขียน DB ทุกครั้ง: ต้องสำรองข้อมูล, ทดลองรันแบบย้อนกลับ (dry-run), ห้ามเปลี่ยน `recipe.menu_id` (id ของเมนู)
      และต้องได้รับอนุมัติจากเจ้าของโปรเจกต์ก่อน `--commit`
 6. **ห้ามลบ/เขียนทับข้อมูลใน `data/raw/`** โดยไม่ backup — ข้อมูลดิบมีค่า ใช้เวลา scrape นาน
@@ -249,7 +251,7 @@ python -m scraper.main --rescrape-aroifin scraper/data/audit/<urls>.txt
 python -m scraper.main --clean aroifin && python -m scraper.main --match
 python -m scraper.processing.load.recipe_refresh --urls <urls>.txt --old-master <ingredient_master.csv ก่อน match>
 # ตรวจคุณภาพข้อมูล / เทสต์ scraper
-# ข้อมูลสาธิตส่วน "แนวโน้มของคุณ" (รันเมื่อสั่งเอง, ต้องตั้ง $MEALREC_DSN ให้ตรง backend/.env)
+# ข้อมูลสาธิตส่วน "แนวโน้มของคุณ" (รันเมื่อสั่งเอง) — DB ผ่าน scraper.db อ่านชื่อ DB/ผู้ใช้จาก backend/.env เอง
 python -m scraper.processing.load.demo_analyses --user <username> [--days 30] [--seed N] --commit
 python -m scraper.processing.load.demo_analyses --user <username> --delete --commit
 # รูปเมนูของเรา (recipe_images/README.md) — ค่าเชื่อมต่ออ่านจาก backend/.env เอง
@@ -275,7 +277,7 @@ cd tests/e2e && python ui_random.py              # ชุดเดียว (ven
 bash tests/e2e/run_suites.sh [ชุด ...]           # ทุกชุด/บางชุด — log + ภาพหน้าจออยู่ใน tests/e2e/shots/ (.gitignore)
 
 # postgres (docker) — DB mealrec / user mealrec_user / pass mealrec_pass @ localhost:5432
-#   เครื่องนี้: docker-compose.override.yml map เป็น localhost:5434 — loader ใช้ $MEALREC_DSN (ตั้งให้ตรง backend/.env)
+#   เครื่องนี้: docker-compose.override.yml map เป็น localhost:5434 — สคริปต์ Python ต่อผ่าน scraper.db (docker exec psql) ไม่ใช้พอร์ต
 #   ⚠️ รัน docker compose จาก D:\Special_Problem เท่านั้น (project = special_problem → volume special_problem_mealrec_pgdata)
 #      ห้าม docker compose down -v
 docker compose up -d postgres
@@ -290,7 +292,7 @@ docker exec -it mealrec-postgres psql -U mealrec_user -d mealrec
 
 | บริการ | พอร์ต (host) | ใช้ทำอะไร |
 |---|---|---|
-| PostgreSQL (`mealrec-postgres`) | **5434** → 5432 ใน container | DB หลัก (`DB_URL` ใน backend/.env, `$MEALREC_DSN` ของ scraper); map ผ่าน docker-compose.override.yml (local) |
+| PostgreSQL (`mealrec-postgres`) | **5434** → 5432 ใน container | DB หลัก (`DB_URL` ใน backend/.env; สคริปต์ scraper ต่อผ่าน `scraper.db`); map ผ่าน docker-compose.override.yml (local) |
 | pgAdmin (`mealrec-pgadmin`) | 5050 | ดูตารางผ่านเว็บ (ภายใน docker ต่อ host `postgres:5432`) |
 | Backend (Spring Boot) | 8080 | backend ที่เจ้าของรันเอง |
 | Backend สำหรับเทสต์ (agent) | 8082 | `spring-boot:run --server.port=8082` ระหว่างรันเทสต์ API/Playwright แล้วปิด |

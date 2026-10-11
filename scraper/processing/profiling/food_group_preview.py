@@ -4,12 +4,13 @@
 `data/match/ingredient_food_group.csv` (ชื่อ ingredient_master เป็น UNIQUE) → หมู่ของเมนู = union ของหมู่วัตถุดิบ.
 เขียนผลไว้ที่ `data/audit/recipe_food_groups_preview.csv` และพิมพ์สรุป — ไม่เขียน DB.
 
-    MEALREC_DSN=postgresql://... python -m scraper.processing.profiling.food_group_preview
+    python -m scraper.processing.profiling.food_group_preview
+
+DB: scraper.db (psql ผ่าน docker container ของ docker-compose — psycopg2 ถูก Windows บล็อก); ชื่อ DB/ผู้ใช้จาก backend/.env
 """
 
 from __future__ import annotations
 
-import os
 import random
 
 import pandas as pd
@@ -17,7 +18,6 @@ import pandas as pd
 from scraper.config import DATA_DIR, MATCH_DIR
 from scraper.processing.match.build_food_groups import GROUPS
 
-DSN = os.environ.get("MEALREC_DSN", "postgresql://mealrec_user:mealrec_pass@localhost:5432/mealrec")
 FOOD_GROUP_CSV = MATCH_DIR / "ingredient_food_group.csv"
 OUT_CSV = DATA_DIR / "audit" / "recipe_food_groups_preview.csv"
 
@@ -31,9 +31,9 @@ ORDER BY r.menu_name, ri.position
 
 
 def fetch() -> pd.DataFrame:
-    import psycopg2
+    from scraper import db
 
-    with psycopg2.connect(DSN) as conn, conn.cursor() as cur:
+    with db.connect() as conn, conn.cursor() as cur:
         cur.execute("SET TRANSACTION READ ONLY")
         cur.execute(SQL)
         return pd.DataFrame(cur.fetchall(), columns=["menu_id", "menu_name", "ingredient"])

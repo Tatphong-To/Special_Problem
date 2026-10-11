@@ -1967,3 +1967,19 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - [docs/AGENTS.md] โครงสร้าง (recipe_images/, processing/images/, load/recipe_images.py, V18), กติกาข้อ 5 เพิ่ม recipe_images.py /
   demo_analyses.py ในรายการที่เขียน DB ได้ + รูปเมนู = cdn_image_url เท่านั้น (image_url ห้ามทับ ใช้คัดเมนู) + psycopg2 ถูกบล็อก → psql ผ่าน docker,
   คำสั่งที่ใช้บ่อย · scraper unittest ทั้งหมด 43 ผ่าน
+
+## 2026-10-11 (ต่อ DB ของสคริปต์ Python ผ่านโมดูลกลาง scraper/db.py แทน psycopg2)
+- [scraper/db.py (ใหม่), scraper/tests/test_db.py (ใหม่), processing/load/{db_loader, recipe_refresh, demo_analyses}.py,
+  processing/profiling/{recipe_consistency, food_group_preview}.py, processing/images/common.py, scraper/requirements.txt (− psycopg2-binary),
+  tests/e2e/{e2e_config.py (− dsn()), test_demo_script.py, README.md}, .gitignore (recipe_images/~$* = ไฟล์ล็อกตอนเปิดใน Excel), docs/AGENTS.md]
+  psycopg2 โหลดไม่ได้บนเครื่องนี้ (Windows Application Control บล็อก DLL ของ libpq) → scraper/db.py ให้ API แบบที่สคริปต์เดิมใช้
+  (connect, cursor, execute %s/%(name)s, executemany, fetchone/fetchall/fetchmany, rowcount, commit/rollback, with-block,
+  execute_values, execute_batch) บน `docker exec -i mealrec-postgres psql` 1 session ต่อ connection (AUTOCOMMIT off = transaction
+  แบบ psycopg2; error อ่านจาก LAST_ERROR_MESSAGE ทีละคำสั่ง → DatabaseError; ROW_COUNT ทีละคำสั่ง). ผลลัพธ์อ่านผ่าน row_to_json
+  (int/Decimal/bool/list/dict ตามชนิด, date/timestamp → date/datetime, คอลัมน์ชื่อซ้ำไม่หาย). ชื่อ DB/ผู้ใช้จาก backend/.env
+  ($MEALREC_DSN เลิกใช้). สคริปต์เดิมเปลี่ยนแค่ import + connect; images/common ใช้ backend_env/psql/query/lit จาก db.py (ไม่มีโค้ดซ้ำ)
+- ทดสอบ: unittest scraper 47 ผ่าน (+ test_db 4: ค่าคงที่ SQL, %s/%(name)s/%%, ห่อคำสั่งที่มีผล, ชนิดข้อมูลของแถว) ·
+  ลองกับ DB จริง: transaction/rollback, execute_values (+ RETURNING), execute_batch rowcount, error ข้อความถูก ·
+  tests/e2e/test_demo_script 13/13 (บัญชีทดสอบ DemoT/DemoO: dry-run ROLLBACK ไม่บันทึก, --commit 28 วัน, กันรันซ้ำ, --delete, ผลจริงไม่ถูกแตะ;
+  ลบบัญชีแล้ว) · db_loader dry-run ต่อ DB ได้ (หยุดที่ "target tables not empty" ตามออกแบบ) · recipe_consistency / food_group_preview
+  อ่าน DB ได้ (ไฟล์ audit ที่เปลี่ยนจากข้อมูลล่าสุดคืนค่าเดิม ไม่ commit) · recipe_refresh: compile ผ่าน (ต้องมีไฟล์ rescrape จาก aroifin จึงไม่ได้รันจริง)

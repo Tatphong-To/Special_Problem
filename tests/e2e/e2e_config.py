@@ -7,12 +7,10 @@ URL/พอร์ตอ่านจาก env (ค่าเริ่มต้น 
   E2E_MAILPIT   http://localhost:8025   (Mailpit web/API — SMTP 1025)
 รหัสผ่านของบัญชีทดสอบ (สร้างแล้วลบทุกรอบ) สุ่มใหม่ทุกครั้งที่รัน ตามกฎ backend (9 ตัว: a-z, A-Z, อักขระพิเศษ อย่างละ 1 + ตัวเลข 6)
 หรือกำหนดเองด้วย E2E_TEST_PASSWORD / E2E_TEST_NEW_PASSWORD.
-DB: เข้าผ่าน `docker exec <E2E_PG_CONTAINER> psql` (ไม่ใช้รหัสผ่าน) หรือ DSN จาก $MEALREC_DSN / backend/.env (ดู dsn())
+DB: เข้าผ่าน `docker exec <E2E_PG_CONTAINER> psql` (ไม่ใช้รหัสผ่าน) — สคริปต์ใน scraper ใช้ scraper.db แบบเดียวกัน
 """
 import os
 import random
-import re
-from urllib.parse import quote
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -57,17 +55,6 @@ def backend_env() -> dict:
                 k, v = line.split("=", 1)
                 out[k.strip()] = v.strip()
     return out
-
-
-def dsn() -> str:
-    """DSN ของ Postgres สำหรับสคริปต์ Python ในโปรเจกต์: $MEALREC_DSN ก่อน ไม่งั้นสร้างจาก DB_URL/DB_USERNAME/DB_PASSWORD ใน backend/.env"""
-    if os.environ.get("MEALREC_DSN"):
-        return os.environ["MEALREC_DSN"]
-    env = backend_env()
-    m = re.match(r"jdbc:postgresql://([^/]+)/(\w+)", env.get("DB_URL", ""))
-    if not m or "DB_USERNAME" not in env:
-        raise SystemExit("ตั้ง $MEALREC_DSN หรือ DB_URL/DB_USERNAME/DB_PASSWORD ใน backend/.env ก่อน")
-    return f"postgresql://{quote(env['DB_USERNAME'])}:{quote(env.get('DB_PASSWORD', ''))}@{m.group(1)}/{m.group(2)}"
 
 
 def shots(name: str) -> str:

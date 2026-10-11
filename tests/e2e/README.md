@@ -42,7 +42,6 @@ python -m playwright install chromium           # ครั้งแรกคร
 | `E2E_MOCK_LLM` / `E2E_MAILPIT` | `http://localhost:11501` / `http://localhost:8025` | Ollama จำลอง / Mailpit |
 | `E2E_PG_CONTAINER` | `mealrec-postgres` | container ของ Postgres |
 | `E2E_TEST_PASSWORD` / `E2E_TEST_NEW_PASSWORD` | สุ่มใหม่ทุกครั้ง (กฎ 9 ตัวของ backend) | รหัสผ่านของบัญชีทดสอบ |
-| `MEALREC_DSN` | สร้างจาก `DB_URL`/`DB_USERNAME`/`DB_PASSWORD` ใน `backend/.env` | เฉพาะ `test_demo_script` |
 | `E2E_PYTHON` | `scraper/.venv/Scripts/python(.exe)` | Python ที่ใช้ใน `run_suites.sh` / `test_demo_script` |
 
 ทุกค่าอยู่ใน `e2e_config.py` และในโค้ดไม่มี secret
@@ -78,7 +77,7 @@ bash run_suites.sh ui_random ui_spin2    # เฉพาะบางชุด
 | `ui_analysis_result` | หน้าผลวิเคราะห์: การ์ด 5 หมู่ เขียว/แดง + contrast, ไอคอนคะแนนเป็นรูป (โหลดไม่ได้ → emoji), กรอบคำแนะนำกว้างเท่าการ์ดคะแนน | |
 | `ui_history`, `ui_dashboard`, `ui_dashboard_data`, `ui_trends` | ประวัติ, Dashboard, แนวโน้ม | |
 | `ui_bmi` | BMI ในหน้าโปรไฟล์ (ดู / ขณะพิมพ์ — ตรงกับ backend ที่ขอบเกณฑ์) + การ์ด BMI ใน Dashboard | |
-| `test_demo_script` | สคริปต์ข้อมูลสาธิต `scraper.processing.load.demo_analyses` (สร้าง/ลบ) | `MEALREC_DSN` หรือ `backend/.env` |
+| `test_demo_script` | สคริปต์ข้อมูลสาธิต `scraper.processing.load.demo_analyses` (สร้าง/ลบ) | `backend/.env` (DB ผ่าน `scraper.db`) |
 
 `ui_responsive_audit` ไม่อยู่ใน `run_suites.sh` — เป็นเครื่องมือตรวจ ไม่ใช่ pass/fail: ถ่ายทุกหน้า/pop-up ที่ 360/390/768/1024/1440 (guest + login) วัด scroll แนวนอน ข้อความล้น ปุ่ม < 44px และตัวอักษร < 14px (เฉพาะมือถือ) รูปยืด pop-up ล้นจอ → `shots/responsive/<tag>/findings.json` + ภาพ. `python ui_responsive_audit.py before` / `after` (`--widths 360,390` = บางขนาด) ใช้ Ollama จำลอง
 

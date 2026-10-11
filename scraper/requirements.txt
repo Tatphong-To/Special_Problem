@@ -5,4 +5,3 @@ openpyxl
 requests
 rapidfuzz
 pythainlp
-psycopg2-binary

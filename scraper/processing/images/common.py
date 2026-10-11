@@ -11,12 +11,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+# DB: โมดูลกลาง scraper.db (psql ผ่าน docker — psycopg2 ถูก Windows บล็อก); ชื่อเดิมคงไว้ให้สคริปต์ในแพ็กเกจนี้
+from scraper.db import PG_CONTAINER, backend_env, lit, psql, query  # noqa: F401
+from scraper.db import target as db_target  # noqa: F401
+
 REPO = Path(__file__).resolve().parents[3]
 IMAGES_DIR = Path(os.environ.get("RECIPE_IMAGES_DIR", REPO / "recipe_images"))
 INCOMING = IMAGES_DIR / "incoming"
 CHECKLIST = IMAGES_DIR / "checklist.xlsx"
 MANIFEST = IMAGES_DIR / "manifest.csv"
-BACKEND_ENV = REPO / "backend" / ".env"
 SUSPECTS = REPO / "backend" / "src" / "main" / "resources" / "recipe-quality" / "suspect-recipes.txt"
 BACKUP_DIR = REPO / "database" / "backup"
 
@@ -48,58 +51,6 @@ USER_KEYS = ("query", "source", "site", "photographer", "note")
 
 
 # --- ค่าเชื่อมต่อ -----------------------------------------------------------------------------------
-
-def backend_env(path: Path = BACKEND_ENV) -> dict[str, str]:
-    out: dict[str, str] = {}
-    if path.exists():
-        for line in path.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
-            if line and not line.startswith("#") and "=" in line:
-                k, v = line.split("=", 1)
-                out[k.strip()] = v.strip().strip('"').strip("'")
-    return out
-
-
-# psycopg2 ใช้ไม่ได้บนเครื่องนี้ (Windows Application Control บล็อก DLL ของ libpq) → คุย DB ผ่าน psql ใน container ของ docker-compose
-PG_CONTAINER = os.environ.get("MEALREC_PG_CONTAINER", "mealrec-postgres")
-
-
-def db_target() -> tuple[str, str]:
-    """(user, database) จาก DB_URL / DB_USERNAME ใน backend/.env"""
-    env = backend_env()
-    m = re.match(r"jdbc:postgresql://[^/]+/([\w-]+)", env.get("DB_URL", ""))
-    if not m or "DB_USERNAME" not in env:
-        raise SystemExit("ไม่พบค่าเชื่อมต่อ DB: ตั้ง DB_URL / DB_USERNAME ใน backend/.env")
-    return env["DB_USERNAME"], m.group(1)
-
-
-def psql(sql: str) -> str:
-    """รัน SQL ใน container (ON_ERROR_STOP) คืน stdout; ล้ม → RuntimeError"""
-    import subprocess
-
-    user, db = db_target()
-    out = subprocess.run(["docker", "exec", "-i", PG_CONTAINER, "psql", "-U", user, "-d", db, "-X", "-q", "-v", "ON_ERROR_STOP=1",
-                          "-tA"], input=sql, capture_output=True, text=True, encoding="utf-8")
-    if out.returncode:
-        raise RuntimeError(f"psql ล้ม: {out.stderr.strip()[:400]}")
-    return out.stdout
-
-
-def query(sql: str) -> list[dict]:
-    """SELECT → list ของ dict (ผ่าน COPY … CSV HEADER — ค่าที่มี , / ขึ้นบรรทัด ถูกต้อง)"""
-    import csv
-    import io
-
-    text = psql(f"COPY ({sql.strip().rstrip(';')}) TO STDOUT WITH CSV HEADER")
-    return list(csv.DictReader(io.StringIO(text)))
-
-
-def lit(value) -> str:
-    """ค่าคงที่ SQL (standard_conforming_strings = on) — None → NULL"""
-    if value is None:
-        return "NULL"
-    return "'" + str(value).replace("'", "''") + "'"
-
 
 @dataclass(frozen=True)
 class CloudinaryCreds:

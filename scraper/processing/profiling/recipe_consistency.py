@@ -1,6 +1,6 @@
 """ตรวจความสอดคล้องของข้อมูลเมนูใน DB: ชื่อ ↔ คำอธิบาย / รูป / วัตถุดิบ / วิธีทำ (อ่านอย่างเดียว).
 
-    python -m scraper.processing.profiling.recipe_consistency                 # อ่านจาก DB ($MEALREC_DSN)
+    python -m scraper.processing.profiling.recipe_consistency                 # อ่านจาก DB (scraper.db — psql ผ่าน docker)
     python -m scraper.processing.profiling.recipe_consistency --from-csv x.csv  # อ่านจากไฟล์ export
     python -m scraper.processing.profiling.recipe_consistency --suspects-out \
         backend/src/main/resources/recipe-quality/suspect-recipes.txt            # เขียนรายการซ่อนใหม่ด้วย
@@ -200,10 +200,10 @@ def classify(r: dict) -> tuple[str, str, str]:
 
 # --- io ---------------------------------------------------------------------------
 
-def fetch_rows(dsn: str) -> list[dict]:
-    import psycopg2
+def fetch_rows() -> list[dict]:
+    from scraper import db
 
-    with psycopg2.connect(dsn) as conn, conn.cursor() as cur:
+    with db.connect() as conn, conn.cursor() as cur:
         cur.execute("SET TRANSACTION READ ONLY")
         cur.execute(EXPORT_SQL)
         return [dict(zip(COLUMNS, row)) for row in cur.fetchall()]
@@ -257,8 +257,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.from_csv:
         rows = read_csv(args.from_csv)
     else:
-        from scraper.processing.load.db_loader import DSN
-        rows = fetch_rows(DSN)
+        rows = fetch_rows()
     summary = run(rows, args.out, args.suspects_out)
     sys.stdout.reconfigure(encoding="utf-8")
     print(f"recipes: {summary['total']}")

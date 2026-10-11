@@ -12,23 +12,21 @@ Dry-run เป็นค่าเริ่มต้น (ทำในทราน�
     python -m scraper.processing.load.demo_analyses --user <username> --days 14 --seed 7 --commit
     python -m scraper.processing.load.demo_analyses --user <username> --delete --commit   # ลบข้อมูลสาธิตของบัญชีนี้
 
-DSN จาก $MEALREC_DSN (เครื่องนี้ postgres อยู่ที่ localhost:5434 — ตั้งให้ตรง backend/.env) ไม่งั้นค่า default ของ docker-compose.
+DB: scraper.db (psql ผ่าน docker container ของ docker-compose — psycopg2 ถูก Windows บล็อก); ชื่อ DB/ผู้ใช้จาก backend/.env.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import random
 import re
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
-import psycopg2
+from scraper import db
 
-DSN = os.environ.get("MEALREC_DSN", "postgresql://mealrec_user:mealrec_pass@localhost:5432/mealrec")
 TH = timezone(timedelta(hours=7))
 RULES = Path(__file__).resolve().parents[3] / "backend" / "src" / "main" / "resources" / "analysis-rules.yml"
 GROUPS = ["protein", "carb", "mineral", "vitamin", "fat"]          # ลำดับเดียวกับ food-groups ใน analysis-rules.yml
@@ -143,7 +141,7 @@ def delete(cur, user: dict) -> int:
 
 
 def run(username: str, days: int, seed: int | None, remove: bool, commit: bool) -> int:
-    conn = psycopg2.connect(DSN)
+    conn = db.connect()
     try:
         with conn.cursor() as cur:
             cur.execute("""SELECT id::text, weight_kg, height_cm, age, gender FROM users WHERE lower(username) = lower(%s)""",

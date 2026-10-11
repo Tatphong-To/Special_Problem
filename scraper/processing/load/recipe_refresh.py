@@ -27,11 +27,11 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-import psycopg2
-from psycopg2.extras import execute_values
+from scraper import db
+from scraper.db import execute_values
 
 from scraper.config import AROIFIN_CLEAN_DIR, BIGC_CLEAN_DIR, LOTUS_CLEAN_DIR, MATCH_DIR
-from scraper.processing.load.db_loader import DSN, _int, _read, _s, _ts
+from scraper.processing.load.db_loader import _int, _read, _s, _ts
 from scraper.processing.load.quantity import parse_quantity
 
 USER_TABLES = ["user_recipe_likes", "random_spin_history", "user_activity_log", "user_meal_log"]
@@ -84,7 +84,7 @@ def run(url_file: Path, old_master: Path, commit: bool) -> int:
     old_name = {h: _s(n, 150) for h, n in zip(old["ingredient_master_id"], old["name"])}
     bucket = {h: _s(b, 80) for h, b in zip(resolution["ingredient_master_id"], resolution["bucket"])}
 
-    conn = psycopg2.connect(DSN)
+    conn = db.connect()
     conn.autocommit = False
     try:
         with conn.cursor() as cur:

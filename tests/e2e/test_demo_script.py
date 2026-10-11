@@ -14,7 +14,6 @@ TODAY = datetime.now(TH).date()
 PY = e2e_config.VENV_PY
 results = []
 
-DSN = e2e_config.dsn()   # $MEALREC_DSN หรือ backend/.env (ไม่พิมพ์ค่า)
 
 
 def check(name, cond, extra=""):
@@ -31,7 +30,7 @@ def sql(q):
 
 def demo(*args):
     out = subprocess.run([PY, "-m", "scraper.processing.load.demo_analyses", *args], cwd=e2e_config.ROOT,
-                         capture_output=True, text=True, encoding="utf-8", env={**os.environ, "MEALREC_DSN": DSN,
+                         capture_output=True, text=True, encoding="utf-8", env={**os.environ,
                                                                                  "PYTHONIOENCODING": "utf-8"})
     return out.returncode, (out.stdout + out.stderr).strip()
 

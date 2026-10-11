@@ -7,7 +7,8 @@ touching the database. Pass --commit to keep the data.
     python -m scraper.processing.load.db_loader             # dry-run report
     python -m scraper.processing.load.db_loader --commit    # actually load
 
-DSN comes from $MEALREC_DSN, else the docker-compose default. Expects the 7 target
+DB: scraper.db (psql ผ่าน docker container ของ docker-compose — psycopg2 ถูก Windows บล็อก); ชื่อ DB/ผู้ใช้จาก backend/.env.
+Expects the 7 target
 tables to be empty (first load); use --allow-nonempty to override.
 
 Load order (FK-safe):
@@ -19,12 +20,11 @@ Load order (FK-safe):
 from __future__ import annotations
 
 import argparse
-import os
 from decimal import Decimal, InvalidOperation
 
 import pandas as pd
-import psycopg2
-from psycopg2.extras import execute_batch, execute_values
+from scraper import db
+from scraper.db import execute_batch, execute_values
 
 from scraper.config import (
     AROIFIN_CLEAN_DIR,
@@ -35,9 +35,6 @@ from scraper.config import (
 )
 from scraper.processing.load.quantity import parse_quantity
 
-DSN = os.environ.get(
-    "MEALREC_DSN", "postgresql://mealrec_user:mealrec_pass@localhost:5432/mealrec"
-)
 
 TARGET_TABLES = [
     "ingredient_master", "recipe", "recipe_step", "recipe_ingredient",
@@ -320,7 +317,7 @@ def update_categories(commit: bool) -> int:
     """UPDATE ingredient_master.category = bucket จาก ingredient_resolution.csv (idempotent).
     match ด้วย name (UNIQUE) — resolution.csv มีทั้ง ingredient_master_id (hash) และ name."""
     res = _read(MATCH_DIR / "ingredient_resolution.csv")
-    conn = psycopg2.connect(DSN)
+    conn = db.connect()
     conn.autocommit = False
     try:
         with conn.cursor() as cur:
@@ -372,7 +369,7 @@ def load_food_groups(commit: bool, exclude_llm: bool, ddl_file: str | None) -> i
         print("ABORT: --ddl-file ใช้กับ dry-run เท่านั้น — ตารางจริงต้องสร้างด้วย Flyway migration")
         return 2
     df = _read(MATCH_DIR / "ingredient_food_group.csv")
-    conn = psycopg2.connect(DSN)
+    conn = db.connect()
     conn.autocommit = False
     try:
         with conn.cursor() as cur:
@@ -433,7 +430,7 @@ def load_food_groups(commit: bool, exclude_llm: bool, ddl_file: str | None) -> i
 
 def run(commit: bool, allow_nonempty: bool) -> int:
     rep = Report()
-    conn = psycopg2.connect(DSN)
+    conn = db.connect()
     conn.autocommit = False
     try:
         with conn.cursor() as cur:
@@ -447,7 +444,7 @@ def run(commit: bool, allow_nonempty: bool) -> int:
                         f"Use --allow-nonempty to load anyway.")
                 return 2
 
-            rep.add(f"{'COMMIT' if commit else 'DRY-RUN'} load into {DSN}\n")
+            rep.add(f"{'COMMIT' if commit else 'DRY-RUN'} load into {'/'.join(db.target()[::-1])} (container {db.PG_CONTAINER})\n")
             im_map = load_ingredient_master(cur, rep)
             recipe_map = load_recipes(cur, rep)
             load_recipe_steps(cur, rep, recipe_map)
