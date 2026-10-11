@@ -88,7 +88,7 @@ G = f"Gst{R}"; make_user(G, ["clean"])
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={"width": 1440, "height": 900})
+    ctx = stub_images.fake_cdn_banner(b.new_context(viewport={"width": 1440, "height": 900}))   # V18: ยังไม่มีรูปของเรา → เติมรูปแบนเนอร์ปลอม
     page = ctx.new_page()
 
     # ================= login: spin animation =================
@@ -279,7 +279,8 @@ with sync_playwright() as p:
           d.locator("app-ingredient-shop a.buy").count() == 1 and d.locator("app-ingredient-shop .offer").count() == 2
           and d.locator(".ing-chips span.ing-chip").count() == 1
           and d.locator("a[href^='javascript']").count() == 0 and d.locator(".hero").count() == 1
-          and d.locator(".hero-img").count() == 0 and d.locator(".hero-chips").count() == 0 and d.locator(".desc").count() == 0)
+          and d.locator(".hero-img app-menu-image .fallback").count() == 1   # ไม่มีรูปของเรา → ภาพสำรอง (V18)
+          and d.locator(".hero-chips").count() == 0 and d.locator(".desc").count() == 0)
     d.unroute(f"**/api/recipes/{FULL}")
     d.goto(f"{BASE}/menu/00000000-0000-0000-0000-000000000000", wait_until="domcontentloaded"); d.wait_for_selector(".not-found")
     check("unknown id → 'ไม่พบเมนูนี้' + back home", d.inner_text(".not-found h1") == "ไม่พบเมนูนี้"

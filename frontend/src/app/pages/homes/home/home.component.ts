@@ -16,7 +16,7 @@ interface MenuItem {
   fullName: string;
   /** ยังไม่มีข้อมูลแคลอรี่รายเมนู → null (ซ่อน ไม่แสดง 0) */
   calories: string | null;
-  imageUrl: string;
+  imageUrl: string | null;
   category: string;
 }
 
@@ -79,7 +79,7 @@ export class HomeComponent implements OnInit {
     };
     const tag = tagByCategory[category];
 
-    this.http.get<{ content: Array<{ id: string; menuName: string; displayName: string | null; imageUrl: string; calories: string | null }> }>('/api/recipes', {
+    this.http.get<{ content: Array<{ id: string; menuName: string; displayName: string | null; imageUrl: string | null; calories: string | null }> }>('/api/recipes', {
       params: { tags: tag, size: '10', sort: 'newest' }
     }).subscribe({
       next: (response) => {

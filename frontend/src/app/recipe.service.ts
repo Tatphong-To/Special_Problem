@@ -42,12 +42,24 @@ export interface RecipeNutrition {
 }
 
 /** GET /api/recipes/{id} — เฉพาะฟิลด์ที่หน้ารายละเอียดใช้ */
+/** เครดิตรูปเมนูของเรา (เว็บรูปฟรี) — แสดงใต้รูปหลัก */
+export interface RecipeImageCredit {
+  site: string;
+  photographer: string;
+  url: string;
+}
+
 export interface RecipeDetailView {
   id: string;
   menuName: string;
   displayName: string;
   description: string | null;
+  /** รูปของเราบน Cloudinary — ยังไม่มี → null (แสดงภาพสำรอง) */
   imageUrl: string | null;
+  /** มีเฉพาะเมนูที่มีรูปของเรา */
+  imageCredit?: RecipeImageCredit | null;
+  /** บทความสูตรต้นทาง (aroifin.com) */
+  sourceUrl?: string | null;
   calories: string | null;
   highlights: RecipeChip[];
   nutrition: RecipeNutrition | null;

@@ -60,3 +60,30 @@ def _guarded(self, method, url, *a, **k):
 
 
 requests.Session.request = _guarded
+
+
+CLOUDINARY = re.compile(r"^https://res\.cloudinary\.com/", re.I)
+
+
+def _cdn_png(seed: str) -> bytes:
+    """รูปทดสอบสีต่างกันตาม URL (ภาพหมุนในแบนเนอร์ต้องแยกออกได้)"""
+    h = zlib.crc32(seed.encode())
+    return _png(48, 48, ((h >> 16) & 0xFF, (h >> 8) & 0xFF, h & 0xFF))
+
+
+def fake_cdn_banner(ctx):
+    """แบนเนอร์หน้าสุ่มตอนยังไม่มีรูปของเรา (V18: ทุก imageUrl = null → ไม่มีสไลด์): เติม URL Cloudinary ปลอมให้ทุกเมนูในคำตอบ
+    /api/recommend/random/banner แล้วตอบ res.cloudinary.com ด้วยรูปทดสอบในเครื่อง — ไม่แก้ DB ไม่ยิงเน็ต"""
+    import json
+
+    def banner(route):
+        resp = route.fetch()
+        items = resp.json()
+        for it in items:
+            it["imageUrl"] = it.get("imageUrl") or (
+                "https://res.cloudinary.com/demo/image/upload/c_limit,w_1200,f_auto,q_auto/kinrai/recipes/recipe_" + it["id"] + ".webp")
+        route.fulfill(response=resp, body=json.dumps(items), content_type="application/json")
+
+    ctx.route("**/api/recommend/random/banner*", banner)
+    ctx.route(CLOUDINARY, lambda r: r.fulfill(status=200, content_type="image/png", body=_cdn_png(r.request.url)))
+    return ctx

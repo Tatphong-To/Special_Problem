@@ -12,7 +12,7 @@ mkdir -p shots
 count() { docker exec "$PG" psql -U mealrec_user -d mealrec -tAc "SELECT 'example.com=' || count(*) FILTER (WHERE lower(email) LIKE '%@example.com') || ' noemail_test=' || count(*) FILTER (WHERE email IS NULL AND username ~ '[0-9]{4}') || ' total=' || count(*) FROM users"; }
 
 ALL="api_test3 api_random api_spin2 ui_test3 ui_close ui_navbar_mobile ui_usermenu ui_profile ui_password_otp ui_email_change
-     ui_random ui_spin2 ui_guest429 ui_pref_allergy ui_allergy ui_menu_image ui_menu_shop
+     ui_random ui_spin2 ui_guest429 ui_pref_allergy ui_allergy ui_menu_image ui_menu_cdn_image ui_menu_shop
      ui_ai_chat ui_analysis ui_analysis_result ui_review_edit ui_history ui_dashboard ui_dashboard_data ui_trends ui_bmi test_demo_script"
 SUITES="${*:-$ALL}"
 

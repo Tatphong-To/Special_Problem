@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { NavbarComponent } from '../../../shared/navbar/navbar.component';
 import { IngredientShopComponent } from './ingredient-shop.component';
-import { IngredientProductView, RecipeDetailView, RecipeIngredientView, RecipeService, safeExternalUrl } from '../../../recipe.service';
+import { IngredientProductView, RecipeDetailView, RecipeImageCredit, RecipeIngredientView, RecipeService, safeExternalUrl } from '../../../recipe.service';
 
 const TOAST_MS = 3000;
 const SHOP_OPEN_DELAY_MS = 200;   // ชี้เมาส์ค้างก่อนเปิดกล่อง
@@ -75,6 +75,18 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
       history.replaceState({ ...history.state, likedToast: false }, '');
     }
     this.sub = this.route.paramMap.subscribe(p => this.load(p.get('id') ?? ''));
+  }
+
+  /** เครดิตรูปของเรา — ลิงก์ไม่ใช่ http(s) → ไม่แสดง */
+  get imageCredit(): RecipeImageCredit | null {
+    const c = this.recipe?.imageCredit;
+    const url = safeExternalUrl(c?.url);
+    return c && url && c.photographer && c.site ? { ...c, url } : null;
+  }
+
+  /** ลิงก์บทความสูตรต้นทาง (aroifin.com) ใต้วิธีทำ — ลิงก์อย่างเดียว ไม่โหลดอะไรจากเว็บนั้น */
+  get sourceUrl(): string | null {
+    return safeExternalUrl(this.recipe?.sourceUrl);
   }
 
   ngOnDestroy(): void {

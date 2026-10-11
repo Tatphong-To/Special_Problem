@@ -293,8 +293,8 @@ export class RandomModeComponent implements OnInit, OnDestroy {
     this.rolling = true;
     // ชุดรูปคำนวณใหม่ทุกเฟรม — รูปแบนเนอร์ที่โหลดเสร็จระหว่างหมุนจะเข้ามาร่วมด้วย
     const pool = (): string[] => {
-      const urls = this.slides.filter(s => this.loaded.has(s.id)).map(s => s.imageUrl);
-      return urls.length || !this.result ? urls : [this.result.recipe.imageUrl];
+      const urls = this.slides.filter(s => this.loaded.has(s.id)).map(s => s.imageUrl).filter((u): u is string => !!u);
+      return urls.length || !this.result?.recipe.imageUrl ? urls : [this.result.recipe.imageUrl];
     };
     const startedAt = Date.now();
     let i = 0;
@@ -324,7 +324,7 @@ export class RandomModeComponent implements OnInit, OnDestroy {
     return {
       finish: (r) => {
         pending = r;
-        new Image().src = r.recipe.imageUrl; // preload รูปสุดท้ายทันที
+        if (r.recipe.imageUrl) new Image().src = r.recipe.imageUrl; // preload รูปสุดท้ายทันที (ไม่มีรูปของเรา → ภาพสำรอง)
       },
       cancel: () => {
         this.stopRoll();
@@ -448,7 +448,7 @@ export class RandomModeComponent implements OnInit, OnDestroy {
 
   private preload(index: number): void {
     const item = this.slides[index];
-    if (!item || this.loaded.has(item.id)) return;
+    if (!item || !item.imageUrl || this.loaded.has(item.id)) return;
     const img = new Image();
     img.onload = () => this.loaded.add(item.id);
     img.onerror = () => this.dropSlide(item);

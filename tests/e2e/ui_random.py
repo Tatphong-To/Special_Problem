@@ -66,7 +66,7 @@ V = f"First{R}"; register(V)    # ผู้ใช้ login ครั้งแร
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={"width": 1440, "height": 900})
+    ctx = stub_images.fake_cdn_banner(b.new_context(viewport={"width": 1440, "height": 900}))   # V18: ยังไม่มีรูปของเรา → เติมรูปแบนเนอร์ปลอม
     page = ctx.new_page()
     spins = []
     page.on("request", lambda r: spins.append(r.url) if r.url.endswith("/random/spin") else None)

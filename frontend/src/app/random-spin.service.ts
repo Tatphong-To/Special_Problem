@@ -24,7 +24,8 @@ export interface RecipeCard {
   /** ชื่อบทความเต็ม (alt / aria) */
   title: string;
   description: string | null;
-  imageUrl: string;
+  /** รูปของเราบน Cloudinary — ยังไม่มี → null (ภาพสำรอง) */
+  imageUrl: string | null;
   calories: string | null;
   highlights: RecipeChip[];
 }
@@ -45,7 +46,8 @@ export interface LatestSpin {
 export interface BannerItem {
   id: string;
   name: string;
-  imageUrl: string;
+  /** รูปของเรา — ยังไม่มี → null (หน้าสุ่มตัดออกจากสไลด์) */
+  imageUrl: string | null;
 }
 
 /**

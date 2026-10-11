@@ -1942,3 +1942,16 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   --remove <id> = ลบออกจาก Cloudinary + DB + manifest. DB ผ่าน psql ใน container; ค่า Cloudinary จาก CLOUDINARY_URL ใน backend/.env.
 - unittest 11/11 (Cloudinary/DB/pg_dump ปลอม): dry-run ไม่แตะอะไร, รันซ้ำไม่อัปโหลดซ้ำ, เปลี่ยนรูปแล้วอัปโหลดทับ public_id เดิม,
   แก้เครดิตอย่างเดียว, เกินโควตาแล้วหยุด, --limit, ครอป 1:1 ≤ 1200 WebP, ลบ, ห้ามลบนอก kinrai/recipes, ลายเซ็นตรงตัวอย่างในเอกสาร Cloudinary
+
+## 2026-10-11 (รูปเมนูของเรา — F: เครดิตในหน้ารายละเอียดเมนู + หน้าเว็บรับรูป null)
+- [recipe.service.ts (imageCredit, sourceUrl), menu-detail.component.{html,ts}, menu-detail-sections.css, random-spin.service.ts,
+  home.component.ts, random-mode.component.ts] ใต้รูปหลัก: "ภาพโดย {ช่างภาพ} จาก {เว็บ}" ลิงก์หน้ารูป (แท็บใหม่, noopener) เฉพาะเมนูที่มี
+  รูปของเรา; ใต้วิธีทำ: "สูตรอาหารจาก aroifin.com" ลิงก์ source_url (แท็บใหม่) ทุกเมนู — เป็นลิงก์อย่างเดียว ไม่โหลดอะไรจาก aroifin; ตัวอักษร 12px.
+  ไม่มีเครดิตบนการ์ดเล็ก. รูปหลักแสดงเสมอ (เดิมซ่อนเมื่อไม่มี url) → ไม่มีรูปของเรา = ภาพสำรอง. type imageUrl ของ RecipeCard/BannerItem/
+  การ์ดหน้าแรก = string | null; หน้าสุ่มกรอง null ออกจากชุดรูปหมุน และไม่ preload "null".
+- [tests/e2e/ui_menu_cdn_image.py (ใหม่), stub_images.fake_cdn_banner, ui_random, ui_spin2, README, run_suites.sh]
+  ui_menu_cdn_image 13/13 (1440 + 390: รูปหลัก Cloudinary w_1200 โหลดได้, เครดิตรูป/สูตรถูกและอยู่ถูกที่, ไม่มีรูป → ภาพสำรอง + ไม่มีเครดิตรูป,
+  ค้นหา = w_600, ไม่มีคำขอไป aroifin.com). ui_random/ui_spin2: แบนเนอร์หน้าสุ่มยังไม่มีรูปของเรา (null ทั้งหมด → ไม่มีสไลด์) → fake_cdn_banner
+  เติม URL Cloudinary ปลอมในคำตอบแบนเนอร์ + ตอบรูปทดสอบ (ไม่แก้ DB); ui_spin2 ข้อหน้ารายละเอียดไม่มีรูป: ซ่อนรูป → ภาพสำรอง.
+  ผ่าน: ui_menu_image 15, ui_menu_shop 113, ui_random 47, ui_spin2 42, ui_guest429, ui_ai_chat 60, ui_analysis 68, ui_review_edit 36,
+  ui_history 52, ui_dashboard_data 31, ui_trends 24, ui_navbar_mobile 48 · ng build ผ่าน

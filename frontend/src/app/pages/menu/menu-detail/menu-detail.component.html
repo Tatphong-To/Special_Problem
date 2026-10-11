@@ -30,11 +30,10 @@
 
       <!-- ---------- รูป + ป้าย ---------- -->
       <section class="hero" [class.no-chips]="!hasChips">
-        @if (recipe.imageUrl) {
-          <div class="hero-img">
-            <app-menu-image [src]="recipe.imageUrl" [alt]="recipe.displayName || recipe.menuName" [eager]="true"></app-menu-image>
-          </div>
-        }
+        <!-- ยังไม่มีรูปของเรา → app-menu-image แสดงภาพสำรอง -->
+        <div class="hero-img">
+          <app-menu-image [src]="recipe.imageUrl" [alt]="recipe.displayName || recipe.menuName" [eager]="true"></app-menu-image>
+        </div>
         @if (hasChips) {
           <ul class="hero-chips" aria-label="จุดเด่นของเมนู">
             @if (recipe.calories) {
@@ -56,6 +55,12 @@
         }
       </section>
 
+      @if (recipe.imageUrl && imageCredit; as c) {
+        <p class="img-credit">
+          <a [href]="c.url" target="_blank" rel="noopener noreferrer"
+             [attr.aria-label]="'ภาพโดย ' + c.photographer + ' จาก ' + c.site + ' (เปิดในแท็บใหม่)'">ภาพโดย {{ c.photographer }} จาก {{ c.site }}</a>
+        </p>
+      }
       <h1 class="name">{{ recipe.displayName }}</h1>
       @if (recipe.allergyMatches?.length) {
         <p class="allergy-warn" role="alert">
@@ -165,6 +170,11 @@
             }
           </ol>
         </section>
+      }
+      @if (sourceUrl; as src) {
+        <p class="recipe-credit">
+          <a [href]="src" target="_blank" rel="noopener noreferrer" aria-label="สูตรอาหารจาก aroifin.com (เปิดในแท็บใหม่)">สูตรอาหารจาก aroifin.com</a>
+        </p>
       }
     }
   </main>
