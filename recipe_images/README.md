@@ -33,7 +33,11 @@
   - Pexels / Unsplash / Pixabay: "ภาพโดย {ช่างภาพ} จาก {เว็บ}"
   - Magnific / Freepik: "designed by {ช่างภาพ} - Magnific.com" / "designed by {ช่างภาพ} - Freepik.com" ลิงก์ไปหน้าแรกของเว็บ
     (https://www.magnific.com / https://www.freepik.com) ตามที่ใบอนุญาตกำหนด — ลิงก์หน้ารูปเก็บไว้ใน DB เป็นหลักฐาน
-  - เว็บอื่น: "ภาพโดย {ช่างภาพ} จาก {เว็บ} ({ใบอนุญาต})" หรือ "ภาพจาก {เว็บ} ({ใบอนุญาต})" ถ้าไม่มีชื่อช่างภาพ
+  - เว็บอื่น CC BY / CC BY-SA: "ภาพโดย {ช่างภาพ} จาก {เว็บ} ใบอนุญาต {ใบอนุญาต} (ครอปและย่อขนาด)" — ชื่อเว็บลิงก์ไปหน้ารูป,
+    ชื่อใบอนุญาตลิงก์ไปหน้าใบอนุญาตตามเวอร์ชันที่กรอก (CC BY-SA 4.0 → https://creativecommons.org/licenses/by-sa/4.0/;
+    รุ่นพอร์ต 2.0–3.0 ใส่รหัสประเทศท้ายได้ เช่น `CC BY 3.0 th`) — **ต้องกรอกเวอร์ชัน** ไม่งั้นไม่มีลิงก์ใบอนุญาตและ check_images เตือน
+  - เว็บอื่น CC0 / Public Domain: "ภาพโดย {ช่างภาพ} จาก {เว็บ} ({ใบอนุญาต})" หรือ "ภาพจาก {เว็บ} ({ใบอนุญาต})" ถ้าไม่มีชื่อช่างภาพ
+    (ไม่มีลิงก์ใบอนุญาต)
   - AI: "ภาพสร้างด้วย AI ({เครื่องมือ})" (ไม่มีลิงก์)
 - แยก AI กับเว็บรูปด้วยรายชื่อเครื่องมือ AI ที่รู้จัก (`AI_TOOLS` ใน `scraper/processing/images/common.py` เช่น Microsoft Designer,
   Canva, Gemini, ChatGPT, Adobe Firefly, DALL-E, Midjourney, Copilot, Ideogram, Leonardo, Stable Diffusion, Flux, Grok —

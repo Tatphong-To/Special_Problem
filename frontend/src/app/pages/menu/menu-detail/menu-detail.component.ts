@@ -83,7 +83,15 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
     if (!c?.site) return null;
     if (c.ai) return { site: c.site, photographer: null, url: null, ai: true };
     const url = safeExternalUrl(c.url);
-    return url ? { ...c, url } : null;
+    return url ? { ...c, url, licenseUrl: safeExternalUrl(c.licenseUrl) } : null;
+  }
+
+  /**
+   * ใบอนุญาตตระกูล CC BY (CC BY, CC BY-SA ทุกเวอร์ชัน) ต้องให้เครดิตครบ: ชื่อผู้สร้าง, ลิงก์หน้ารูป, ลิงก์ใบอนุญาต
+   * และบอกว่าดัดแปลง → "ภาพโดย {ชื่อ} จาก {เว็บ} ใบอนุญาต {ใบอนุญาต} (ครอปและย่อขนาด)"
+   */
+  isByLicense(c: RecipeImageCredit): boolean {
+    return !!c.photographer && /^CC\s+BY(-SA)?(\s|$)/i.test((c.license ?? '').trim());
   }
 
   /**

@@ -93,6 +93,17 @@ class RecipeCdnImageTest {
         assertThat(c.get("url").asText()).isEqualTo("https://pxhere.com/th/photo/1");
         assertThat(c.get("ai").asBoolean()).isFalse();
         assertThat(c.get("style").isNull()).isTrue();
+        assertThat(c.get("licenseUrl").isNull()).isTrue();                     // CC0 ไม่มีลิงก์ใบอนุญาต
+    }
+
+    @Test
+    void detail_ccBySa_licenseUrlByVersion() throws Exception {
+        jdbc.update("UPDATE recipe SET image_credit = '{\"site\":\"Wikimedia Commons\",\"url\":\"https://commons.wikimedia.org/wiki/File:x.jpg\","
+                + "\"license\":\"CC BY-SA 4.0\",\"photographer\":\"Bo\"}'::jsonb WHERE menu_id = ?::uuid", withImage);
+        JsonNode c = getJson("/api/recipes/" + withImage).get("imageCredit");
+        assertThat(c.get("license").asText()).isEqualTo("CC BY-SA 4.0");
+        assertThat(c.get("licenseUrl").asText()).isEqualTo("https://creativecommons.org/licenses/by-sa/4.0/");
+        assertThat(c.get("url").asText()).isEqualTo("https://commons.wikimedia.org/wiki/File:x.jpg");
     }
 
     @Test

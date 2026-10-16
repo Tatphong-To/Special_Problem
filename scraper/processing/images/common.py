@@ -39,6 +39,8 @@ DESIGNED_BY_SITES = {"magnific": ("Magnific.com", "https://www.magnific.com"),
 # 4) ชื่ออื่นทั้งหมด = เว็บรูปอื่น — ต้องมีลิงก์หน้ารูป + ใบอนุญาต; ชื่อช่างภาพบังคับเมื่อใบอนุญาตต้องให้เครดิต (CC BY, CC BY-SA)
 OTHER_SITES = ("Magnific", "Freepik", "PxHere", "Flickr", "Wikimedia Commons")        # ตัวเลือกใน dropdown (พิมพ์ชื่อเว็บอื่นได้)
 LICENSES = ("CC0", "CC BY", "CC BY-SA", "Public Domain")        # ตัวเลือกใน dropdown (พิมพ์อย่างอื่นได้ แต่สคริปต์ตรวจจะเตือน)
+# CC BY / CC BY-SA ที่ลิงก์หน้าใบอนุญาตได้ — ตรงกับ RecipeQueryService.licenseUrl ของ backend
+CC_BY_VERSION = re.compile(r"^CC BY(-SA)? (1\.0|2\.0|2\.5|3\.0|4\.0)( (unported|[a-z]{2,3}))?$", re.I)
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 # คอลัมน์ของ checklist.xlsx (หัวตารางภาษาไทย) — (key, หัวตาราง, ความกว้าง)
@@ -170,6 +172,9 @@ def license_warning(lic: str) -> str | None:
         return "ไม่ได้กรอกใบอนุญาต"
     parts = lic.upper().replace("-", " ").split()
     found = [why for flag, why in (("NC", "NC ห้ามใช้เชิงพาณิชย์"), ("ND", "ND ห้ามดัดแปลง (เราครอป/ย่อรูป)")) if flag in parts]
+    if not found and license_needs_name(lic) and not CC_BY_VERSION.match(" ".join(lic.split())):
+        # เครดิตบนเว็บลิงก์ไปหน้าใบอนุญาตตามเวอร์ชัน (backend RecipeQueryService.licenseUrl) — ไม่มีเวอร์ชัน = ไม่มีลิงก์
+        found.append("ไม่ได้ระบุเวอร์ชัน (เช่น CC BY-SA 4.0) — ลิงก์ไปหน้าใบอนุญาตไม่ได้")
     return ", ".join(found) or None
 
 

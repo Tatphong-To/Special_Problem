@@ -133,6 +133,12 @@ class CheckImagesTest(unittest.TestCase):
         self.assertEqual(rep.missing_credit[C], [common.HEADERS["source"]])
         self.assertEqual(rep.license_warn, {})                                         # ไม่ต้องกรอกใบอนุญาต
 
+    def test_cc_by_without_version_warned(self):
+        self.assertIn("เวอร์ชัน", common.license_warning("CC BY"))
+        self.assertIn("เวอร์ชัน", common.license_warning("CC BY-SA"))
+        for ok in ("CC BY 2.0", "cc by-sa 4.0", "CC BY-SA 3.0 Unported", "CC BY 3.0 th", "CC0", "Public Domain"):
+            self.assertIsNone(common.license_warning(ok), ok)
+
     def test_nd_license_warned(self):
         image(self.dir / f"{A}.png")
         rep = check_images.inspect(self.dir, rows(**{A: {"site": "Flickr", "source": "https://flickr.com/p/1",

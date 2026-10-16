@@ -25,6 +25,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 @Transactional(readOnly = true)
@@ -106,26 +108,43 @@ public class RecipeQueryService {
         );
     }
 
+    private static final String DESIGNED_BY = "designed-by";
+    /**
+     * CC BY / CC BY-SA + เวอร์ชัน (+ รหัสประเทศของรุ่นพอร์ต 2.0–3.0 เช่น "CC BY-SA 3.0 th"; "Unported" = ไม่มีประเทศ)
+     * → หน้าใบอนุญาตจริงบน creativecommons.org; ไม่มีเวอร์ชัน/รูปแบบอื่น → ไม่มีลิงก์ (check_images เตือนให้ระบุเวอร์ชัน)
+     */
+    private static final Pattern CC_BY = Pattern.compile(
+            "(?i)^CC\\s+(BY(?:-SA)?)\\s+(1\\.0|2\\.0|2\\.5|3\\.0|4\\.0)(?:\\s+(unported|[a-z]{2,3}))?$");
+
+    static String licenseUrl(String license) {
+        if (license == null) return null;
+        Matcher m = CC_BY.matcher(license.strip().replaceAll("\\s+", " "));
+        if (!m.matches()) return null;
+        String port = m.group(3) == null || m.group(3).equalsIgnoreCase("unported") ? "" : m.group(3).toLowerCase();
+        if (!port.isEmpty() && m.group(2).equals("4.0")) return null;          // 4.0 ไม่มีรุ่นพอร์ต
+        return "https://creativecommons.org/licenses/" + m.group(1).toLowerCase() + "/" + m.group(2) + "/"
+                + (port.isEmpty() ? "" : port + "/");
+    }
+
     /**
      * เครดิตจาก recipe.image_credit: รูป AI ({site, ai: true}) ต้องมีชื่อเครื่องมือ; รูปจากเว็บต้องมีลิงก์ http(s)
      * (ชื่อช่างภาพ / ใบอนุญาต มีก็แสดง — สคริปต์อัปโหลดตรวจความครบตามชนิดเว็บแล้ว) — ไม่ครบ → null
      */
-    private static final String DESIGNED_BY = "designed-by";
-
     private static RecipeDetail.ImageCredit credit(JsonNode c) {
         if (c == null || !c.isObject()) return null;
         String site = c.path("site").asText("").strip();
         if (site.isEmpty()) return null;
-        if (c.path("ai").asBoolean(false)) return new RecipeDetail.ImageCredit(site, null, null, true, null, null);
+        if (c.path("ai").asBoolean(false)) return new RecipeDetail.ImageCredit(site, null, null, true, null, null, null);
         String url = RecipePresentation.safeHttpUrl(c.path("url").asText(null));
         if (url == null) return null;
         String who = c.path("photographer").asText("").strip();
         String license = c.path("license").asText("").strip();
         if (DESIGNED_BY.equals(c.path("style").asText(""))) {
             // ข้อความเครดิตต้องมีชื่อผู้สร้าง ("designed by {ชื่อ} - {เว็บ}") — ไม่มีชื่อ = ข้อมูลไม่ครบ ไม่แสดง
-            return who.isEmpty() ? null : new RecipeDetail.ImageCredit(site, who, url, false, null, DESIGNED_BY);
+            return who.isEmpty() ? null : new RecipeDetail.ImageCredit(site, who, url, false, null, DESIGNED_BY, null);
         }
-        return new RecipeDetail.ImageCredit(site, who.isEmpty() ? null : who, url, false, license.isEmpty() ? null : license, null);
+        return new RecipeDetail.ImageCredit(site, who.isEmpty() ? null : who, url, false, license.isEmpty() ? null : license, null,
+                licenseUrl(license));
     }
 
     private RecipeDetail.Ingredient toIngredient(RecipeIngredient ri, ProductRepository.IngredientMedia m,

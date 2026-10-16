@@ -2066,3 +2066,13 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - [recipe_images/licenses/, README.md] เก็บ PDF ใบอนุญาตของรูปตำข้าวโพด (#19, jcomp, Magnific 10401102 — 102KB เข้า git)
   สร้าง checklist ใหม่: ค่าที่กรอกไว้ตรงกับเดิมทุกแถว; แถว #19 ตอนนี้เครดิตครบ (เดิมขาดใบอนุญาต)
 - เทสต์: scraper unittest 73 ผ่าน · RecipeCdnImageTest 6/6 · e2e ui_menu_cdn_image 21/21 (frontend 4310) · ng build ผ่าน
+
+## 2026-10-17 (เครดิตรูป CC BY / CC BY-SA ครบตามเงื่อนไขใบอนุญาต)
+- [backend RecipeQueryService.licenseUrl + RecipeDetail.ImageCredit.licenseUrl, frontend menu-detail + recipe.service]
+  ใบอนุญาต CC BY / CC BY-SA (ทุกเวอร์ชัน 1.0/2.0/2.5/3.0/4.0, รุ่นพอร์ตใส่รหัสประเทศได้, "Unported" = ไม่มีประเทศ) → backend คำนวณ
+  licenseUrl เป็นหน้าใบอนุญาตบน creativecommons.org ตามเวอร์ชันที่กรอก. หน้ารายละเอียดเมนูแสดง
+  "ภาพโดย {ชื่อ} จาก {เว็บ} ใบอนุญาต {ใบอนุญาต} (ครอปและย่อขนาด)" — ชื่อเว็บลิงก์ไปหน้ารูป, ชื่อใบอนุญาตลิงก์ไปหน้าใบอนุญาต
+  (rel license), บอกการดัดแปลงเพราะระบบครอปจัตุรัส + ย่อรูป; CC0 / Public Domain แสดงแบบเดิมไม่มีลิงก์ใบอนุญาต
+- [scraper/processing/images/common.py] check_images เตือนเมื่อ CC BY / CC BY-SA ไม่ได้ระบุเวอร์ชัน (ลิงก์ใบอนุญาตไม่ได้) — regex ตรงกับ backend
+- เทสต์: scraper unittest 74 ผ่าน · backend RecipeCdnImageTest 7/7 + LicenseUrlTest 2/2 · e2e ui_menu_cdn_image 23/23
+  (+ Wikimedia Commons CC BY-SA 4.0, Flickr CC BY 2.0: 2 ลิงก์ เปิดแท็บใหม่) · ng build ผ่าน · ตรวจภาพจอมือถือ 390px ตัดบรรทัดเรียบร้อย

@@ -52,6 +52,8 @@ export interface RecipeImageCredit {
   license?: string | null;
   /** 'designed-by' = Magnific/Freepik: "designed by {photographer} - {site}" ลิงก์ไปหน้าแรกของเว็บ (ตามใบอนุญาต) */
   style?: string | null;
+  /** หน้าใบอนุญาตบน creativecommons.org ของ CC BY / CC BY-SA ตามเวอร์ชัน — CC0 / Public Domain / ไม่มีเวอร์ชัน → null */
+  licenseUrl?: string | null;
 }
 
 export interface RecipeDetailView {

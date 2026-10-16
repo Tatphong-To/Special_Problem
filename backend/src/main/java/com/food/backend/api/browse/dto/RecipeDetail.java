@@ -44,9 +44,12 @@ public record RecipeDetail(
      * ลิงก์ไป url (หน้ารูป), ai = false; license = null สำหรับ Pexels/Unsplash/Pixabay (ใบอนุญาตของเว็บเอง).
      * รูปสร้างด้วย AI: "ภาพสร้างด้วย AI ({site})" — site = ชื่อเครื่องมือ, photographer/url/license = null, ai = true.
      * style = "designed-by" (Magnific/Freepik — ข้อความตามที่ใบอนุญาตกำหนด): "designed by {photographer} - {site}",
-     * site = โดเมน เช่น Magnific.com, url = หน้าแรกของเว็บ; แบบอื่น style = null
+     * site = โดเมน เช่น Magnific.com, url = หน้าแรกของเว็บ; แบบอื่น style = null.
+     * licenseUrl = หน้าใบอนุญาตบน creativecommons.org ของ CC BY / CC BY-SA ตามเวอร์ชันที่กรอก (เช่น CC BY-SA 4.0 →
+     * https://creativecommons.org/licenses/by-sa/4.0/) — CC0 / Public Domain / ไม่มีเวอร์ชัน → null
      */
-    public record ImageCredit(String site, String photographer, String url, boolean ai, String license, String style) {
+    public record ImageCredit(String site, String photographer, String url, boolean ai, String license, String style,
+                              String licenseUrl) {
     }
 
     /**
