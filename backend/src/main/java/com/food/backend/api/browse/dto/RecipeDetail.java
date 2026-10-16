@@ -42,9 +42,11 @@ public record RecipeDetail(
     /**
      * รูปจากเว็บ: "ภาพโดย {photographer} จาก {site} ({license})" หรือ "ภาพจาก {site} ({license})" เมื่อไม่มีชื่อ,
      * ลิงก์ไป url (หน้ารูป), ai = false; license = null สำหรับ Pexels/Unsplash/Pixabay (ใบอนุญาตของเว็บเอง).
-     * รูปสร้างด้วย AI: "ภาพสร้างด้วย AI ({site})" — site = ชื่อเครื่องมือ, photographer/url/license = null, ai = true
+     * รูปสร้างด้วย AI: "ภาพสร้างด้วย AI ({site})" — site = ชื่อเครื่องมือ, photographer/url/license = null, ai = true.
+     * style = "designed-by" (Magnific/Freepik — ข้อความตามที่ใบอนุญาตกำหนด): "designed by {photographer} - {site}",
+     * site = โดเมน เช่น Magnific.com, url = หน้าแรกของเว็บ; แบบอื่น style = null
      */
-    public record ImageCredit(String site, String photographer, String url, boolean ai, String license) {
+    public record ImageCredit(String site, String photographer, String url, boolean ai, String license, String style) {
     }
 
     /**

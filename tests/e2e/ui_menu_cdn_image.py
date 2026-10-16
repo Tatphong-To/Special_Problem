@@ -99,6 +99,9 @@ try:
                  "https://pxhere.com/th/photo/1"),
                 ('{"site": "Flickr", "url": "https://www.flickr.com/photos/x/1", "license": "CC BY 2.0", "photographer": "Ann"}',
                  "ภาพโดย Ann จาก Flickr (CC BY 2.0)", 1, "https://www.flickr.com/photos/x/1"),
+                ('{"site": "Magnific.com", "photographer": "jcomp", "url": "https://www.magnific.com", '
+                 '"page": "https://www.magnific.com/th/p_1.htm", "style": "designed-by"}',
+                 "designed by jcomp - Magnific.com", 1, "https://www.magnific.com/"),   # a.href เติม / ท้าย
             ]
             for credit, text, links, href in cases:
                 sql(f"UPDATE recipe SET image_credit = '{credit}'::jsonb WHERE menu_id = '{with_ids[0]}'")

@@ -86,8 +86,12 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
     return url ? { ...c, url } : null;
   }
 
-  /** "ภาพโดย {ชื่อ} จาก {เว็บ} ({ใบอนุญาต})" หรือ "ภาพจาก {เว็บ} ({ใบอนุญาต})" เมื่อไม่มีชื่อ */
+  /**
+   * "ภาพโดย {ชื่อ} จาก {เว็บ} ({ใบอนุญาต})" หรือ "ภาพจาก {เว็บ} ({ใบอนุญาต})" เมื่อไม่มีชื่อ;
+   * Magnific/Freepik ใช้ข้อความตามใบอนุญาต "designed by {ชื่อ} - {เว็บ}"
+   */
   creditText(c: RecipeImageCredit): string {
+    if (c.style === 'designed-by') return `designed by ${c.photographer} - ${c.site}`;
     const base = c.photographer ? `ภาพโดย ${c.photographer} จาก ${c.site}` : `ภาพจาก ${c.site}`;
     return c.license ? `${base} (${c.license})` : base;
   }

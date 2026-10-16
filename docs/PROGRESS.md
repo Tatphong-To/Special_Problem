@@ -2055,3 +2055,14 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - สร้าง checklist ใหม่ (สำรองที่ recipe_images/backup/ ก่อน): 708 แถว ค่าที่กรอกไว้ตรงกับเดิมทุกแถว ยกเว้น 2 แถวของเมนูซ่อน #99/#104 ที่หลุดตามกติกาเดิม
   (ค่ายังอยู่ในไฟล์สำรอง). check_images: พร้อมอัปโหลด 309/708 รูป; แถว magnific (#19 ตำข้าวโพด) ยังไม่มีใบอนุญาต แต่ยังไม่มีรูปจึงยังไม่เตือน
 - เทสต์: scraper unittest 71 ผ่าน · RecipeCdnImageTest 5/5 · e2e ui_menu_cdn_image 19/19 (frontend เทสต์ใช้พอร์ต 4310 เพราะ 4300 มี ng serve ของ IT Project) · ng build ผ่าน
+
+## 2026-10-17 (เครดิตรูปจาก Magnific / Freepik)
+- [scraper/processing/images/{common,build_checklist}.py, backend RecipeDetail.ImageCredit + RecipeQueryService, frontend menu-detail + recipe.service]
+  ใบอนุญาตฟรีของ Magnific/Freepik ("Free for commercial use WITH ATTRIBUTION") กำหนดข้อความเครดิตเอง → ชนิดเว็บใหม่ designed-by:
+  checklist ต้องมีลิงก์หน้ารูป + ชื่อช่างภาพ ไม่ต้องกรอกใบอนุญาต; image_credit = {site: Magnific.com|Freepik.com, photographer,
+  url: หน้าแรกของเว็บ, page: ลิงก์หน้ารูป, style: designed-by}; หน้ารายละเอียดเมนูแสดง "designed by {ชื่อ} - Magnific.com" ลิงก์ไป
+  https://www.magnific.com (Freepik → https://www.freepik.com); backend ไม่แสดงเครดิต designed-by ที่ไม่มีชื่อ. ImageCredit เพิ่ม style.
+  dropdown ช่องเว็บเพิ่ม Magnific, Freepik; หัวคอลัมน์ใบอนุญาตเปลี่ยนเป็น "ใบอนุญาต (เฉพาะเว็บอื่น เช่น PxHere, Flickr)" (หัวเดิมยังอ่านได้)
+- [recipe_images/licenses/, README.md] เก็บ PDF ใบอนุญาตของรูปตำข้าวโพด (#19, jcomp, Magnific 10401102 — 102KB เข้า git)
+  สร้าง checklist ใหม่: ค่าที่กรอกไว้ตรงกับเดิมทุกแถว; แถว #19 ตอนนี้เครดิตครบ (เดิมขาดใบอนุญาต)
+- เทสต์: scraper unittest 73 ผ่าน · RecipeCdnImageTest 6/6 · e2e ui_menu_cdn_image 21/21 (frontend 4310) · ng build ผ่าน

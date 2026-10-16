@@ -32,8 +32,12 @@ SITES = ("Pexels", "Unsplash", "Pixabay")
 # 2) เครื่องมือ AI ที่รู้จัก (เทียบชื่อแบบไม่สนตัวพิมพ์/ช่องว่าง, ขึ้นต้นด้วยชื่อนี้ก็นับ เช่น "Gemini (Imagen)") — กรอกแค่ชื่อเครื่องมือ
 AI_TOOLS = ("Microsoft Designer", "Canva", "Gemini", "ChatGPT", "Adobe Firefly", "DALL-E", "DALL·E", "Midjourney",
             "Copilot", "Bing Image Creator", "Ideogram", "Leonardo", "Stable Diffusion", "Imagen", "Flux", "Grok")
-# 3) ชื่ออื่นทั้งหมด = เว็บรูปอื่น — ต้องมีลิงก์หน้ารูป + ใบอนุญาต; ชื่อช่างภาพบังคับเมื่อใบอนุญาตต้องให้เครดิต (CC BY, CC BY-SA)
-OTHER_SITES = ("PxHere", "Flickr", "Wikimedia Commons")        # ตัวเลือกใน dropdown (พิมพ์ชื่อเว็บอื่นได้)
+# 3) เว็บที่ใบอนุญาตกำหนดข้อความเครดิตเอง (Freepik License) — ต้องมีลิงก์หน้ารูป + ชื่อช่างภาพ, ไม่ต้องกรอกใบอนุญาต;
+#    เครดิตบนเว็บ "designed by {ชื่อ} - {โดเมน}" ลิงก์ไปหน้าแรกของเว็บ (ตามใบอนุญาต PDF ใน recipe_images/licenses/)
+DESIGNED_BY_SITES = {"magnific": ("Magnific.com", "https://www.magnific.com"),
+                     "freepik": ("Freepik.com", "https://www.freepik.com")}
+# 4) ชื่ออื่นทั้งหมด = เว็บรูปอื่น — ต้องมีลิงก์หน้ารูป + ใบอนุญาต; ชื่อช่างภาพบังคับเมื่อใบอนุญาตต้องให้เครดิต (CC BY, CC BY-SA)
+OTHER_SITES = ("Magnific", "Freepik", "PxHere", "Flickr", "Wikimedia Commons")        # ตัวเลือกใน dropdown (พิมพ์ชื่อเว็บอื่นได้)
 LICENSES = ("CC0", "CC BY", "CC BY-SA", "Public Domain")        # ตัวเลือกใน dropdown (พิมพ์อย่างอื่นได้ แต่สคริปต์ตรวจจะเตือน)
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
@@ -50,13 +54,14 @@ COLUMNS = [
     ("spins", "สุ่มได้", 8),
     ("source", "แหล่งที่มา (ลิงก์หน้ารูป — เฉพาะรูปจากเว็บ)", 48),
     ("site", "เว็บ / เครื่องมือ AI", 22),
-    ("license", "ใบอนุญาต (เว็บอื่นนอกจาก Pexels/Unsplash/Pixabay)", 20),
+    ("license", "ใบอนุญาต (เฉพาะเว็บอื่น เช่น PxHere, Flickr)", 20),
     ("photographer", "ชื่อช่างภาพ (เฉพาะรูปจากเว็บ)", 26),
     ("note", "หมายเหตุ", 30),
 ]
 HEADERS = {key: title for key, title, _ in COLUMNS}
 # หัวตารางรุ่นก่อน (checklist ที่สร้างก่อนรองรับรูป AI) — อ่านได้ ค่าที่กรอกไว้ไม่หาย
-OLD_HEADERS = {"แหล่งที่มา (ลิงก์หน้ารูป)": "source", "เว็บ": "site", "ชื่อช่างภาพ": "photographer"}
+OLD_HEADERS = {"แหล่งที่มา (ลิงก์หน้ารูป)": "source", "เว็บ": "site", "ชื่อช่างภาพ": "photographer",
+               "ใบอนุญาต (เว็บอื่นนอกจาก Pexels/Unsplash/Pixabay)": "license"}
 # คอลัมน์ที่เจ้าของกรอก/แก้เอง — สร้าง checklist ใหม่แล้วค่าเดิมต้องอยู่ครบ
 USER_KEYS = ("query", "source", "site", "license", "photographer", "note")
 
@@ -129,13 +134,21 @@ def is_ai_tool(site: str) -> bool:
     return bool(v) and any(v == t.lower() or v.startswith(t.lower() + " ") or v.startswith(t.lower() + "(") for t in AI_TOOLS)
 
 
+def designed_by_site(row: dict) -> tuple[str, str] | None:
+    """(โดเมนในเครดิต, ลิงก์หน้าแรก) ของ Magnific / Freepik (พิมพ์ .com ต่อท้ายก็ได้) — ไม่ใช่ → None"""
+    return DESIGNED_BY_SITES.get(_norm(row.get("site", "")).removeprefix("www.").removesuffix(".com"))
+
+
 def site_kind(row: dict) -> str:
-    """'' (ยังไม่กรอก) | 'stock' (Pexels/Unsplash/Pixabay) | 'ai' (เครื่องมือ AI ที่รู้จัก) | 'web' (เว็บรูปอื่น)"""
+    """'' (ยังไม่กรอก) | 'stock' (Pexels/Unsplash/Pixabay) | 'designed-by' (Magnific/Freepik) | 'ai' (เครื่องมือ AI ที่รู้จัก)
+    | 'web' (เว็บรูปอื่น)"""
     site = (row.get("site") or "").strip()
     if not site:
         return ""
     if stock_site(row):
         return "stock"
+    if designed_by_site(row):
+        return "designed-by"
     return "ai" if is_ai_tool(site) else "web"
 
 
@@ -163,6 +176,8 @@ def license_warning(lic: str) -> str | None:
 def credit_of(row: dict) -> dict | None:
     """เครดิตจากแถว checklist (None = กรอกไม่ครบ ยังไม่อัปโหลด):
     - Pexels/Unsplash/Pixabay → {site, photographer, url} (ต้องมีลิงก์ http(s) + ชื่อช่างภาพ)
+    - Magnific/Freepik → {site: โดเมน, photographer, url: หน้าแรกของเว็บ, page: ลิงก์หน้ารูป, style: designed-by}
+      (หน้าเว็บแสดง "designed by {photographer} - {site}" ตามที่ใบอนุญาตกำหนด)
     - เครื่องมือ AI → {site: ชื่อเครื่องมือ, ai: true}
     - เว็บรูปอื่น → {site, url, license[, photographer]} (ต้องมีลิงก์ + ใบอนุญาต; ช่างภาพบังคับเมื่อใบอนุญาตมี BY)"""
     if missing_credit_fields(row):
@@ -175,6 +190,9 @@ def credit_of(row: dict) -> dict | None:
         return {"site": site, "ai": True}
     if kind == "stock":
         return {"site": stock_site(row), "photographer": who, "url": url}
+    if kind == "designed-by":
+        domain, home = designed_by_site(row)
+        return {"site": domain, "photographer": who, "url": home, "page": url, "style": "designed-by"}
     credit = {"site": site, "url": url, "license": license_of(row)}
     if who:
         credit["photographer"] = who
@@ -194,7 +212,7 @@ def missing_credit_fields(row: dict | None) -> list[str]:
         out.append(HEADERS["source"])
     if kind == "web" and not license_of(row):
         out.append(HEADERS["license"])
-    need_name = kind == "stock" or license_needs_name(license_of(row))
+    need_name = kind in ("stock", "designed-by") or license_needs_name(license_of(row))
     if need_name and not (row.get("photographer") or "").strip():
         out.append(HEADERS["photographer"])
     return out

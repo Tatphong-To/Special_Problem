@@ -50,6 +50,8 @@ export interface RecipeImageCredit {
   ai?: boolean;
   /** เว็บอื่นนอกจาก Pexels/Unsplash/Pixabay เช่น CC0, CC BY 2.0 — ไม่มี → null */
   license?: string | null;
+  /** 'designed-by' = Magnific/Freepik: "designed by {photographer} - {site}" ลิงก์ไปหน้าแรกของเว็บ (ตามใบอนุญาต) */
+  style?: string | null;
 }
 
 export interface RecipeDetailView {

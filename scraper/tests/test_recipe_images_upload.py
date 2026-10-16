@@ -137,6 +137,12 @@ class UploadTest(unittest.TestCase):
         self.run_(True)
         self.assertEqual(self.db.rows[C]["credit"], {"site": "PxHere", "url": "https://pxhere.com/th/photo/9", "license": "CC0"})
 
+    def test_magnific_credit_links_home_page(self):
+        self.rows[C].update(site="Magnific", source="https://www.magnific.com/th/p_1.htm", license="", photographer="jcomp")
+        self.run_(True)
+        self.assertEqual(self.db.rows[C]["credit"], {"site": "Magnific.com", "photographer": "jcomp", "url": "https://www.magnific.com",
+                                                     "page": "https://www.magnific.com/th/p_1.htm", "style": "designed-by"})
+
     def test_stops_when_usage_would_pass_limit(self):
         self.cloud.used_percent = 69.99
         with mock.patch.object(up, "usage_after", return_value=(70.5, "credits 17.5/25")):

@@ -200,7 +200,7 @@ def write_xlsx(menus: list[dict], path: Path) -> None:
     options = common.SITES + common.OTHER_SITES + common.AI_TOOLS[:5]
     dv = DataValidation(type="list", formula1='"' + ",".join(options) + '"', allow_blank=True, showErrorMessage=False,
                         promptTitle="เว็บ / เครื่องมือ AI",
-                        prompt="เว็บรูป: ลิงก์หน้ารูป + ใบอนุญาต (Pexels/Unsplash/Pixabay ไม่ต้อง) · AI: ชื่อเครื่องมืออย่างเดียว")
+                        prompt="เว็บรูป: ลิงก์หน้ารูป + ใบอนุญาต (Pexels/Unsplash/Pixabay/Magnific/Freepik ไม่ต้อง แต่ต้องมีชื่อช่างภาพ) · AI: ชื่อเครื่องมืออย่างเดียว")
     dv.showInputMessage = True
     dv.add(f"{site_col}2:{site_col}{len(menus) + 1}")
     ws.add_data_validation(dv)

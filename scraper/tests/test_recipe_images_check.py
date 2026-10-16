@@ -103,20 +103,35 @@ class CheckImagesTest(unittest.TestCase):
             B: {"site": "Flickr", "source": "https://www.flickr.com/photos/x/1", "license": "CC BY 2.0", "photographer": ""},
             C: {"site": "Wikimedia Commons", "source": "https://commons.wikimedia.org/wiki/File:x.jpg",
                 "license": "CC BY-NC-SA 4.0", "photographer": "Bo"},
-            D: {"site": "magnific", "source": "https://www.magnific.com/th/x", "license": "", "photographer": "jcomp"},
+            D: {"site": "PicJumbo", "source": "https://picjumbo.com/x", "license": "", "photographer": "jcomp"},
             E: {"site": "Gemini (Imagen)", "source": "", "license": "", "photographer": ""}})
         rep = check_images.inspect(self.dir, r, hidden=set())
         self.assertEqual(rep.ready[A], {"site": "PxHere", "url": "https://pxhere.com/th/photo/1", "license": "CC0"})
         self.assertEqual(rep.missing_credit[B], ["ชื่อช่างภาพ (เฉพาะรูปจากเว็บ)"])          # CC BY ต้องให้เครดิตผู้สร้าง
         self.assertEqual(rep.ready[C]["license"], "CC BY-NC-SA 4.0")                        # NC = เตือน แต่ยังอัปโหลดได้
         self.assertIn("NC", rep.license_warn[C])
-        self.assertEqual(rep.missing_credit[D], ["ใบอนุญาต (เว็บอื่นนอกจาก Pexels/Unsplash/Pixabay)"])   # ชื่ออื่น = เว็บรูป
+        self.assertEqual(rep.missing_credit[D], [common.HEADERS["license"]])   # ชื่ออื่น = เว็บรูป
         self.assertEqual(rep.license_warn[D], "ไม่ได้กรอกใบอนุญาต")
         self.assertEqual(rep.ready[E], {"site": "Gemini (Imagen)", "ai": True})
         self.assertNotIn(E, rep.license_warn)
         text = check_images.render(rep)
         self.assertIn("ใบอนุญาต", text)
         self.assertIn("NC ห้ามใช้เชิงพาณิชย์", text)
+
+    def test_magnific_freepik_designed_by_credit(self):
+        image(self.dir / f"{A}.png")
+        image(self.dir / f"{B}.png", color=(9, 9, 9))
+        image(self.dir / f"{C}.png", color=(90, 9, 9))
+        page = "https://www.magnific.com/th/photo_10401102.htm"
+        r = rows(**{A: {"site": "magnific", "source": page, "license": "", "photographer": "jcomp"},
+                    B: {"site": "Freepik.com", "source": "https://www.freepik.com/free-photo/x_1.htm", "license": "", "photographer": ""},
+                    C: {"site": "Magnific", "source": "", "license": "", "photographer": "jcomp"}})
+        rep = check_images.inspect(self.dir, r, hidden=set())
+        self.assertEqual(rep.ready[A], {"site": "Magnific.com", "photographer": "jcomp", "url": "https://www.magnific.com",
+                                        "page": page, "style": "designed-by"})
+        self.assertEqual(rep.missing_credit[B], [common.HEADERS["photographer"]])   # ใบอนุญาตบังคับชื่อผู้สร้าง
+        self.assertEqual(rep.missing_credit[C], [common.HEADERS["source"]])
+        self.assertEqual(rep.license_warn, {})                                         # ไม่ต้องกรอกใบอนุญาต
 
     def test_nd_license_warned(self):
         image(self.dir / f"{A}.png")

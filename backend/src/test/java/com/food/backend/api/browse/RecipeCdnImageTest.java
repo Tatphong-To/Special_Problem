@@ -92,6 +92,24 @@ class RecipeCdnImageTest {
         assertThat(c.get("photographer").isNull()).isTrue();
         assertThat(c.get("url").asText()).isEqualTo("https://pxhere.com/th/photo/1");
         assertThat(c.get("ai").asBoolean()).isFalse();
+        assertThat(c.get("style").isNull()).isTrue();
+    }
+
+    @Test
+    void detail_magnific_designedByStyle_linksHomePage() throws Exception {
+        jdbc.update("UPDATE recipe SET image_credit = '{\"site\":\"Magnific.com\",\"photographer\":\"jcomp\",\"url\":\"https://www.magnific.com\","
+                + "\"page\":\"https://www.magnific.com/th/p_1.htm\",\"style\":\"designed-by\"}'::jsonb WHERE menu_id = ?::uuid", withImage);
+        JsonNode c = getJson("/api/recipes/" + withImage).get("imageCredit");
+        assertThat(c.get("style").asText()).isEqualTo("designed-by");
+        assertThat(c.get("site").asText()).isEqualTo("Magnific.com");
+        assertThat(c.get("photographer").asText()).isEqualTo("jcomp");
+        assertThat(c.get("url").asText()).isEqualTo("https://www.magnific.com");
+        assertThat(c.get("license").isNull()).isTrue();
+
+        // ไม่มีชื่อผู้สร้าง → เครดิตตามใบอนุญาตไม่ครบ ไม่แสดง
+        jdbc.update("UPDATE recipe SET image_credit = '{\"site\":\"Freepik.com\",\"url\":\"https://www.freepik.com\",\"style\":\"designed-by\"}'::jsonb "
+                + "WHERE menu_id = ?::uuid", withImage);
+        assertThat(getJson("/api/recipes/" + withImage).get("imageCredit").isNull()).isTrue();
     }
 
     @Test
