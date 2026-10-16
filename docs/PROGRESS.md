@@ -2042,3 +2042,16 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - เทสต์: scraper unittest 68 ผ่าน (+ ซ่อนเมนู, ป้ายใช้แล้ว, ใช้กับเมนูชื่อเดียวกัน/ไม่ทับของเจ้าของ, ปิดปุ่ม = เฉพาะเมนูนี้, กลุ่มที่แยกไม่มีปุ่ม,
   check_images ไม่นับรายการซ่อน) · ตรวจหน้าเว็บกับ checklist จริงแบบอ่านอย่างเดียว: กะเพรา #15 เห็น "ใช้แล้วกับ กะเพราหมูกรอบ/หมูสับ/ไก่",
   ก๋วยเตี๋ยวคั่วไก่ #50 มีปุ่ม + สูตร #110–112; checklist ไม่ถูกแก้ (md5 เดิม)
+
+## 2026-10-17 (รูปเมนูจากเว็บอื่น + ใบอนุญาต)
+- [scraper/processing/images/{common,check_images,build_checklist}.py, recipe_images/{README.md, checklist.xlsx}]
+  รองรับรูปจากเว็บที่ไม่ใช่ Pexels/Unsplash/Pixabay และไม่ใช่ AI (PxHere, Flickr, Wikimedia Commons หรือพิมพ์ชื่อเว็บเอง):
+  คอลัมน์ใหม่ "ใบอนุญาต" (dropdown CC0 / CC BY / CC BY-SA / Public Domain, พิมพ์เวอร์ชันเองได้). แยกชนิดด้วย site_kind:
+  stock (3 เว็บเดิม — ใบอนุญาตโดยนัย ต้องมีลิงก์ + ช่างภาพ), ai (ชื่อขึ้นต้นด้วยรายชื่อ AI_TOOLS — กรอกแค่ชื่อเครื่องมือ),
+  web (ชื่ออื่นทั้งหมด — ต้องมีลิงก์ + ใบอนุญาต; ช่างภาพบังคับเฉพาะใบอนุญาตที่มี BY). check_images เตือนรูปจากเว็บอื่นที่ไม่ได้กรอกใบอนุญาต
+  (ยังไม่อัปโหลด) หรือมี NC/ND (อัปโหลดได้แต่ควรเปลี่ยน). recipe.image_credit ของเว็บอื่น = {site, url, license[, photographer]}
+- [backend RecipeDetail.ImageCredit + RecipeQueryService, frontend menu-detail + recipe.service] ImageCredit เพิ่ม license, ช่างภาพไม่บังคับ;
+  เครดิต "ภาพโดย {ชื่อ} จาก {เว็บ} ({ใบอนุญาต})" หรือ "ภาพจาก {เว็บ} ({ใบอนุญาต})" ถ้าไม่มีชื่อ (Pexels/Unsplash/Pixabay แสดงแบบเดิม)
+- สร้าง checklist ใหม่ (สำรองที่ recipe_images/backup/ ก่อน): 708 แถว ค่าที่กรอกไว้ตรงกับเดิมทุกแถว ยกเว้น 2 แถวของเมนูซ่อน #99/#104 ที่หลุดตามกติกาเดิม
+  (ค่ายังอยู่ในไฟล์สำรอง). check_images: พร้อมอัปโหลด 309/708 รูป; แถว magnific (#19 ตำข้าวโพด) ยังไม่มีใบอนุญาต แต่ยังไม่มีรูปจึงยังไม่เตือน
+- เทสต์: scraper unittest 71 ผ่าน · RecipeCdnImageTest 5/5 · e2e ui_menu_cdn_image 19/19 (frontend เทสต์ใช้พอร์ต 4310 เพราะ 4300 มี ng serve ของ IT Project) · ng build ผ่าน

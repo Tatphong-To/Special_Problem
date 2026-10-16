@@ -132,6 +132,11 @@ class UploadTest(unittest.TestCase):
         self.assertIn(C, self.cloud.uploads)
         self.assertEqual(self.db.rows[C]["credit"], {"site": "Canva", "ai": True})
 
+    def test_other_site_credit_stored_with_license(self):
+        self.rows[C].update(site="PxHere", source="https://pxhere.com/th/photo/9", license="CC0", photographer="")
+        self.run_(True)
+        self.assertEqual(self.db.rows[C]["credit"], {"site": "PxHere", "url": "https://pxhere.com/th/photo/9", "license": "CC0"})
+
     def test_stops_when_usage_would_pass_limit(self):
         self.cloud.used_percent = 69.99
         with mock.patch.object(up, "usage_after", return_value=(70.5, "credits 17.5/25")):

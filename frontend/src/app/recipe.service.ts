@@ -42,12 +42,14 @@ export interface RecipeNutrition {
 }
 
 /** GET /api/recipes/{id} — เฉพาะฟิลด์ที่หน้ารายละเอียดใช้ */
-/** เครดิตรูปเมนูของเรา — แสดงใต้รูปหลัก. ai = true: site คือชื่อเครื่องมือ AI (ไม่มีช่างภาพ/ลิงก์) */
+/** เครดิตรูปเมนูของเรา — แสดงใต้รูปหลัก. ai = true: site คือชื่อเครื่องมือ AI (ไม่มีช่างภาพ/ลิงก์/ใบอนุญาต) */
 export interface RecipeImageCredit {
   site: string;
   photographer: string | null;
   url: string | null;
   ai?: boolean;
+  /** เว็บอื่นนอกจาก Pexels/Unsplash/Pixabay เช่น CC0, CC BY 2.0 — ไม่มี → null */
+  license?: string | null;
 }
 
 export interface RecipeDetailView {

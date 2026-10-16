@@ -26,9 +26,15 @@ BACKUP_DIR = REPO / "database" / "backup"
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
 MIN_SIDE = 400                    # ด้านสั้นต่ำกว่านี้ = เล็กเกิน
 MAX_BYTES = 15 * 1024 * 1024      # ไฟล์ใหญ่เกิน 15MB
-SITES = ("Pexels", "Unsplash", "Pixabay")       # เว็บรูปฟรี: ต้องมีลิงก์หน้ารูป + ชื่อช่างภาพ
-# ค่าอื่นในช่อง "เว็บ / เครื่องมือ AI" = ชื่อเครื่องมือที่สร้างรูปด้วย AI (ไม่ต้องมีลิงก์/ช่างภาพ) — รายการนี้แค่ตัวเลือกใน dropdown
-AI_TOOLS = ("Microsoft Designer", "Canva", "Gemini", "ChatGPT", "Adobe Firefly")
+# ช่อง "เว็บ / เครื่องมือ AI" มี 3 แบบ:
+# 1) เว็บรูปฟรีที่มีใบอนุญาตของตัวเอง (Unsplash/Pixabay/Pexels License) — ต้องมีลิงก์หน้ารูป + ชื่อช่างภาพ, ไม่ต้องกรอกใบอนุญาต
+SITES = ("Pexels", "Unsplash", "Pixabay")
+# 2) เครื่องมือ AI ที่รู้จัก (เทียบชื่อแบบไม่สนตัวพิมพ์/ช่องว่าง, ขึ้นต้นด้วยชื่อนี้ก็นับ เช่น "Gemini (Imagen)") — กรอกแค่ชื่อเครื่องมือ
+AI_TOOLS = ("Microsoft Designer", "Canva", "Gemini", "ChatGPT", "Adobe Firefly", "DALL-E", "DALL·E", "Midjourney",
+            "Copilot", "Bing Image Creator", "Ideogram", "Leonardo", "Stable Diffusion", "Imagen", "Flux", "Grok")
+# 3) ชื่ออื่นทั้งหมด = เว็บรูปอื่น — ต้องมีลิงก์หน้ารูป + ใบอนุญาต; ชื่อช่างภาพบังคับเมื่อใบอนุญาตต้องให้เครดิต (CC BY, CC BY-SA)
+OTHER_SITES = ("PxHere", "Flickr", "Wikimedia Commons")        # ตัวเลือกใน dropdown (พิมพ์ชื่อเว็บอื่นได้)
+LICENSES = ("CC0", "CC BY", "CC BY-SA", "Public Domain")        # ตัวเลือกใน dropdown (พิมพ์อย่างอื่นได้ แต่สคริปต์ตรวจจะเตือน)
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 # คอลัมน์ของ checklist.xlsx (หัวตารางภาษาไทย) — (key, หัวตาราง, ความกว้าง)
@@ -44,6 +50,7 @@ COLUMNS = [
     ("spins", "สุ่มได้", 8),
     ("source", "แหล่งที่มา (ลิงก์หน้ารูป — เฉพาะรูปจากเว็บ)", 48),
     ("site", "เว็บ / เครื่องมือ AI", 22),
+    ("license", "ใบอนุญาต (เว็บอื่นนอกจาก Pexels/Unsplash/Pixabay)", 20),
     ("photographer", "ชื่อช่างภาพ (เฉพาะรูปจากเว็บ)", 26),
     ("note", "หมายเหตุ", 30),
 ]
@@ -51,7 +58,7 @@ HEADERS = {key: title for key, title, _ in COLUMNS}
 # หัวตารางรุ่นก่อน (checklist ที่สร้างก่อนรองรับรูป AI) — อ่านได้ ค่าที่กรอกไว้ไม่หาย
 OLD_HEADERS = {"แหล่งที่มา (ลิงก์หน้ารูป)": "source", "เว็บ": "site", "ชื่อช่างภาพ": "photographer"}
 # คอลัมน์ที่เจ้าของกรอก/แก้เอง — สร้าง checklist ใหม่แล้วค่าเดิมต้องอยู่ครบ
-USER_KEYS = ("query", "source", "site", "photographer", "note")
+USER_KEYS = ("query", "source", "site", "license", "photographer", "note")
 
 
 # --- ค่าเชื่อมต่อ -----------------------------------------------------------------------------------
@@ -107,41 +114,88 @@ def read_checklist(path: Path = CHECKLIST) -> dict[str, dict]:
     return out
 
 
+def _norm(v: str) -> str:
+    return " ".join((v or "").split()).lower()
+
+
 def stock_site(row: dict) -> str | None:
-    """ชื่อเว็บรูปฟรีแบบตัวสะกดมาตรฐาน — ไม่ใช่เว็บรูปฟรี → None"""
-    v = (row.get("site") or "").strip().lower()
+    """ชื่อเว็บรูปฟรี (มีใบอนุญาตของตัวเอง) แบบตัวสะกดมาตรฐาน — ไม่ใช่ → None"""
+    v = _norm(row.get("site", ""))
     return next((s for s in SITES if s.lower() == v), None)
 
 
-def credit_of(row: dict) -> dict | None:
-    """เครดิตจากแถว checklist:
-    - เว็บรูปฟรี → {site, photographer, url} (ต้องมีลิงก์ http(s) + ชื่อช่างภาพ)
-    - ค่าอื่นในช่องเว็บ = รูปสร้างด้วย AI → {site: ชื่อเครื่องมือ, ai: true} (ไม่ต้องมีลิงก์/ช่างภาพ)
-    - ไม่กรอกเว็บ / กรอกไม่ครบ → None"""
+def is_ai_tool(site: str) -> bool:
+    v = _norm(site)
+    return bool(v) and any(v == t.lower() or v.startswith(t.lower() + " ") or v.startswith(t.lower() + "(") for t in AI_TOOLS)
+
+
+def site_kind(row: dict) -> str:
+    """'' (ยังไม่กรอก) | 'stock' (Pexels/Unsplash/Pixabay) | 'ai' (เครื่องมือ AI ที่รู้จัก) | 'web' (เว็บรูปอื่น)"""
     site = (row.get("site") or "").strip()
     if not site:
+        return ""
+    if stock_site(row):
+        return "stock"
+    return "ai" if is_ai_tool(site) else "web"
+
+
+def license_of(row: dict) -> str:
+    """ใบอนุญาตแบบตัวสะกดมาตรฐานถ้าตรงตัวเลือก (cc by-sa 4.0 → CC BY-SA 4.0 คงเลขรุ่นไว้) ไม่งั้นตามที่กรอก"""
+    raw = " ".join((row.get("license") or "").split())
+    up = raw.upper().replace("PUBLIC DOMAIN", "Public Domain")
+    return up if up.startswith(("CC", "Public Domain")) else raw
+
+
+def license_needs_name(lic: str) -> bool:
+    """CC BY / CC BY-SA (และรุ่นที่มี BY) ต้องให้เครดิตผู้สร้าง"""
+    return "BY" in lic.upper().replace("-", " ").split()
+
+
+def license_warning(lic: str) -> str | None:
+    """เตือน: ไม่ได้กรอก / ห้ามใช้เชิงพาณิชย์ (NC) / ห้ามดัดแปลง (ND — เราครอปและย่อรูป)"""
+    if not lic:
+        return "ไม่ได้กรอกใบอนุญาต"
+    parts = lic.upper().replace("-", " ").split()
+    found = [why for flag, why in (("NC", "NC ห้ามใช้เชิงพาณิชย์"), ("ND", "ND ห้ามดัดแปลง (เราครอป/ย่อรูป)")) if flag in parts]
+    return ", ".join(found) or None
+
+
+def credit_of(row: dict) -> dict | None:
+    """เครดิตจากแถว checklist (None = กรอกไม่ครบ ยังไม่อัปโหลด):
+    - Pexels/Unsplash/Pixabay → {site, photographer, url} (ต้องมีลิงก์ http(s) + ชื่อช่างภาพ)
+    - เครื่องมือ AI → {site: ชื่อเครื่องมือ, ai: true}
+    - เว็บรูปอื่น → {site, url, license[, photographer]} (ต้องมีลิงก์ + ใบอนุญาต; ช่างภาพบังคับเมื่อใบอนุญาตมี BY)"""
+    if missing_credit_fields(row):
         return None
-    stock = stock_site(row)
-    if not stock:
-        return {"site": " ".join(site.split()), "ai": True}
+    kind = site_kind(row)
+    site = " ".join((row.get("site") or "").split())
     url = (row.get("source") or "").strip()
     who = (row.get("photographer") or "").strip()
-    if not (url.startswith(("http://", "https://")) and who):
-        return None
-    return {"site": stock, "photographer": who, "url": url}
+    if kind == "ai":
+        return {"site": site, "ai": True}
+    if kind == "stock":
+        return {"site": stock_site(row), "photographer": who, "url": url}
+    credit = {"site": site, "url": url, "license": license_of(row)}
+    if who:
+        credit["photographer"] = who
+    return credit
 
 
 def missing_credit_fields(row: dict | None) -> list[str]:
     if row is None:
         return ["แถวใน checklist"]
-    if not (row.get("site") or "").strip():
+    kind = site_kind(row)
+    if not kind:
         return [HEADERS["site"]]
-    if not stock_site(row):
+    if kind == "ai":
         return []                                     # รูป AI: ชื่อเครื่องมืออย่างเดียวพอ
     out = []
     if not (row.get("source") or "").strip().startswith(("http://", "https://")):
         out.append(HEADERS["source"])
-    if not (row.get("photographer") or "").strip():
+    if kind == "web" and not license_of(row):
+        out.append(HEADERS["license"])
+    need_name = kind == "stock" or license_needs_name(license_of(row))
+    if need_name and not (row.get("photographer") or "").strip():
         out.append(HEADERS["photographer"])
     return out
 

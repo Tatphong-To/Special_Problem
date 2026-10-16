@@ -95,6 +95,36 @@ class CheckImagesTest(unittest.TestCase):
         self.assertEqual(rep.ready, {A: {"site": "Microsoft Designer", "ai": True}})
         self.assertEqual(set(rep.missing_credit), {B})
 
+    def test_other_image_sites_need_link_and_license(self):
+        for i, mid in enumerate((A, B, C, D, E)):
+            image(self.dir / f"{mid}.png", color=(i * 40, 10, 10))
+        r = rows(**{
+            A: {"site": "PxHere", "source": "https://pxhere.com/th/photo/1", "license": "cc0", "photographer": ""},
+            B: {"site": "Flickr", "source": "https://www.flickr.com/photos/x/1", "license": "CC BY 2.0", "photographer": ""},
+            C: {"site": "Wikimedia Commons", "source": "https://commons.wikimedia.org/wiki/File:x.jpg",
+                "license": "CC BY-NC-SA 4.0", "photographer": "Bo"},
+            D: {"site": "magnific", "source": "https://www.magnific.com/th/x", "license": "", "photographer": "jcomp"},
+            E: {"site": "Gemini (Imagen)", "source": "", "license": "", "photographer": ""}})
+        rep = check_images.inspect(self.dir, r, hidden=set())
+        self.assertEqual(rep.ready[A], {"site": "PxHere", "url": "https://pxhere.com/th/photo/1", "license": "CC0"})
+        self.assertEqual(rep.missing_credit[B], ["ชื่อช่างภาพ (เฉพาะรูปจากเว็บ)"])          # CC BY ต้องให้เครดิตผู้สร้าง
+        self.assertEqual(rep.ready[C]["license"], "CC BY-NC-SA 4.0")                        # NC = เตือน แต่ยังอัปโหลดได้
+        self.assertIn("NC", rep.license_warn[C])
+        self.assertEqual(rep.missing_credit[D], ["ใบอนุญาต (เว็บอื่นนอกจาก Pexels/Unsplash/Pixabay)"])   # ชื่ออื่น = เว็บรูป
+        self.assertEqual(rep.license_warn[D], "ไม่ได้กรอกใบอนุญาต")
+        self.assertEqual(rep.ready[E], {"site": "Gemini (Imagen)", "ai": True})
+        self.assertNotIn(E, rep.license_warn)
+        text = check_images.render(rep)
+        self.assertIn("ใบอนุญาต", text)
+        self.assertIn("NC ห้ามใช้เชิงพาณิชย์", text)
+
+    def test_nd_license_warned(self):
+        image(self.dir / f"{A}.png")
+        rep = check_images.inspect(self.dir, rows(**{A: {"site": "Flickr", "source": "https://flickr.com/p/1",
+                                                          "license": "CC BY-ND 2.0", "photographer": "Ann"}}), hidden=set())
+        self.assertIn(A, rep.ready)
+        self.assertIn("ND", rep.license_warn[A])
+
     def test_old_checklist_headers_still_read(self):
         from openpyxl import Workbook
         wb = Workbook()

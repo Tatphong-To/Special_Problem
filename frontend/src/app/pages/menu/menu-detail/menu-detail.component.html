@@ -61,7 +61,7 @@
             ภาพสร้างด้วย AI ({{ c.site }})
           } @else {
             <a [href]="c.url" target="_blank" rel="noopener noreferrer"
-               [attr.aria-label]="'ภาพโดย ' + c.photographer + ' จาก ' + c.site + ' (เปิดในแท็บใหม่)'">ภาพโดย {{ c.photographer }} จาก {{ c.site }}</a>
+               [attr.aria-label]="creditText(c) + ' (เปิดในแท็บใหม่)'">{{ creditText(c) }}</a>
           }
         </p>
       }

@@ -180,7 +180,7 @@ def write_xlsx(menus: list[dict], path: Path) -> None:
     head = Font(name="Tahoma", size=10, bold=True, color="FFFFFF")
     head_fill = PatternFill("solid", fgColor="6E1E1E")
     user_fill = PatternFill("solid", fgColor="FFF8E1")   # คอลัมน์ที่เจ้าของกรอก
-    user_cols = {i for i, (key, _, _) in enumerate(COLUMNS, 1) if key in ("source", "site", "photographer", "note")}
+    user_cols = {i for i, (key, _, _) in enumerate(COLUMNS, 1) if key in ("source", "site", "license", "photographer", "note")}
     for c, (_, _, width) in enumerate(COLUMNS, 1):
         ws.column_dimensions[get_column_letter(c)].width = width
     for r, cells in enumerate(ws.iter_rows(), 1):
@@ -195,13 +195,21 @@ def write_xlsx(menus: list[dict], path: Path) -> None:
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = ws.dimensions
     site_col = get_column_letter([k for k, _, _ in COLUMNS].index("site") + 1)
-    # ตัวเลือก = เว็บรูปฟรี + เครื่องมือ AI ที่ใช้บ่อย; พิมพ์ชื่อเครื่องมืออื่นเองได้ (ไม่ขึ้น error)
-    dv = DataValidation(type="list", formula1='"' + ",".join(common.SITES + common.AI_TOOLS) + '"', allow_blank=True,
-                        showErrorMessage=False, promptTitle="เว็บ / เครื่องมือ AI",
-                        prompt="รูปจากเว็บ: Pexels / Unsplash / Pixabay (กรอกลิงก์ + ช่างภาพด้วย) · รูป AI: ชื่อเครื่องมือ เช่น Canva")
+    # ตัวเลือก = เว็บรูปฟรี + เว็บรูปอื่น + เครื่องมือ AI ที่ใช้บ่อย (สูตร list ของ Excel ยาวได้ไม่เกิน 255 ตัวอักษร)
+    # พิมพ์ชื่ออื่นเองได้ (ไม่ขึ้น error) — ชื่อที่ไม่ใช่เครื่องมือ AI ที่รู้จัก (common.AI_TOOLS) ถือเป็นเว็บรูป
+    options = common.SITES + common.OTHER_SITES + common.AI_TOOLS[:5]
+    dv = DataValidation(type="list", formula1='"' + ",".join(options) + '"', allow_blank=True, showErrorMessage=False,
+                        promptTitle="เว็บ / เครื่องมือ AI",
+                        prompt="เว็บรูป: ลิงก์หน้ารูป + ใบอนุญาต (Pexels/Unsplash/Pixabay ไม่ต้อง) · AI: ชื่อเครื่องมืออย่างเดียว")
     dv.showInputMessage = True
     dv.add(f"{site_col}2:{site_col}{len(menus) + 1}")
     ws.add_data_validation(dv)
+    lic_col = get_column_letter([k for k, _, _ in COLUMNS].index("license") + 1)
+    lv = DataValidation(type="list", formula1='"' + ",".join(common.LICENSES) + '"', allow_blank=True, showErrorMessage=False,
+                        promptTitle="ใบอนุญาต", prompt="CC BY / CC BY-SA ต้องกรอกชื่อช่างภาพ · มี NC/ND สคริปต์ตรวจจะเตือน")
+    lv.showInputMessage = True
+    lv.add(f"{lic_col}2:{lic_col}{len(menus) + 1}")
+    ws.add_data_validation(lv)
     path.parent.mkdir(parents=True, exist_ok=True)
     wb.save(path)
 
@@ -228,7 +236,7 @@ def build(api: str, use_llm: bool, path: Path = common.CHECKLIST) -> int:
         shutil.copy2(path, backup)
         print(f"สำรอง checklist เดิม → {backup.relative_to(common.REPO)}")
     write_xlsx(menus, path)
-    kept = sum(1 for m in menus if any(m.get(k) for k in ("source", "site", "photographer", "note")))
+    kept = sum(1 for m in menus if any(m.get(k) for k in ("source", "site", "license", "photographer", "note")))
     no_query = sum(1 for m in menus if not m.get("query"))
     print(f"เขียน {path.relative_to(common.REPO)}: {len(menus)} แถว · คงค่าที่กรอกไว้ {kept} แถว · ยังไม่มีคำค้น {no_query} แถว")
     return 0

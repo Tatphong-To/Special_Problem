@@ -83,7 +83,13 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
     if (!c?.site) return null;
     if (c.ai) return { site: c.site, photographer: null, url: null, ai: true };
     const url = safeExternalUrl(c.url);
-    return url && c.photographer ? { ...c, url } : null;
+    return url ? { ...c, url } : null;
+  }
+
+  /** "ภาพโดย {ชื่อ} จาก {เว็บ} ({ใบอนุญาต})" หรือ "ภาพจาก {เว็บ} ({ใบอนุญาต})" เมื่อไม่มีชื่อ */
+  creditText(c: RecipeImageCredit): string {
+    const base = c.photographer ? `ภาพโดย ${c.photographer} จาก ${c.site}` : `ภาพจาก ${c.site}`;
+    return c.license ? `${base} (${c.license})` : base;
   }
 
   /** ลิงก์บทความสูตรต้นทาง (aroifin.com) ใต้วิธีทำ — ลิงก์อย่างเดียว ไม่โหลดอะไรจากเว็บนั้น */

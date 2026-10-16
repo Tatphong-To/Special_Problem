@@ -92,18 +92,28 @@ try:
             page.screenshot(path=os.path.join(SHOTS, f"no_image_{w}.png"))
             check(f"{w}: ไม่มีคำขอไป aroifin.com", aroifin == [], aroifin[:3])
             ctx.close()
-        if not REAL:   # รูปสร้างด้วย AI: เครดิต = ชื่อเครื่องมือ ไม่มีลิงก์/ช่างภาพ
-            sql(f"""UPDATE recipe SET image_credit = '{{"site": "Canva", "ai": true}}'::jsonb WHERE menu_id = '{with_ids[0]}'""")
-            for w, h in ((1440, 900), (390, 844)):
-                ctx = b.new_context(viewport={"width": w, "height": h})
-                ctx.route("https://res.cloudinary.com/**", lambda r: r.fulfill(status=200, content_type="image/png", body=stub_images.PNG))
-                page = ctx.new_page()
-                detail(page, with_ids[0])
-                cr = page.evaluate("""() => { const p = document.querySelector('.img-credit');
-                    return p ? { text: p.textContent.replace(/\\s+/g, ' ').trim(), links: p.querySelectorAll('a').length } : null; }""")
-                check(f"{w} รูป AI: 'ภาพสร้างด้วย AI (Canva)' ไม่มีลิงก์", cr == {"text": "ภาพสร้างด้วย AI (Canva)", "links": 0}, cr)
-                page.screenshot(path=os.path.join(SHOTS, f"ai_credit_{w}.png"))
-                ctx.close()
+        if not REAL:   # เครดิตแบบอื่น: รูป AI (ชื่อเครื่องมือ ไม่มีลิงก์), เว็บรูปอื่น + ใบอนุญาต (มี/ไม่มีชื่อช่างภาพ)
+            cases = [
+                ('{"site": "Canva", "ai": true}', "ภาพสร้างด้วย AI (Canva)", 0, None),
+                ('{"site": "PxHere", "url": "https://pxhere.com/th/photo/1", "license": "CC0"}', "ภาพจาก PxHere (CC0)", 1,
+                 "https://pxhere.com/th/photo/1"),
+                ('{"site": "Flickr", "url": "https://www.flickr.com/photos/x/1", "license": "CC BY 2.0", "photographer": "Ann"}',
+                 "ภาพโดย Ann จาก Flickr (CC BY 2.0)", 1, "https://www.flickr.com/photos/x/1"),
+            ]
+            for credit, text, links, href in cases:
+                sql(f"UPDATE recipe SET image_credit = '{credit}'::jsonb WHERE menu_id = '{with_ids[0]}'")
+                for w, h in ((1440, 900), (390, 844)):
+                    ctx = b.new_context(viewport={"width": w, "height": h})
+                    ctx.route("https://res.cloudinary.com/**", lambda r: r.fulfill(status=200, content_type="image/png", body=stub_images.PNG))
+                    page = ctx.new_page()
+                    detail(page, with_ids[0])
+                    cr = page.evaluate("""() => { const p = document.querySelector('.img-credit'), a = p && p.querySelector('a');
+                        return p ? { text: p.textContent.replace(/\\s+/g, ' ').trim(), links: p.querySelectorAll('a').length,
+                                     href: a ? a.href : null, target: a ? a.target : null } : null; }""")
+                    check(f"{w} เครดิต '{text}'", cr is not None and cr["text"] == text and cr["links"] == links and cr["href"] == href
+                          and (links == 0 or cr["target"] == "_blank"), cr)
+                    page.screenshot(path=os.path.join(SHOTS, f"credit_{text.split()[0]}_{text.split()[-1].strip('()')}_{w}.png"))
+                    ctx.close()
         b.close()
     # การ์ด (ค้นหา) ใช้ขนาดการ์ด
     items = requests.get(f"{API}/api/recipes/search", params={"q": requests.get(f"{API}/api/recipes/{with_ids[0]}").json()["displayName"]}).json()

@@ -39,6 +39,7 @@ class Report:
     too_small: list[tuple[str, int, int]] = field(default_factory=list)
     too_big: list[tuple[str, int]] = field(default_factory=list)
     missing_credit: dict[str, list[str]] = field(default_factory=dict)
+    license_warn: dict[str, str] = field(default_factory=dict)       # เว็บรูปอื่น: ใบอนุญาต NC / ND / ไม่ได้กรอก
     same_pixels: list[list[str]] = field(default_factory=list)      # กลุ่ม id ที่รูปเหมือนกันทุกพิกเซล
     hidden: list[str] = field(default_factory=list)                 # รูปของเมนูในรายการซ่อน (suspect-recipes.txt) — ไม่นับ/ไม่อัปโหลด
     types: dict[str, str] = field(default_factory=dict)
@@ -114,6 +115,10 @@ def inspect(incoming: Path = common.INCOMING, checklist: dict[str, dict] | None 
         rep.ok[mid] = f
         pixels[f.pixel_hash].append(mid)
         credit = common.credit_of(rows[mid])
+        if common.site_kind(rows[mid]) == "web":
+            warn = common.license_warning(common.license_of(rows[mid]))
+            if warn:
+                rep.license_warn[mid] = warn
         if credit:
             rep.ready[mid] = credit
         else:
@@ -148,9 +153,12 @@ def render(rep: Report, rows: dict[str, dict] | None = None) -> str:
     section(f"ใหญ่เกิน {common.MAX_BYTES // (1024 * 1024)}MB", [f"{n} {b / 1024 / 1024:.1f}MB" for n, b in rep.too_big])
     section("ยังไม่กรอกแหล่งที่มาใน checklist (ยังไม่อัปโหลด)",
             [f"{mid} {name(mid)}: ขาด {', '.join(v)}" for mid, v in rep.missing_credit.items()])
+    section("เตือน: ใบอนุญาตของรูปจากเว็บอื่น (ไม่ได้กรอก = ยังไม่อัปโหลด, NC/ND = อัปโหลดได้แต่ควรเปลี่ยนรูป)",
+            [f"{mid} {name(mid)} [{(rows.get(mid) or {}).get('site', '')} · {(rows.get(mid) or {}).get('license') or '-'}]: {w}"
+             for mid, w in rep.license_warn.items()])
     section("เตือน: รูปเหมือนกันทุกพิกเซลแต่ใช้กับคนละเมนู (ถ้าตั้งใจก็ไม่เป็นไร)",
             [" = ".join(f"{m} {name(m)}" for m in g) for g in rep.same_pixels])
-    if not rep.problems and not rep.missing_credit and not rep.same_pixels:
+    if not rep.problems and not rep.missing_credit and not rep.same_pixels and not rep.license_warn:
         lines.append("ไม่พบปัญหา")
     return "\n".join(lines)
 

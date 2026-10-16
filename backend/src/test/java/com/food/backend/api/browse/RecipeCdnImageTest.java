@@ -67,6 +67,7 @@ class RecipeCdnImageTest {
         assertThat(d.get("imageCredit").get("photographer").asText()).isEqualTo("Somchai Test");
         assertThat(d.get("imageCredit").get("url").asText()).isEqualTo("https://www.pexels.com/photo/123/");
         assertThat(d.get("imageCredit").get("ai").asBoolean()).isFalse();
+        assertThat(d.get("imageCredit").get("license").isNull()).isTrue();     // Unsplash/Pixabay/Pexels: ใบอนุญาตของเว็บเอง
         assertThat(d.get("sourceUrl").asText()).startsWith("https://aroifin.com/");
     }
 
@@ -79,6 +80,18 @@ class RecipeCdnImageTest {
         assertThat(c.get("photographer").isNull()).isTrue();
         assertThat(c.get("url").isNull()).isTrue();
         assertThat(getJson("/api/recipes/" + withImage + "").get("imageUrl").asText()).contains("res.cloudinary.com");
+    }
+
+    @Test
+    void detail_otherSite_licenseAndOptionalPhotographer() throws Exception {
+        jdbc.update("UPDATE recipe SET image_credit = '{\"site\":\"PxHere\",\"url\":\"https://pxhere.com/th/photo/1\",\"license\":\"CC0\"}'::jsonb "
+                + "WHERE menu_id = ?::uuid", withImage);
+        JsonNode c = getJson("/api/recipes/" + withImage).get("imageCredit");
+        assertThat(c.get("site").asText()).isEqualTo("PxHere");
+        assertThat(c.get("license").asText()).isEqualTo("CC0");
+        assertThat(c.get("photographer").isNull()).isTrue();
+        assertThat(c.get("url").asText()).isEqualTo("https://pxhere.com/th/photo/1");
+        assertThat(c.get("ai").asBoolean()).isFalse();
     }
 
     @Test
