@@ -2169,3 +2169,10 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   dry-run: container เดิม 0475fe1a ไม่ถูกสร้างใหม่, volume special_problem_mealrec_pgdata, พอร์ต 5434 (override), restart unless-stopped
 - [docs/AGENTS.md §5] ใช้ docker compose stop/start แทน down, เหตุผล, AutoStart ของ Docker Desktop, ห้ามรัน compose ในสำเนาเก่า
 - ไม่แตะ itproject_db / container อื่น, ไม่แก้ค่าตั้ง Docker Desktop (ให้เจ้าของเปิด AutoStart เอง)
+
+## 2026-10-21 (ค้นหาโค้ดที่ลบ container mealrec-postgres)
+- ค้นทั้งโปรเจกต์ (tests/e2e, scraper, compare, experiments, backend, frontend/package.json, .github, run_suites.sh — ไม่มีไฟล์ .ps1/.bat
+  ของเราเอง): **ไม่พบ** `docker compose down`, `docker rm`, `docker stop mealrec-postgres`, prune หรือ API ที่ลบ container.
+  ที่ใช้ docker มีแค่ `docker exec <mealrec-postgres> psql` (เทสต์ e2e / scraper.db / run_suites.sh นับบัญชี), `docker exec ... pg_dump`
+  (สำรองก่อน recipe_images --commit) และ `docker stop kinrai-mailpit-test` (Mailpit ของเทสต์ ไม่ใช่ DB) → ไม่มีอะไรต้องแก้;
+  การลบใน log Docker จึงมาจากคำสั่ง compose ที่รันด้วยมือ/เครื่องมือนอกโปรเจกต์ (ดูหัวข้อก่อนหน้า)
