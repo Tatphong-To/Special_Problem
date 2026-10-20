@@ -2155,3 +2155,17 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - [recipe_images/manifest.csv] ผลอัปโหลดรูปเมนูของเจ้าของ (2026-10-20, recipe_images upload) 533 เมนู — ตรวจก่อน commit: ไม่มีค่า
   secret จาก backend/.env (CLOUDINARY_URL key/secret, JWT, DB ฯลฯ) และไม่มี api_key/signature/token; มีแค่ id, ไฟล์, public_id,
   secure_url (res.cloudinary.com — URL สาธารณะเดียวกับที่หน้าเว็บแสดง), sha256, เวลา. checklist.xlsx ไม่เปลี่ยนหลัง 7967bd3
+
+## 2026-10-21 (mealrec-postgres "หาย" จาก docker ps -a บ่อย — หาสาเหตุ + กันซ้ำ)
+- สาเหตุ (log ของ Docker Desktop: %LOCALAPPDATA%\Docker\log\host\com.docker.backend.exe.log*): container ถูก **ลบด้วย Docker Compose**
+  (`ContainerStopComposeLinux` + `ContainerDeleteComposeLinux` เป็นคู่ = `docker compose down`) เช่น 2026-10-20 21:17 (down แล้ว up ใหม่ —
+  พอร์ต 5434 → รันจาก D:\Special_Problem) และ 21:39 (down → postgres + pgadmin ถูกลบ) แล้วสร้างใหม่ 2026-10-21 00:37;
+  2026-10-19 15:01–20:55 มีวงสร้าง→หยุด→ลบด้วย compose ~12 รอบ (log ไม่บอกชื่อ project). ไม่ใช่ restart policy (มี unless-stopped อยู่แล้ว
+  ทั้ง 2 service), ไม่พบ Docker Desktop reset / WSL crash / OOM. log ฝั่ง engine (vm/init.log) หมุนทับทุก ~20 นาที — ย้อนดูชื่อคำสั่งไม่ได้
+- ปัจจัยร่วม: Docker Desktop `AutoStart = False` (ไม่เปิดเองหลัง login Windows → DB ไม่ขึ้นจนกว่าจะเปิด Docker); สำเนาเก่า 2 ที่
+  (D:\OOAD\Special_Problem-Tatphong-Update, D:\SpecialProblem\Food Project) ใช้ container_name mealrec-postgres + พอร์ต 5432 เหมือนกัน
+  และ volume foodproject_mealrec_pgdata (ข้อมูลเก่า 2026-08-26) — ถ้ารัน compose ที่นั่นจะชนชื่อ/ได้ข้อมูลเก่า
+- [docker-compose.yml] `name: special_problem` (project/volume ตายตัว ไม่ขึ้นกับชื่อโฟลเดอร์), เอา `version` (obsolete) ออก, คอมเมนต์ห้าม down;
+  dry-run: container เดิม 0475fe1a ไม่ถูกสร้างใหม่, volume special_problem_mealrec_pgdata, พอร์ต 5434 (override), restart unless-stopped
+- [docs/AGENTS.md §5] ใช้ docker compose stop/start แทน down, เหตุผล, AutoStart ของ Docker Desktop, ห้ามรัน compose ในสำเนาเก่า
+- ไม่แตะ itproject_db / container อื่น, ไม่แก้ค่าตั้ง Docker Desktop (ให้เจ้าของเปิด AutoStart เอง)

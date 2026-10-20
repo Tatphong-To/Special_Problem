@@ -1,4 +1,6 @@
-version: "3.9"
+# project name ตายตัว: container/network/volume เป็นของ special_problem เสมอ ไม่ว่ารันจากโฟลเดอร์ไหน
+# (volume ข้อมูล = special_problem_mealrec_pgdata) — ปิดด้วย `docker compose stop` ห้าม `down` (ลบ container) / `down -v` (ลบข้อมูล)
+name: special_problem
 
 services:
   postgres:

@@ -287,9 +287,14 @@ bash tests/e2e/run_suites.sh [ชุด ...]           # ทุกชุด/บ�
 
 # postgres (docker) — DB mealrec / user mealrec_user / pass mealrec_pass @ localhost:5432
 #   เครื่องนี้: docker-compose.override.yml map เป็น localhost:5434 — สคริปต์ Python ต่อผ่าน scraper.db (docker exec psql) ไม่ใช้พอร์ต
-#   ⚠️ รัน docker compose จาก D:\Special_Problem เท่านั้น (project = special_problem → volume special_problem_mealrec_pgdata)
-#      ห้าม docker compose down -v
-docker compose up -d postgres
+#   ⚠️ docker-compose.yml ตั้ง name: special_problem (project/volume special_problem_mealrec_pgdata ไม่ขึ้นกับโฟลเดอร์ที่รัน)
+#      ปิด = docker compose stop / เปิด = docker compose start — ห้าม `down` (ลบ container — สาเหตุที่ mealrec-postgres "หาย" จาก docker ps -a,
+#      ตรวจ log Docker 2026-10-21) และห้าม `down -v` (ลบข้อมูล); restart: unless-stopped → เปิดเองเมื่อ Docker เริ่ม
+#      (Docker Desktop ต้องเปิด "Start Docker Desktop when you sign in" เองถ้าต้องการให้ขึ้นหลัง login Windows)
+#      สำเนาเก่า D:\OOAD\Special_Problem-Tatphong-Update และ D:\SpecialProblem\Food Project ก็ใช้ชื่อ mealrec-postgres + พอร์ต 5432
+#      (volume คนละชุด: foodproject_mealrec_pgdata = ข้อมูลเก่า) — ห้ามรัน docker compose ในโฟลเดอร์เหล่านั้น
+docker compose up -d postgres          # ครั้งแรก/หลังถูกลบ; ปกติใช้ docker compose start postgres
+docker compose stop                    # ปิดชั่วคราว (container + ข้อมูลอยู่ครบ)
 docker exec -it mealrec-postgres psql -U mealrec_user -d mealrec
 # Flyway CLI (apply migration โดยไม่ผ่าน backend):
 #   docker run --rm --network special_problem-add-agent-planning_default \
