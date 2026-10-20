@@ -36,9 +36,23 @@ public class RecipePresentation {
     private static final Pattern LEADING_LATIN_WORDS = Pattern.compile(LATIN_WORD + "(?:\\s+" + LATIN_WORD + ")*");
 
     private final RecipeDisplayProperties props;
+    private final RecipeOverrides overrides;
 
+    /** เทสต์ที่ไม่มีชั้นทับของแอดมิน */
     public RecipePresentation(RecipeDisplayProperties props) {
+        this(props, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public RecipePresentation(RecipeDisplayProperties props, RecipeOverrides overrides) {
         this.props = props;
+        this.overrides = overrides;
+    }
+
+    /** ชื่อสั้นของเมนู: ที่แอดมินตั้ง (recipe_override.short_name) ก่อน ไม่มี → ตัดจากชื่อบทความ ({@link #shortName(String)}) */
+    public String shortName(java.util.UUID menuId, String title) {
+        String set = overrides == null ? null : overrides.shortName(menuId);
+        return set != null ? set : shortName(title);
     }
 
     /**

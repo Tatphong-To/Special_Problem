@@ -96,8 +96,9 @@ def dish_type(tags: list[str], name: str) -> str:
 def load_menus() -> tuple[list[dict], list[dict]]:
     """(เมนูที่ต้องหารูป, เมนูที่ไม่ใช่มื้ออาหาร) — ไม่รวมรายการซ่อน; มียอดถูกใจ/สุ่มได้ เรียงความนิยม
     (ถูกใจ + สุ่มได้) มากไปน้อย แล้วตามชื่อ"""
-    hidden = common.suspect_ids()
-    non_meal = common.non_meal_ids()
+    ov = common.admin_overrides()   # ชั้นทับของแอดมิน: ซ่อน = ไม่ต้องหารูป, เปิดทับ = ต้องหารูป
+    hidden = (common.suspect_ids() - common.admin_shown_ids(ov)) | common.admin_hidden_ids(ov)
+    non_meal = common.non_meal_ids() - common.admin_shown_ids(ov)
     rows = common.query("""
         SELECT r.menu_id::text AS id, r.menu_name AS name, r.tags::text AS tags,
                (SELECT count(*) FROM user_recipe_likes l WHERE l.recipe_id = r.menu_id) AS likes,
@@ -228,7 +229,7 @@ def _fill_sheet(ws, menus: list[dict]) -> None:
 def build(api: str, use_llm: bool, path: Path = common.CHECKLIST) -> int:
     old = common.read_checklist(path)
     menus, non_meal = load_menus()
-    print(f"เมนู {len(menus)} รายการ (ไม่รวมรายการซ่อน {len(common.suspect_ids())}) · ไม่ใช่มื้ออาหาร {len(non_meal)} รายการ (ชีตแยก)")
+    print(f"เมนู {len(menus)} รายการ (ไม่รวมรายการซ่อน + ที่แอดมินซ่อน) · ไม่ใช่มื้ออาหาร {len(non_meal)} รายการ (ชีตแยก)")
     try:
         short_names(menus + non_meal, api)
     except requests.RequestException as exc:

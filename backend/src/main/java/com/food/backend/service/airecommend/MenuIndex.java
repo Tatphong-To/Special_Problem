@@ -40,6 +40,12 @@ public class MenuIndex {
         this.presentation = presentation;
     }
 
+    /** แอดมินแก้ชั้นทับ (ซ่อน / ชื่อ / tag / รูป) → โหลดใหม่ครั้งถัดไป ไม่ต้องรอ 10 นาที */
+    @org.springframework.context.event.EventListener(com.food.backend.service.recipe.RecipeOverrides.Changed.class)
+    public void invalidate() {
+        cache = null;
+    }
+
     public Map<UUID, Menu> menus() {
         Map<UUID, Menu> c = cache;
         if (c == null || System.nanoTime() - loadedAt > TTL.toNanos()) {
@@ -88,7 +94,7 @@ public class MenuIndex {
             String text = (f.menuName() + " " + String.join(" ", ings) + " " + String.join(" ", tags)).toLowerCase(Locale.ROOT);
             String foodText = (f.menuName() + " " + String.join(" ", foodIngredients.getOrDefault(f.id(), List.of()))
                     + " " + String.join(" ", tags)).toLowerCase(Locale.ROOT);
-            out.put(f.id(), new Menu(f.id(), f.menuName(), presentation.shortName(f.menuName()),
+            out.put(f.id(), new Menu(f.id(), f.menuName(), presentation.shortName(f.id(), f.menuName()),
                     RecipeImage.card(f.cdnImageUrl()), tags, f.groups(), ings, text, foodText));
         }
         return out;

@@ -5,7 +5,7 @@ import com.food.backend.api.browse.dto.RecipeSearchItem;
 import com.food.backend.service.allergy.AllergyService;
 import com.food.backend.service.analysis.MenuFacts;
 import com.food.backend.service.recipe.RecipePresentation;
-import com.food.backend.service.recipe.SuspectRecipes;
+import com.food.backend.service.recipe.RecommendableRecipes;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -26,15 +26,15 @@ public class RecipeSearchService {
     }
 
     private final JdbcTemplate jdbc;
-    private final SuspectRecipes suspects;
+    private final RecommendableRecipes recommendable;
     private final AllergyService allergies;
     private final MenuFacts menus;
     private final RecipePresentation presentation;
 
-    public RecipeSearchService(JdbcTemplate jdbc, SuspectRecipes suspects, AllergyService allergies, MenuFacts menus,
+    public RecipeSearchService(JdbcTemplate jdbc, RecommendableRecipes recommendable, AllergyService allergies, MenuFacts menus,
                                RecipePresentation presentation) {
         this.jdbc = jdbc;
-        this.suspects = suspects;
+        this.recommendable = recommendable;
         this.allergies = allergies;
         this.menus = menus;
         this.presentation = presentation;
@@ -49,12 +49,16 @@ public class RecipeSearchService {
 
         Set<UUID> blocked = allergies.blockedMenus(userId);
         List<Row> rows = new ArrayList<>();
-        jdbc.query("SELECT menu_id, menu_name, cdn_image_url FROM recipe WHERE menu_name ILIKE ?", rs -> {
+        // ชื่อบทความ หรือชื่อสั้นที่แอดมินตั้ง (recipe_override); ซ่อน = suspect / แอดมินซ่อน (ไม่ใช่มื้ออาหารยังค้นเจอ)
+        jdbc.query("""
+                SELECT r.menu_id, r.menu_name, coalesce(o.cdn_image_url, r.cdn_image_url) FROM recipe r
+                LEFT JOIN recipe_override o ON o.menu_id = r.menu_id
+                WHERE r.menu_name ILIKE ? OR o.short_name ILIKE ?""", rs -> {
             UUID id = rs.getObject(1, UUID.class);
-            if (suspects.isExcluded(id) || blocked.contains(id)) return;
+            if (recommendable.hiddenFromSearch(id) || blocked.contains(id)) return;
             String name = rs.getString(2);
-            rows.add(new Row(id, name, presentation.shortName(name), rs.getString(3)));
-        }, like);
+            rows.add(new Row(id, name, presentation.shortName(id, name), rs.getString(3)));
+        }, like, like);
 
         String needle = q.toLowerCase(Locale.ROOT);
         rows.sort(Comparator.comparingInt((Row r) -> rank(r.shortName(), needle))

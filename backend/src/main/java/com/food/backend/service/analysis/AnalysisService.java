@@ -102,7 +102,7 @@ public class AnalysisService {
             Facts f = facts.get(e.recipeId());
             List<String> groups = f == null ? List.of() : f.groups();
             present.addAll(groups);
-            items.add(new ReviewItem(e.id(), e.source(), e.recipeId(), presentation.shortName(e.menuName()), e.menuName(),
+            items.add(new ReviewItem(e.id(), e.source(), e.recipeId(), presentation.shortName(e.recipeId(), e.menuName()), e.menuName(),
                     RecipePresentation.safeHttpUrl(e.imageUrl()), e.at(), e.slot(), rules.mealSlotLabel(e.slot()), groups));
         }
         boolean isToday = d.equals(today());
@@ -223,14 +223,14 @@ public class AnalysisService {
                 score(AnalysisProperties.PATTERN, a.getScorePattern())), a.getTotalScore(), 100, levelInfo(a.getLevel()));
 
         List<Meal> eaten = meals.findByAnalysisIdOrderByPosition(id).stream()
-                .map(m -> new Meal(m.getRecipeId(), presentation.shortName(m.getMenuName()),
+                .map(m -> new Meal(m.getRecipeId(), presentation.shortName(m.getRecipeId(), m.getMenuName()),
                         rules.mealSlotLabel(m.getMealSlot()), m.getFoodGroups())).toList();
 
         List<UUID> recIds = recommendations.findByAnalysisIdOrderByRank(id).stream()
                 .map(EatingAnalysisRecommendation::getRecipeId).toList();
         Map<UUID, Facts> facts = menus.of(recIds);
         List<RecommendedMenu> recs = recIds.stream().map(facts::get).filter(Objects::nonNull)
-                .map(f -> new RecommendedMenu(f.id(), presentation.shortName(f.menuName()), f.menuName(),
+                .map(f -> new RecommendedMenu(f.id(), presentation.shortName(f.id(), f.menuName()), f.menuName(),
                         RecipeImage.card(f.cdnImageUrl()), null)).toList();
 
         return new Result(a.getId(), a.getAnalysisDate(), a.getStatus().name(), person,

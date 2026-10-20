@@ -53,10 +53,10 @@ public class AdminDataStatusService {
                            count(*) FILTER (WHERE hidden),
                            count(*) FILTER (WHERE cdn_image_url IS NOT NULL),
                            count(*) FILTER (WHERE has_source_image AND NOT hidden AND cdn_image_url IS NULL)
-                    FROM (SELECT cdn_image_url,
-                                 (image_url IS NOT NULL AND image_url <> '') AS has_source_image,
-                                 menu_id = ANY(?) AS hidden
-                          FROM recipe) r""");
+                    FROM (SELECT coalesce(o.cdn_image_url, r.cdn_image_url) AS cdn_image_url,
+                                 (r.image_url IS NOT NULL AND r.image_url <> '') AS has_source_image,
+                                 r.menu_id = ANY(?) AS hidden
+                          FROM recipe r LEFT JOIN recipe_override o ON o.menu_id = r.menu_id) r""");
             ps.setArray(1, con.createArrayOf("uuid", hidden));
             return ps;
         }, rs -> {

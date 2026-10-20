@@ -130,6 +130,18 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse.of(ex.getCode(), ex.getMessage()));
     }
 
+    @ExceptionHandler(AdminRuleException.class)
+    public ResponseEntity<ErrorResponse> handleAdminRule(AdminRuleException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ErrorResponse.of("ADMIN_RULE", ex.getMessage()));
+    }
+
+    @ExceptionHandler(ImageStorageException.class)
+    public ResponseEntity<ErrorResponse> handleImageStorage(ImageStorageException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ErrorResponse.of(ex.getCode(), ex.getMessage()));
+    }
+
     /** ไฟล์ใหญ่เกินขีดของ multipart (spring.servlet.multipart) — ข้อความเดียวกับที่ตรวจในโค้ด */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleUploadTooLarge(MaxUploadSizeExceededException ex) {

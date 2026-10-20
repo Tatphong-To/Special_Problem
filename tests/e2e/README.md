@@ -25,11 +25,15 @@ python -m playwright install chromium           # ครั้งแรกคร
 | บริการ | พอร์ต | คำสั่ง (รันจาก root ของ repo) |
 |---|---|---|
 | Ollama จำลอง | 11501 | `python tests/e2e/mock_ollama.py` |
+| Cloudinary จำลอง (เฉพาะ `ui_admin menus`) | 11502 | `python tests/e2e/mock_cloudinary.py` |
 | Mailpit (SMTP / เว็บ+API) | 1025 / 8025 | `docker run -d --rm --name kinrai-mailpit-test -p 1025:1025 -p 8025:8025 axllent/mailpit` |
 | Backend เทสต์ | 8082 | `cd backend && OLLAMA_BASE_URL=http://localhost:11501 MAIL_HOST=localhost MAIL_PORT=1025 ./mvnw -B -ntp spring-boot:run -Dspring-boot.run.arguments="--server.port=8082"` |
 | Frontend เทสต์ | 4300 | `cd frontend && npx ng serve --port 4300 --proxy-config ../tests/e2e/proxy.e2e.json` |
 
 - backend อ่านค่าเชื่อมต่อ DB / JWT / ฯลฯ จาก `backend/.env` ตามปกติ และต้องรันด้วย JDK 21
+- `ui_admin` (ส่วน menus = อัปโหลดรูปเมนู) ต้องเพิ่ม `--app.cloudinary.url=cloudinary://mockkey:mocksecret@mockcloud?upload_prefix=http://localhost:11502`
+  และ `--app.recipe-images.manifest-path=<ไฟล์ชั่วคราวที่มีแค่หัวตาราง>` ใน `spring-boot.run.arguments` (ห้ามให้เทสต์เขียน
+  recipe_images/manifest.csv จริง) แล้วตั้ง env `E2E_RECIPE_MANIFEST=<ไฟล์เดียวกัน>` ให้สคริปต์ตรวจแถว
 - `api_test3` ยิง forgot-password เกิน 10 ครั้งต่อ 10 นาที ให้เพิ่ม `--app.password-reset.ip-max-requests=100` ใน `spring-boot.run.arguments`
 - ถ้า `ng serve` ไม่เห็นไฟล์ที่แก้ (เสิร์ฟ bundle เก่า) ให้ปิดแล้วเปิดใหม่ ตรวจได้ด้วย `curl -s localhost:4300/main.js | grep <โค้ดใหม่>`
 - ปิดทุกตัวเมื่อเสร็จ ส่วน Mailpit ปิดด้วย `docker stop kinrai-mailpit-test`
@@ -78,7 +82,7 @@ bash run_suites.sh ui_random ui_spin2    # เฉพาะบางชุด
 | `ui_history`, `ui_dashboard`, `ui_dashboard_data`, `ui_trends` | ประวัติ, Dashboard, แนวโน้ม | |
 | `ui_non_meal` | ซ่อนเมนูที่ไม่ใช่มื้ออาหาร (app.non-meal): สุ่ม/แบนเนอร์/การ์ดหน้าแรก/แชต AI ไม่มีเมนูที่ซ่อน, แชตตอบปฏิเสธเมื่อขอของหวาน/เครื่องดื่ม/ค็อกเทล, pop-up ไม่มี "รสหวาน" (ค่าที่บันทึกไว้ยังอยู่), ค้นหาเพิ่มมื้อ + หน้ารายละเอียดยังเห็น | Ollama จำลอง |
 | `ui_bmi` | BMI ในหน้าโปรไฟล์ (ดู / ขณะพิมพ์ — ตรงกับ backend ที่ขอบเกณฑ์) + การ์ด BMI ใน Dashboard | |
-| `ui_admin` | ระบบแอดมิน (/admin): route guard (guest → login, ผู้ใช้ทั่วไป → หน้าหลัก), ลิงก์ "จัดการระบบ" เฉพาะแอดมิน, layout (แถบด้านข้าง/ช่วงวันที่/กระดิ่ง, ลิ้นชัก ☰ ที่ 390), สิทธิ์ API 401/403, ภาพทุกหน้าแอดมินที่ 1440/390 (`shots/admin/`) — `python ui_admin.py guard layout` = บางส่วน | |
+| `ui_admin` | ระบบแอดมิน (/admin): route guard (guest → login, ผู้ใช้ทั่วไป → หน้าหลัก), ลิงก์ "จัดการระบบ" เฉพาะแอดมิน, layout (แถบด้านข้าง/ช่วงวันที่/กระดิ่ง, ลิ้นชัก ☰ ที่ 390), สิทธิ์ API 401/403, ภาพทุกหน้าแอดมินที่ 1440/390 (`shots/admin/`), หน้าหลัก (สร้างบัญชี @example.org ชั่วคราวให้มีตัวเลข), ข้อมูลอาหาร (ซ่อน/เปิด, ชื่อสั้น, อัปโหลดรูป + เครดิต, ย้อนกลับ, audit log) — `python ui_admin.py guard layout overview menus shots api` = บางส่วน | Cloudinary จำลอง (menus) |
 | `test_demo_script` | สคริปต์ข้อมูลสาธิต `scraper.processing.load.demo_analyses` (สร้าง/ลบ) | `backend/.env` (DB ผ่าน `scraper.db`) |
 
 `ui_responsive_audit` ไม่อยู่ใน `run_suites.sh` — เป็นเครื่องมือตรวจ ไม่ใช่ pass/fail: ถ่ายทุกหน้า/pop-up ที่ 360/390/768/1024/1440 (guest + login) วัด scroll แนวนอน ข้อความล้น ปุ่ม < 44px และตัวอักษร < 14px (เฉพาะมือถือ) รูปยืด pop-up ล้นจอ → `shots/responsive/<tag>/findings.json` + ภาพ. `python ui_responsive_audit.py before` / `after` (`--widths 360,390` = บางขนาด) ใช้ Ollama จำลอง
@@ -91,6 +95,7 @@ bash run_suites.sh ui_random ui_spin2    # เฉพาะบางชุด
 - `test_cleanup.py` — `track(R)` ลบบัญชี/ข้อมูลของรอบนั้นตอนจบ
 - `quota_reset.py` — ล้างโควตาสุ่มเมนูของ guest/IP ของวันนี้ก่อนชุดที่สุ่มแบบ guest
 - `login_helper.py` — `fill_login` รอช่องพร้อมแล้วตรวจค่าก่อนกด (กันกดตอนช่องยังว่าง — สาเหตุที่ `ui_spin2`/`ui_guest429` เคยล้มเป็นบางครั้ง)
+- `mock_cloudinary.py` — Cloudinary จำลอง (upload / rename / destroy, `GET /__state`, `GET /__reset?seed=<public_id>`)
 - `mock_ollama.py` — Ollama จำลอง: `GET /__mode?delay=3&fail=0` ปรับความหน่วง/ให้ล้ม, `GET /__last` ดู body ล่าสุด
 
 ## หมายเหตุ

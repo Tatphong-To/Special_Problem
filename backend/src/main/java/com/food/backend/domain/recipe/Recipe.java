@@ -6,13 +6,20 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.Type;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
-/** ตาราง `recipe` — เมนู/สูตรที่ scrape มา (Flyway V1). ขั้นตอนแยกอยู่ `recipe_step` (V3). */
+/**
+ * ตาราง `recipe` — เมนู/สูตรที่ scrape มา (Flyway V1). ขั้นตอนแยกอยู่ `recipe_step` (V3).
+ * backend อ่านอย่างเดียว ({@link Immutable} — ไม่มีการเขียนกลับ): โหลดแล้ว {@link RecipeOverrideListener} ใส่ tag / รูป / เครดิต
+ * ที่แอดมินทับ (recipe_override, V20) — ค่าต้นทางที่ scrape มาอ่านด้วย SQL ตรงในหน้าแอดมินเท่านั้น
+ */
 @Entity
+@Immutable
+@EntityListeners(RecipeOverrideListener.class)
 @Table(name = "recipe")
 @Getter
 @Setter

@@ -171,7 +171,7 @@ public class AnalysisRunner {
                 a.getAge(), GENDER_LABELS.getOrDefault(a.getGender(), a.getGender()), a.getBmi().toPlainString(),
                 a.getBmiCategory(), labels(a.getFoodGroups().getOrDefault("present", List.of())), labelsWithExample(missing),
                 scores, a.getTotalScore(), level == null ? "" : level.label(),
-                eaten.stream().map(m -> presentation.shortName(m.getMenuName())).toList(),
+                eaten.stream().map(m -> presentation.shortName(m.getRecipeId(), m.getMenuName())).toList(),
                 rules.answerLabels(a.getAnswers()), a.getFoodGroups().getOrDefault("present", List.of()), missing));
 
         tx.executeWithoutResult(s -> {

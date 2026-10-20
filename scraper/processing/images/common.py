@@ -121,9 +121,45 @@ def non_meal_ids(path: Path = NON_MEAL, yml: Path = APP_YML) -> set[str]:
     return _id_list(path) if non_meal_enabled(yml) else set()
 
 
+def admin_overrides() -> dict[str, dict]:
+    """ชั้นทับของแอดมิน (ตาราง recipe_override ของ backend, V20 — หน้า /admin/menus):
+    {id: {"visibility": "HIDDEN" | "SHOWN" | "", "short_name": str, "admin_image": bool}}.
+    อ่านอย่างเดียว; ยังไม่มีตาราง / ต่อ DB ไม่ได้ → {} (ใช้รายการจากไฟล์อย่างเดียว)"""
+    try:
+        if psql("SELECT to_regclass('public.recipe_override') IS NOT NULL").strip() != "t":
+            return {}
+        rows = query("SELECT menu_id::text AS id, coalesce(visibility, '') AS visibility, coalesce(short_name, '') AS short_name,"
+                     " (cdn_image_url IS NOT NULL)::text AS admin_image FROM recipe_override")
+    except Exception:  # noqa: BLE001 — DB ไม่ขึ้นก็ยังใช้เครื่องมือรูปได้ (รายการจากไฟล์)
+        return {}
+    return {r["id"].lower(): {"visibility": r["visibility"], "short_name": r["short_name"],
+                              "admin_image": r["admin_image"] == "true"} for r in rows}
+
+
+def _ids_with(ov: dict[str, dict], key: str, value) -> set[str]:
+    return {mid for mid, o in ov.items() if o.get(key) == value}
+
+
+def admin_hidden_ids(ov: dict[str, dict] | None = None) -> set[str]:
+    """แอดมินซ่อน (HIDDEN) — ซ่อนจากการแนะนำทุกจุด ไม่ต้องหารูป"""
+    return _ids_with(admin_overrides() if ov is None else ov, "visibility", "HIDDEN")
+
+
+def admin_shown_ids(ov: dict[str, dict] | None = None) -> set[str]:
+    """แอดมินเปิดทับ (SHOWN) — แสดงแม้อยู่ในรายการซ่อน/ไม่ใช่มื้ออาหาร จึงต้องมีรูป"""
+    return _ids_with(admin_overrides() if ov is None else ov, "visibility", "SHOWN")
+
+
+def admin_image_ids(ov: dict[str, dict] | None = None) -> set[str]:
+    """เมนูที่แอดมินเปลี่ยนรูปผ่านหน้าเว็บแล้ว — สคริปต์ไม่อัปโหลดทับ (ย้อนรูปในหน้าแอดมินก่อนถ้าจะใช้รูปจากเครื่อง)"""
+    return _ids_with(admin_overrides() if ov is None else ov, "admin_image", True)
+
+
 def hidden_ids() -> set[str]:
-    """เมนูที่ไม่ต้องหารูป/ไม่อัปโหลด = รายการซ่อน + เมนูที่ไม่ใช่มื้ออาหาร (ตัวกรองเดียวกับการแนะนำของ backend)"""
-    return suspect_ids() | non_meal_ids()
+    """เมนูที่ไม่ต้องหารูป/ไม่อัปโหลด = (รายการซ่อน + เมนูที่ไม่ใช่มื้ออาหาร − ที่แอดมินเปิดทับ) + ที่แอดมินซ่อน
+    (ตัวกรองเดียวกับการแนะนำของ backend: RecommendableRecipes)"""
+    ov = admin_overrides()
+    return ((suspect_ids() | non_meal_ids()) - admin_shown_ids(ov)) | admin_hidden_ids(ov)
 
 
 def _id_list(path: Path) -> set[str]:

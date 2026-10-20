@@ -91,7 +91,7 @@ public class RecipeLikeService {
         var pageable = PageRequests.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         return PageResponse.of(likes.findPageByUser(userId, pageable),
                 l -> new LikedRecipe(RecipeSummary.of(l.getRecipe()), l.getCreatedAt(),
-                        presentation.shortName(l.getRecipe().getMenuName()), null));
+                        presentation.shortName(l.getRecipe().getMenuId(), l.getRecipe().getMenuName()), null));
     }
 
     private String snapshot(List<String> prefs) {

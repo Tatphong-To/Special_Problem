@@ -83,10 +83,16 @@ public class AdminAuditService {
                 this::entry, start, end, limit);
     }
 
+    /** ประวัติของสิ่งหนึ่ง (เช่น เมนู) ใหม่สุดก่อน */
+    public List<Entry> forTarget(String targetType, String targetId, int limit) {
+        return jdbc.query(ENTRY_SELECT + " WHERE l.target_type = ? AND l.target_id = ? ORDER BY l.created_at DESC, l.id DESC LIMIT ?",
+                this::entry, targetType, targetId, limit);
+    }
+
     Entry entry(ResultSet rs, int i) throws SQLException {
         String type = rs.getString("target_type");
         String name = rs.getString("target_name");
-        if (TARGET_RECIPE.equals(type) && name != null) name = presentation.shortName(name);
+        if (TARGET_RECIPE.equals(type) && name != null) name = presentation.shortName(UUID.fromString(rs.getString("target_id")), name);
         String action = rs.getString("action");
         return new Entry(rs.getLong("id"), rs.getObject("created_at", OffsetDateTime.class),
                 rs.getObject("admin_id", UUID.class), rs.getString("admin_name"), action,

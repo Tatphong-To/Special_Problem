@@ -2216,3 +2216,35 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - เทสต์: backend admin 17/17 (+ AdminPrivacyTest 5, AdminOverviewTest 5 — ข้อมูลในช่วง 2025-01 ตรวจตัวเลขตรง, @example.com / is_demo
   ไม่นับ, 4 คน = ซ่อน, ไม่มีข้อมูลรายคน, ช่วงผิด 400) · ng build ผ่าน · e2e ui_admin 72/72 (ส่วน overview สร้าง 14 บัญชี @example.org
   ชั่วคราวให้มีตัวเลข → shots/admin/overview_seeded_1440/390.png; ลบหมดตอนจบ)
+
+## 2026-10-21 (ระบบแอดมิน ขั้น 3: ข้อมูลอาหาร /admin/menus — ชั้นทับ recipe_override)
+- [V20__recipe_override.sql] ชั้นทับของแอดมินแยกจาก recipe (menu_id PK → recipe ON DELETE CASCADE): visibility HIDDEN/SHOWN + เหตุผล,
+  short_name, tags, cdn_image_url + image_credit, image_backup (สำเนารูปต้นทาง + แถว manifest เดิม), updated_by/at.
+  ห้ามแก้ตาราง recipe — entity Recipe เป็น @Immutable; rescrape (recipe_refresh UPDATE คง menu_id) แล้วค่าของแอดมินยังอยู่
+- [service/recipe/RecipeOverrides] ชั้นทับในหน่วยความจำ โหลดใหม่หลัง commit + event Changed (ล้างดัชนีแชต AI / ดัชนีอาหารที่แพ้ / ตัวกรอง);
+  RecipeOverrideListener (@PostLoad) ใส่ tag/รูป/เครดิตลง entity; RecipePresentation.shortName(id, title) ใช้ชื่อสั้นของแอดมินก่อน (ทุกจุด 15 ที่);
+  SQL ตรงใช้ค่าที่ทับ: MenuFacts (แชต AI/เมนูแนะนำ/แนวโน้ม), ผู้สมัครสุ่ม/แบนเนอร์, tag ของเมนูที่ถูกใจ (โปรไฟล์ความชอบ), ค้นหาเพิ่มมื้อ
+  (ชื่อสั้นของแอดมินค้นเจอ), browse หน้าแรก (tag/ชื่อ), /api/tags, อาหารยอดนิยม, สถานะข้อมูล
+- [RecommendableRecipes] คำนวณสดตามชั้นทับ: ซ่อน = แอดมินซ่อน หรือ (ไม่ถูกแอดมินเปิดทับ และ (suspect หรือไม่ใช่มื้ออาหารในประเภทที่ซ่อน));
+  ค้นหาเพิ่มมื้อ = suspect + แอดมินซ่อน; hiddenSources (ป้ายแหล่งที่ซ่อน); อ่านประเภทของ non-meal-recipes.txt (RecipeIdList.readCategories);
+  NonMealPolicy (ขั้น 6 สลับเป็นค่าจากหน้าตั้งค่า); PreferenceProfileService อ่านตัวเลือกที่ซ่อนแบบสด
+- [service/admin] AdminMenuQueryService (ตาราง: ค้นหา/ประเภท (DishType = กฎเดียวกับ build_checklist.dish_type)/สถานะ/รูป/เรียงความนิยม/แบ่งหน้า
+  ≤ 100, ความนิยม = ถูกใจ + สุ่มได้ผ่านกติกา "น้อยกว่า 5"; รายละเอียด = ค่าต้นทาง/ที่ทับ/ที่ใช้จริง + ประวัติ), AdminMenuService (ซ่อน/เปิด ต้องมีเหตุผล,
+  ชื่อสั้น ≤ 60 + tag ≤ 30, รูป + เครดิต, ย้อนทีละส่วน — ทุกอย่างบันทึก audit log ใน transaction เดียวกัน), ImageCredits (กติกาเดียวกับ checklist:
+  Unsplash/Pexels/Pixabay, Magnific/Freepik designed-by, เครื่องมือ AI, เว็บ CC ต้องมีใบอนุญาต — NC/ND ไม่รับ, BY ต้องมีเวอร์ชัน),
+  CloudinaryRecipeImageStorage (signed ผ่าน SDK ฝั่ง backend: kinrai/recipes/recipe_{id}, ครอป 1:1 ≤ 1200px WebP q85; อัปโหลดครั้งแรก rename
+  รูปต้นทางเป็น recipe_{id}_source → ย้อนรูป = rename กลับ, เดิมไม่มีรูป = destroy), RecipeManifest (แทน/คืนแถวใน recipe_images/manifest.csv
+  คงรูปแบบบรรทัด, app.recipe-images.manifest-path), ตรวจไฟล์ magic bytes + ≤ 5MB. ImageStorageException → 503
+- [api/admin/AdminMenuController] GET /api/admin/menus, GET /{id}, PUT /{id}/visibility, PUT /{id}/display, POST /{id}/image (multipart),
+  POST /{id}/revert
+- [scraper/processing/images] common.admin_overrides() (อ่าน recipe_override ถ้ามีตาราง): hidden_ids = (suspect + non-meal − แอดมินเปิดทับ)
+  + แอดมินซ่อน; build_checklist / check_images ใช้กฎเดียวกัน; check_images ไม่ส่งรูปของเมนูที่แอดมินเปลี่ยนรูปแล้วให้สคริปต์อัปโหลด
+  (หัวข้อ "แอดมินเปลี่ยนรูปผ่านหน้าเว็บแล้ว"); tests/test_admin_overrides.py
+- [frontend pages/admin/menus] ตาราง + ตัวกรองใน URL (กระดิ่ง ?status=recommended&image=none, ยอดนิยม ?sort=popular) + แผงแก้ไข
+  (สถานะ+เหตุผล, ชื่อสั้น/tag chip, รูป + เครดิตตามชนิดเว็บ, ย้อนกลับด้วย confirm-dialog, ประวัติก่อน/หลัง); จอแคบแผงเต็มจอ
+- [tests] AdminMenuTest 7 (ซ่อนเมนูที่สุ่ม/แชต/เมนูแนะนำได้จริง → ไม่ออกอีก + ค้นหาไม่เจอ, เปิดกลับแล้วกลับเข้าดัชนี, rescrape จำลอง,
+  เปิดทับเมนูไม่ใช่มื้ออาหาร, รูป + manifest + ย้อน, ตรวจไฟล์/เครดิต — Cloudinary mock); e2e mock_cloudinary.py (11502) + ui_admin ส่วน menus;
+  test config: Hikari minimum-idle=0 (context ที่ cache ไว้คืน connection — เดิม "too many clients" เมื่อรันพร้อม e2e);
+  ui_menu_cdn_image: เลือกเมนูต้มยำโดยไม่สนว่ามีรูปแล้วหรือยัง (ทุกเมนูต้มยำมีรูปแล้ว — คืนค่าเดิมตอนจบอยู่แล้ว)
+- เทสต์: backend 366/366 · scraper 84/84 · ng build ผ่าน · e2e ui_admin menus 22/22, ui_non_meal 17/17, ui_random 47/47,
+  ui_ai_chat 60/60, ui_menu_cdn_image 23/23

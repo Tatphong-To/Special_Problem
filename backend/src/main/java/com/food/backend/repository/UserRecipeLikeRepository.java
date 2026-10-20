@@ -39,10 +39,13 @@ public interface UserRecipeLikeRepository extends JpaRepository<UserRecipeLike, 
     Page<UserRecipeLike> findPageByUser(@Param("userId") UUID userId, Pageable pageable);
 
     /** ข้อมูลที่ PreferenceProfileService ต้องใช้: tag ของเมนูที่ถูกใจ + เวลาที่กด */
-    record LikedTags(JsonNode tags, OffsetDateTime likedAt) {
+    record LikedTags(UUID menuId, JsonNode tags, OffsetDateTime likedAt) {
+        public LikedTags(JsonNode tags, OffsetDateTime likedAt) {
+            this(null, tags, likedAt);
+        }
     }
 
-    @Query("select new com.food.backend.repository.UserRecipeLikeRepository$LikedTags(r.tags, l.createdAt) "
+    @Query("select new com.food.backend.repository.UserRecipeLikeRepository$LikedTags(r.menuId, r.tags, l.createdAt) "
             + "from UserRecipeLike l join l.recipe r where l.user.id = :userId")
     List<LikedTags> findLikedTags(@Param("userId") UUID userId);
 

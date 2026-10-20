@@ -117,6 +117,14 @@ app:
     exclude-desserts-unless-sweet: true   # ไม่ได้เลือก "รสหวาน" → ตัดเมนูกลุ่มของหวาน (tag ของ sweet)
     guest-history-retention-days: 7       # cleanup ลบ random_spin_history ของ guest ที่เก่ากว่านี้
 
+  # รูปเมนูที่แอดมินอัปโหลด (/admin/menus) — กติกาเดียวกับสคริปต์ scraper.processing.load.recipe_images (CLOUDINARY_URL เดียวกับรูปโปรไฟล์)
+  recipe-images:
+    folder: kinrai/recipes
+    max-bytes: 5242880         # 5MB — JPEG / PNG / WebP (ตรวจ magic bytes)
+    max-side: 1200             # ครอปกลาง 1:1 แล้วด้านยาวไม่เกินนี้ → WebP
+    quality: 85
+    manifest-path: ${RECIPE_IMAGES_MANIFEST:../recipe_images/manifest.csv}   # เทียบกับโฟลเดอร์ backend/ (ที่รัน mvnw)
+
   # เมนูที่ข้อมูล "น่าจะไม่ตรง" กับชื่อ (ผลตรวจ scraper/data/audit/recipe_data_audit.csv) — ระหว่างรอแก้ข้อมูล
   recipe-quality:
     exclude-suspects: true     # ซ่อนจากการสุ่ม + รูปแบนเนอร์ (หน้า /menu/:id ยังเปิดได้)

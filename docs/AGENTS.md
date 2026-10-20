@@ -97,7 +97,11 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       repository/
       security/        # JWT filter/service, AuthPrincipal, UserAccessService (role + ระงับบัญชี อ่านจาก DB ทุกคำขอ, cache 30 วิ)
       service/{account, admin, airecommend, analysis, auth, browse, dashboard, history, like, mail, preference, profile, random, recipe}/   # account = โปรไฟล์/อีเมล/รหัสผ่าน/รูป (Cloudinary)
-        # admin/ = ระบบแอดมิน: AdminAuditService (admin_audit_log ค่าก่อน/หลัง), AdminBootstrapRunner (ตั้งแอดมินคนแรก), AdminDataStatusService (สถานะข้อมูล + กระดิ่ง)
+        # admin/ = ระบบแอดมิน: AdminAuditService (admin_audit_log ค่าก่อน/หลัง), AdminBootstrapRunner (ตั้งแอดมินคนแรก), AdminDataStatusService (สถานะข้อมูล + กระดิ่ง),
+        #          AdminPrivacy (กติกา "น้อยกว่า 5" / ปิดอีเมล / ไม่นับ @example.com), AdminOverviewService, AdminMenuQueryService + AdminMenuService (ชั้นทับเมนู),
+        #          CloudinaryRecipeImageStorage (รูปเมนู kinrai/recipes/recipe_{id} + สำเนา _source ไว้ย้อน), RecipeManifest (แถวใน recipe_images/manifest.csv), ImageCredits
+        # recipe/RecipeOverrides = ชั้นทับของแอดมิน (recipe_override) ในหน่วยความจำ — ทุกจุดที่อ่านชื่อสั้น/tag/รูปต้องผ่านตัวนี้
+        #   (entity Recipe เป็น @Immutable + RecipeOverrideListener, SQL ตรงใช้ coalesce กับ recipe_override)
         # analysis/ = กฎคำนวณ (AnalysisRules), รายการมื้อของวัน (DayMeals: ถูกใจ + เพิ่มเอง − ที่ลบ, user_meal_log), งาน async (AnalysisRunner), เมนูแนะนำ, คำแนะนำ (AdviceService + AdviceChecker ตรวจเนื้อหาหมู่อาหาร) + llm/ (LlmClient, Ollama)
         # airecommend/ = แชตแนะนำเมนู AI: ConditionParser (ข้อความ → เงื่อนไข), PoolBuilder (คัดกลุ่ม), RotationPicker (กันซ้ำ/วนรอบ),
         #                AiAnswerWriter (LLM เลือก + ตรวจ/template), AiChatService (โควตา, lock ต่อผู้ใช้, บันทึกประวัติ)
@@ -111,10 +115,10 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       recipe-quality/suspect-recipes.txt   # menu_id ที่ซ่อนจากการสุ่ม/แบนเนอร์ (app.recipe-quality.*)
       recipe-quality/non-meal-recipes.txt  # เมนูที่ไม่ใช่มื้ออาหาร — ซ่อนจากการแนะนำทุกจุด (app.non-meal.exclude สวิตช์เดียว; ค้นหาเพิ่มมื้อ/หน้ารายละเอียดยังเห็น;
                                            #  เครื่องมือรูปใช้ไฟล์+สวิตช์เดียวกัน) — สร้างด้วย scraper.processing.profiling.non_meal_recipes
-      db/migration/    # V1–V19 apply แล้ว (Flyway ตอน backend start; devtools apply ทันทีที่ save) — ล่าสุด:
+      db/migration/    # V1–V20 apply แล้ว (Flyway ตอน backend start; devtools apply ทันทีที่ save) — ล่าสุด:
         # V4 users_username · V5 normalize_usernames · V6 refresh_token_remember_me · V7 password_reset_otp
         # V8 users_email_unique_lower · V9 random_spin_and_food_preferences · V10 spin_history_guest_and_like_context
-        # V11 users_avatar · V12 otp_purpose_and_email_change_ticket · V13 ingredient_food_group · V14 eating_analysis · V15 ai_recommend · V16 user_meal_log_review_edits · V17 eating_analysis_demo_flag · V18 recipe_cdn_image · V19 admin_role_and_audit (users.role / suspended_at, admin_audit_log)
+        # V11 users_avatar · V12 otp_purpose_and_email_change_ticket · V13 ingredient_food_group · V14 eating_analysis · V15 ai_recommend · V16 user_meal_log_review_edits · V17 eating_analysis_demo_flag · V18 recipe_cdn_image · V19 admin_role_and_audit (users.role / suspended_at, admin_audit_log) · V20 recipe_override (ชั้นทับเมนูของแอดมิน)
   frontend/            # Angular 19 (standalone components)
     src/environments/environment.ts   # สวิตช์ frontend: loadExternalMenuImages (false = ไม่โหลดรูปเมนูจาก aroifin.com)
     src/app/pages/
@@ -126,7 +130,8 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       recommend/ai-chat/        # แนะนำเมนูด้วย AI แบบแชต (/recommend/ai; /recommend และ /ask-ai redirect มาที่นี่)
       menu/menu-detail/         # หน้ารายละเอียดเมนู (/menu/:id) + ingredient-shop (กล่องเปรียบเทียบสินค้า Big C/Lotus's)
       analysis/{review/ (+ analysis-dialog, add-meal-dialog), processing/, result/, analysis-shared.css}   # /analysis/review|processing/:id|result/:id — ต้อง login
-      admin/{admin-layout (+ admin-header.css), admin-range.service, admin.routes, placeholder/}   # /admin/** (lazy, adminGuard ถาม /api/admin/me) — แถบด้านข้างแดงเข้ม, ช่วงวันที่, กระดิ่ง
+      admin/{admin-layout (+ admin-header.css), admin-shared.css, admin-range.service, admin.routes, overview/, menus/, placeholder/}
+        # /admin/** (lazy, adminGuard ถาม /api/admin/me) — overview = หน้าหลักตาม mockup (กราฟ SVG เขียนเอง), menus = ตาราง + แผงแก้ไขเมนู
       profile/{profile-layout, account/, profile-dashboard}   # /profile (บัญชีของฉัน), /profile/dashboard (?range=7d; + dashboard-trends = แนวโน้ม 7/30 วัน กราฟ SVG เขียนเอง) — ต้อง login; /profile/history → redirect /history
     src/app/shared/{auth-layout, navbar, food-preference-dialog, allergy-picker, user-avatar, confirm-dialog, otp-input, art-image, menu-image, guest-empty-state, auth-form.css}   # menu-image = รูปเมนูทุกจุด + ภาพสำรอง; allergy-picker = เลือกอาหารที่แพ้ (โปรไฟล์ + pop-up ความชอบ)
     src/app/{auth.service.ts, auth.interceptor.ts, auth.validators.ts, auth-return.service.ts,
@@ -137,7 +142,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
   recipe_images/       # รูปเมนูของเรา (แทนรูป aroifin) — README.md วิธีใช้; checklist.xlsx + manifest.csv เข้า git,
                        # incoming/ (รูปที่เจ้าของโหลดมา, ชื่อ {menu_id}.jpg) + backup/ + ไฟล์รูปทั้งหมดไม่เข้า git
   tests/e2e/           # ชุดเทสต์ API + Playwright (Python, venv ของ scraper) — README.md บอกวิธีเปิดระบบเทสต์และรัน
-    e2e_config.py, stub_images.py, test_cleanup.py, quota_reset.py, login_helper.py, mock_ollama.py,
+    e2e_config.py, stub_images.py, test_cleanup.py, quota_reset.py, login_helper.py, mock_ollama.py, mock_cloudinary.py,
     run_suites.sh, proxy.e2e.json, api_*.py, ui_*.py, test_demo_script.py
     shots/             # ผลการรัน (ภาพหน้าจอ / log / state) — .gitignore
   docs/
@@ -164,7 +169,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
     `wongnai.com/_api/v1.6/cooking/recipes` — ปัจจุบันแหล่งหลักคือ Aroifin แทน)
 - **Output / DB**: ข้อมูล clean+match โหลดเข้า Postgres แล้ว (Phase 3, `db_loader`); แก้รายเมนูภายหลังด้วย
   `recipe_refresh` (คง `menu_id` เพราะ likes/history ผูก ON DELETE CASCADE)
-- **Backend**: Flyway **V1–V19** — 25 ตาราง (+ email_change_ticket, ingredient_food_group, eating_analysis, eating_analysis_meal, eating_analysis_recommendation, ai_recommend_history, ai_chat_usage): `users, refresh_tokens, password_reset_otp, password_reset_token,
+- **Backend**: Flyway **V1–V20** — 25 ตาราง (+ email_change_ticket, ingredient_food_group, eating_analysis, eating_analysis_meal, eating_analysis_recommendation, ai_recommend_history, ai_chat_usage): `users, refresh_tokens, password_reset_otp, password_reset_token,
   user_preference, recipe, recipe_step, ingredient_master, recipe_ingredient, food_item, food_nutrition_serving,
   ingredient_food_mapping, product, user_activity_log, user_meal_log, user_recipe_likes, random_spin_usage,
   random_spin_history`. มี JWT auth (+ refresh/remember me, forgot password OTP), Browse/Search API, Profile API,
@@ -219,6 +224,10 @@ Special_Problem/      # working dir (branch: Natcha-Update)
      (เฉพาะ recipe.cdn_image_url / image_credit — เจ้าของอนุมัติ 2026-10-11) เท่านั้น
    - รูปเมนูที่หน้าเว็บแสดง = รูปของเราบน Cloudinary (recipe.cdn_image_url) เท่านั้น ไม่มี → ภาพสำรอง; recipe.image_url (aroifin) ห้ามทับ —
      ยังใช้คัดเมนูที่มีรูป (สุ่ม/แบนเนอร์/แชต AI/เมนูแนะนำ)
+   - การแก้เมนูของแอดมิน (ซ่อน/เปิด, ชื่อสั้น, tag, รูป + เครดิต) อยู่ในตาราง **recipe_override** (V20) เท่านั้น — backend ห้ามเขียนตาราง recipe
+     (entity Recipe เป็น @Immutable); rescrape / recipe_refresh แก้ recipe ได้ตามเดิม ค่าของแอดมินไม่หาย (ผูก menu_id).
+     เครื่องมือรูปใน scraper อ่านชั้นทับ (`common.admin_overrides()`): ไม่หารูป/ไม่อัปโหลดเมนูที่แอดมินซ่อน และไม่อัปโหลดทับรูปที่แอดมินเปลี่ยนผ่านหน้าเว็บ;
+     backend เขียนแถวของรูปที่แอดมินอัปโหลดลง recipe_images/manifest.csv (`app.recipe-images.manifest-path`) — เทสต์ต้องชี้ไฟล์ชั่วคราว
    - psycopg2 โหลดไม่ได้บนเครื่องนี้ (Windows Application Control บล็อก DLL ของ libpq, 2026-10-11) — สคริปต์ Python ทุกตัวต่อ DB
      ผ่าน `scraper/db.py` (API แบบ psycopg2: connect/cursor/execute/execute_values บน `docker exec mealrec-postgres psql`
      session เดียวต่อ connection; ชื่อ DB/ผู้ใช้จาก backend/.env) — ห้าม import psycopg2 ในโค้ดใหม่
@@ -319,6 +328,7 @@ docker exec -it mealrec-postgres psql -U mealrec_user -d mealrec
 | Ollama (LLM) | 11434 | qwen3.5:9b เขียนคำแนะนำ (`OLLAMA_BASE_URL`) |
 | Ollama จำลองสำหรับเทสต์ (agent) | 11501 | `tests/e2e/mock_ollama.py` — backend เทสต์ 8082 ชี้ด้วย `OLLAMA_BASE_URL` |
 | เครื่องมือเลือกรูปเมนู (`scraper.processing.images.picker`) | 8770 | หน้าเว็บในเครื่องให้เจ้าของเลือกรูปจาก Unsplash/Pixabay (127.0.0.1 เท่านั้น) |
+| Cloudinary จำลองสำหรับเทสต์ (agent) | 11502 | `tests/e2e/mock_cloudinary.py` — backend เทสต์ 8082 ชี้ด้วย `--app.cloudinary.url=cloudinary://mockkey:mocksecret@mockcloud?upload_prefix=http://localhost:11502` |
 | Mailpit (`kinrai-mailpit-test`) | 1025 (SMTP), 8025 (เว็บ/API) | SMTP ทดสอบตอนรันเทสต์ — backend เทสต์ชี้ด้วย env `MAIL_HOST=localhost MAIL_PORT=1025`; เปิดด้วย `docker run -d --rm --name kinrai-mailpit-test -p 1025:1025 -p 8025:8025 axllent/mailpit` |
 
 > ⚠️ เครื่องนี้มีโปรเจกต์อื่นเปิดพร้อมกันบ่อย: **IT Project** (`itproject_db` ใช้ **5433**, `itproject_pgadmin` ใช้ **8081**)

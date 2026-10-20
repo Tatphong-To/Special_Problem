@@ -217,7 +217,8 @@ public class AdminOverviewService {
         if (rows.isEmpty()) return List.of();
         Map<UUID, String[]> recipes = new HashMap<>();
         jdbc.query(con -> {
-            var ps = con.prepareStatement("SELECT menu_id, menu_name, cdn_image_url FROM recipe WHERE menu_id = ANY(?)");
+            var ps = con.prepareStatement("SELECT r.menu_id, r.menu_name, coalesce(o.cdn_image_url, r.cdn_image_url) FROM recipe r "
+                    + "LEFT JOIN recipe_override o ON o.menu_id = r.menu_id WHERE r.menu_id = ANY(?)");
             ps.setArray(1, con.createArrayOf("uuid", rows.stream().map(Row::id).toArray()));
             return ps;
         }, rs -> { recipes.put(rs.getObject(1, UUID.class), new String[]{rs.getString(2), rs.getString(3)}); });
@@ -225,7 +226,7 @@ public class AdminOverviewService {
         for (Row row : rows) {
             String[] rec = recipes.get(row.id());
             if (rec == null) continue;
-            out.add(new TopMenu(out.size() + 1, row.id(), presentation.shortName(rec[0]),
+            out.add(new TopMenu(out.size() + 1, row.id(), presentation.shortName(row.id(), rec[0]),
                     RecipeImage.card(rec[1]), AdminPrivacy.events(row.n(), row.who())));
         }
         return out;

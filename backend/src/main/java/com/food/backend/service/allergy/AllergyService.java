@@ -103,10 +103,10 @@ public class AllergyService {
     }
 
     /** หน้ารายละเอียดเมนู: วัตถุดิบ/คำที่ตรงกับอาหารที่แพ้ (ไม่มี → ว่าง) */
-    public List<String> matchesFor(UUID userId, String menuName, List<String> ingredients) {
+    public List<String> matchesFor(UUID userId, UUID menuId, String menuName, List<String> ingredients) {
         Allergies a = of(userId);
         if (a.isEmpty()) return List.of();
-        return matcher.matches(presentation.shortName(menuName), ingredients, a);
+        return matcher.matches(presentation.shortName(menuId, menuName), ingredients, a);
     }
 
     /** ตรวจค่าที่ผู้ใช้ส่งมา (key มาตรฐาน + ข้อความเอง) → ค่าที่จะเก็บ; ผิด → 400 field "allergies" */
@@ -135,6 +135,12 @@ public class AllergyService {
         return new Allergies(new ArrayList<>(k), new ArrayList<>(c));
     }
 
+    /** ชื่อสั้นของเมนูเปลี่ยน (แอดมินแก้) → สร้างดัชนีใหม่ครั้งถัดไป */
+    @org.springframework.context.event.EventListener(com.food.backend.service.recipe.RecipeOverrides.Changed.class)
+    public void invalidateIndex() {
+        index = null;
+    }
+
     private Map<UUID, MenuText> index() {
         Instant now = clock.instant();
         Map<UUID, MenuText> cur = index;
@@ -147,7 +153,7 @@ public class AllergyService {
         Map<UUID, MenuText> next = new HashMap<>();
         jdbc.query("SELECT menu_id, menu_name FROM recipe", rs -> {
             UUID id = rs.getObject(1, UUID.class);
-            next.put(id, new MenuText(presentation.shortName(rs.getString(2)), ings.getOrDefault(id, List.of())));
+            next.put(id, new MenuText(presentation.shortName(id, rs.getString(2)), ings.getOrDefault(id, List.of())));
         });
         index = next;
         indexedAt = now;

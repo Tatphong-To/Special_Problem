@@ -55,6 +55,7 @@ public class RandomSpinService {
     private final AnonymousIdService anonIds;
     private final RecipePresentation presentation;
     private final RecommendableRecipes recommendable;
+    private final com.food.backend.service.recipe.RecipeOverrides overrides;
     private final RandomPickProperties pickProps;
     private final RandomSpinProperties spinProps;
     private final Clock clock;
@@ -66,7 +67,9 @@ public class RandomSpinService {
                              AnonymousIdService anonIds, RecipePresentation presentation,
                              RecommendableRecipes recommendable,
                              RandomPickProperties pickProps, RandomSpinProperties spinProps, Clock clock,
-            com.food.backend.service.allergy.AllergyService allergies) {
+            com.food.backend.service.allergy.AllergyService allergies,
+            com.food.backend.service.recipe.RecipeOverrides overrides) {
+        this.overrides = overrides;
         this.allergies = allergies;
         this.recommendable = recommendable;
         this.quota = quota;
@@ -116,7 +119,7 @@ public class RandomSpinService {
         Set<UUID> allergyBlocked = blocked;   // อาหารที่แพ้ (login: DB, guest: ค่าที่ส่งมา) — ตัดเสมอ
         OffsetDateTime now = OffsetDateTime.now(clock);
         var recent = history.recentRecipeIds(owner, now.minusDays(pickProps.recentDays()));
-        var candidates = recipes.findBannerCandidates().stream()
+        var candidates = overrides.apply(recipes.findBannerCandidates()).stream()
                 .filter(c -> !recommendable.isHidden(c.id()))
                 .filter(c -> !allergyBlocked.contains(c.id())).toList();
         var picked = picker.pick(candidates, profile, popupKeys, recent)
@@ -140,7 +143,7 @@ public class RandomSpinService {
 
     public RecipeCard card(UUID recipeId) {
         Recipe r = recipes.findById(recipeId).orElseThrow(() -> new NotFoundException("recipe"));
-        return new RecipeCard(r.getMenuId(), presentation.shortName(r.getMenuName()), r.getMenuName(),
+        return new RecipeCard(r.getMenuId(), presentation.shortName(r.getMenuId(), r.getMenuName()), r.getMenuName(),
                 presentation.description(r.getDescription()), RecipeImage.detail(r.getCdnImageUrl()), null,
                 presentation.highlights(r.getTags(), false));
     }

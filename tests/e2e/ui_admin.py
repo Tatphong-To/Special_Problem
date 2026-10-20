@@ -11,6 +11,9 @@ import stub_images  # noqa: F401 — ดักคำขอไป aroifin.com (AG
 from login_helper import fill_login
 
 BASE = e2e_config.BASE
+MOCK_CLOUD = os.environ.get("E2E_MOCK_CLOUDINARY", "http://localhost:11502").rstrip("/")
+# manifest ที่ backend เทสต์เขียน (--app.recipe-images.manifest-path) — ห้ามชี้ recipe_images/manifest.csv จริง
+MANIFEST = os.environ.get("E2E_RECIPE_MANIFEST", "")
 API = e2e_config.API
 SHOTS = e2e_config.shots("admin")
 R = random.randint(10000, 99999)
@@ -291,6 +294,138 @@ with sync_playwright() as p:
         page.screenshot(path=os.path.join(SHOTS, "overview_seeded_390.png"), full_page=True)
         ctx.close()
 
+    # ---------- ข้อมูลอาหาร (/admin/menus) ----------
+    if want("menus"):
+        target = sql("""SELECT r.menu_id FROM recipe r WHERE r.cdn_image_url IS NOT NULL AND r.image_url IS NOT NULL
+                        AND NOT EXISTS (SELECT 1 FROM recipe_override o WHERE o.menu_id = r.menu_id)
+                        ORDER BY r.menu_id LIMIT 1""")
+        auth = hdr(ADMIN)
+        detail = lambda: requests.get(f"{API}/api/admin/menus/{target}", headers=auth).json()   # noqa: E731
+        source_name = detail()["source"]["shortName"]
+        requests.get(f"{MOCK_CLOUD}/__reset", params={"seed": f"kinrai/recipes/recipe_{target}"})
+        png = os.path.join(SHOTS, "upload_test.png")
+        from PIL import Image
+        Image.new("RGB", (900, 700), (40, 140, 90)).save(png)
+        ctx = b.new_context(viewport={"width": 1440, "height": 900})
+        page = ctx.new_page()
+        try:
+            login(page, ADMIN)
+            # ลิงก์จากกระดิ่ง: เมนูที่แนะนำแต่ไม่มีรูป
+            page.goto(f"{BASE}/admin/menus?status=recommended&image=none", wait_until="domcontentloaded")
+            page.wait_for_selector(".menus tbody tr")
+            page.wait_for_load_state("networkidle")
+            check("เมนู: ตัวกรองจาก URL (status=recommended, image=none)",
+                  page.input_value("select[name=status]") == "recommended" and page.input_value("select[name=image]") == "none")
+            badges = page.locator(".menus tbody tr").all_inner_texts()
+            empty = len(badges) == 1 and "ไม่พบเมนู" in badges[0]   # ทุกเมนูที่แนะนำมีรูปแล้ว
+            check("เมนู: ทุกแถวเป็น 'แนะนำอยู่' + 'ไม่มีรูป' (หรือไม่มีเลย)",
+                  empty or all("แนะนำอยู่" in t and "ไม่มีรูป" in t for t in badges), len(badges))
+            page.screenshot(path=os.path.join(SHOTS, "menus_filtered_1440.png"), full_page=True)
+
+            page.goto(f"{BASE}/admin/menus", wait_until="domcontentloaded")
+            page.wait_for_selector(".menus tbody tr")
+            page.fill("input[name=q]", source_name)
+            page.wait_for_timeout(900)
+            page.wait_for_load_state("networkidle")
+            check("เมนู: ค้นหาด้วยชื่อสั้นเจอเมนู", page.locator(".menus tbody tr", has_text=source_name).count() >= 1)
+            page.locator(".menus tbody tr", has_text=source_name).first.locator(".name-btn").click()
+            page.wait_for_selector(".panel .block")
+            check("เมนู: กดแถว → แผงรายละเอียด (?menu=id)", f"menu={target}" in page.url)
+            page.screenshot(path=os.path.join(SHOTS, "menu_detail_1440.png"))
+
+            # ซ่อน: ไม่มีเหตุผล → เตือน; มีเหตุผล → ซ่อน + audit
+            page.locator(".block", has_text="สถานะการแนะนำ").locator("button.btn").click()
+            page.wait_for_timeout(300)
+            check("ซ่อนเมนู: ไม่กรอกเหตุผล → ข้อความเตือน", "กรุณาระบุเหตุผล" in page.inner_text(".panel"))
+            page.fill("textarea[name=vreason]", "ทดสอบ e2e ซ่อน")
+            page.locator(".block", has_text="สถานะการแนะนำ").locator("button.btn").click()
+            page.wait_for_selector(".panel .notice")
+            d = detail()
+            check("ซ่อนเมนู: สำเร็จ (hidden + แหล่ง 'ซ่อนโดยแอดมิน')", d["hidden"] and d["hiddenSources"][0]["key"] == "admin")
+            check("ซ่อนเมนู: ดัชนี/ค้นหาไม่มีเมนูนี้", all(str(r.get("id")) != target for r in requests.get(
+                f"{API}/api/recipes/search", params={"q": source_name}).json()))
+            check("ซ่อนเมนู: บันทึก audit RECIPE_HIDE พร้อมเหตุผล",
+                  sql(f"SELECT reason FROM admin_audit_log WHERE target_id = '{target}' AND action = 'RECIPE_HIDE'") == "ทดสอบ e2e ซ่อน")
+            page.fill("textarea[name=vreason]", "ทดสอบ e2e เปิด")
+            page.locator(".block", has_text="สถานะการแนะนำ").locator("button.btn").click()
+            page.wait_for_timeout(600)
+            check("เปิดเมนูกลับ: แนะนำได้อีก", not detail()["hidden"])
+
+            # ชื่อสั้น
+            new_name = f"ทดสอบชื่อ{R}"
+            page.fill("input[name=shortName]", new_name)
+            page.locator(".block", has_text="ชื่อสั้นและ tag").locator("button.btn").click()
+            page.wait_for_timeout(700)
+            check("แก้ชื่อสั้น: ค่าใหม่ + ต้นทางยังเห็น", detail()["effective"]["shortName"] == new_name
+                  and detail()["source"]["shortName"] == source_name)
+            pub = page.context.new_page()
+            pub.goto(f"{BASE}/menu/{target}", wait_until="domcontentloaded")
+            pub.wait_for_selector("h1")
+            check("แก้ชื่อสั้น: หน้าเมนูสาธารณะแสดงชื่อใหม่", new_name in pub.inner_text("h1"), pub.inner_text("h1"))
+            pub.close()
+
+            # รูป + เครดิต (Cloudinary จำลอง)
+            page.set_input_files(".panel input[type=file]", png)
+            page.select_option("select[name=site]", "Unsplash")
+            page.fill("input[name=url]", "https://unsplash.com/photos/e2e-test")
+            page.fill("input[name=photographer]", "")   # ฟอร์มเติมเครดิตเดิมของรูปไว้ให้ — ล้างเพื่อทดสอบช่องที่ขาด
+            page.click(".block:has-text('รูปและเครดิต') button.btn.primary")
+            page.wait_for_selector(".panel .err", timeout=8000)
+            check("อัปโหลดรูป: ไม่กรอกช่างภาพ → ข้อความใต้ช่อง + ยังไม่อัปโหลด",
+                  "ช่างภาพ" in page.inner_text(".panel .err") and requests.get(f"{MOCK_CLOUD}/__state").json()["calls"] == [])
+            page.fill("input[name=photographer]", "E2E Photographer")
+            page.click(".block:has-text('รูปและเครดิต') button.btn.primary")
+            page.wait_for_selector(".panel .notice")
+            d = detail()
+            calls = requests.get(f"{MOCK_CLOUD}/__state").json()["calls"]
+            check("อัปโหลดรูป: เก็บสำเนารูปต้นทาง (rename → _source) แล้วอัปโหลดทับ recipe_{id}",
+                  [c["action"] for c in calls] == ["rename", "upload"] and calls[0]["to"].endswith("_source"), calls)
+            check("อัปโหลดรูป: รูปที่ใช้ = รูปใหม่, เครดิต Unsplash", "localhost:11502" in (d["effective"]["imageUrl"] or "")
+                  and d["effective"]["credit"]["photographer"] == "E2E Photographer")
+            check("อัปโหลดรูป: ตาราง recipe ไม่ถูกแก้ (ชั้นทับเท่านั้น)",
+                  "res.cloudinary.com" in sql(f"SELECT cdn_image_url FROM recipe WHERE menu_id = '{target}'"))
+            if MANIFEST:
+                text = open(MANIFEST, encoding="utf-8").read()
+                check("อัปโหลดรูป: manifest มีแถว admin:upload_test.png", f"{target},admin:upload_test.png" in text)
+            page.screenshot(path=os.path.join(SHOTS, "menu_detail_uploaded_1440.png"))
+
+            # ย้อนทั้งหมด
+            for cb in page.locator(".block:has-text('ย้อนกลับเป็นค่าต้นทาง') input[type=checkbox]").all():
+                cb.check()
+            page.click(".block:has-text('ย้อนกลับเป็นค่าต้นทาง') button.btn.danger")
+            page.wait_for_selector("app-confirm-dialog button", timeout=5000)
+            page.locator("app-confirm-dialog button", has_text="ย้อนกลับ").click()
+            page.wait_for_timeout(800)
+            d = detail()
+            calls = requests.get(f"{MOCK_CLOUD}/__state").json()["calls"]
+            check("ย้อนกลับ: ชื่อ/รูปเป็นต้นทาง, ไม่เหลือชั้นทับ", d["override"] is None and d["effective"]["shortName"] == source_name)
+            check("ย้อนกลับ: คืนรูปต้นทางบน Cloudinary (rename _source → recipe_{id})",
+                  calls[-1]["action"] == "rename" and calls[-1]["from"].endswith("_source"), calls[-1:])
+            if MANIFEST:
+                check("ย้อนกลับ: manifest ไม่มีแถวของรูปแอดมินแล้ว", "admin:upload_test.png" not in open(MANIFEST, encoding="utf-8").read())
+            actions = sql(f"SELECT string_agg(action, ',' ORDER BY id) FROM admin_audit_log WHERE target_id = '{target}'")
+            check("audit log ครบทุกการแก้ (ซ่อน เปิด แก้ชื่อ รูป ย้อน)",
+                  actions == "RECIPE_HIDE,RECIPE_UNHIDE,RECIPE_EDIT,RECIPE_IMAGE,RECIPE_REVERT", actions)
+        finally:
+            # เผื่อล้มกลางทาง: ย้อนผ่าน API (backend โหลดชั้นทับใหม่เอง)
+            if requests.get(f"{API}/api/admin/menus/{target}", headers=auth).json().get("override"):
+                requests.post(f"{API}/api/admin/menus/{target}/revert", headers=auth, json={"reason": "e2e cleanup"})
+            ctx.close()
+
+        ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        page = ctx.new_page()
+        login(page, ADMIN)
+        page.goto(f"{BASE}/admin/menus?menu={target}", wait_until="domcontentloaded")
+        page.wait_for_selector(".panel .block")
+        page.wait_for_load_state("networkidle")
+        box = page.locator(".panel").bounding_box()
+        check("390: แผงรายละเอียดเต็มจอ", box["width"] >= 389 and no_hscroll(page), box["width"])
+        page.screenshot(path=os.path.join(SHOTS, "menu_detail_390.png"))
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(300)
+        check("390: Esc ปิดแผง", page.locator(".panel").count() == 0)
+        ctx.close()
+
     # ---------- ทุกหน้าแอดมิน: 1440 / 390 ----------
     if want("shots"):
         for width, height in ((1440, 900), (390, 844)):
@@ -311,7 +446,7 @@ with sync_playwright() as p:
 
 # ---------- API: สิทธิ์ ----------
 if want("api"):
-    for path in ["/api/admin/me", "/api/admin/notifications", "/api/admin/data-status", "/api/admin/overview"]:
+    for path in ["/api/admin/me", "/api/admin/notifications", "/api/admin/data-status", "/api/admin/overview", "/api/admin/menus"]:
         check(f"API {path}: ไม่ login 401", requests.get(API + path).status_code == 401)
         check(f"API {path}: ผู้ใช้ทั่วไป 403", requests.get(API + path, headers=hdr(USER)).status_code == 403)
         check(f"API {path}: แอดมิน 200", requests.get(API + path, headers=hdr(ADMIN)).status_code == 200)

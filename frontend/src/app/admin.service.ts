@@ -99,6 +99,79 @@ export interface Overview {
   dataStatus: DataStatus;
 }
 
+export interface HiddenSource { key: 'admin' | 'suspect' | 'non-meal'; label: string; }
+
+export interface MenuRow {
+  id: string;
+  shortName: string;
+  sourceShortName: string;
+  menuName: string;
+  type: string;
+  imageUrl: string | null;
+  hasImage: boolean;
+  recommended: boolean;
+  hidden: boolean;
+  hiddenSources: HiddenSource[];
+  visibility: 'HIDDEN' | 'SHOWN' | null;
+  edited: boolean;
+  popularity: Metric;
+  updatedAt: string | null;
+}
+
+export interface MenuPage {
+  items: MenuRow[];
+  page: number;
+  size: number;
+  total: number;
+  counts: { all: number; recommended: number; hidden: number; adminHidden: number; nonMeal: number; suspect: number; noImage: number; edited: number };
+  types: string[];
+}
+
+export interface MenuFilter { q?: string; type?: string; status?: string; image?: string; sort?: string; page?: number; size?: number; }
+
+/** เครดิตรูป (รูปแบบเดียวกับ recipe.image_credit) */
+export interface ImageCredit { site?: string; photographer?: string; url?: string; page?: string; license?: string; ai?: boolean; style?: string; }
+
+export interface MenuValues { shortName: string; tags: string[]; imageUrl: string | null; credit: ImageCredit | null; }
+
+export interface AuditEntry {
+  id: number;
+  at: string;
+  adminId: string | null;
+  adminName: string | null;
+  action: string;
+  actionLabel: string;
+  targetType: string;
+  targetId: string | null;
+  targetName: string | null;
+  before: unknown;
+  after: unknown;
+  reason: string | null;
+}
+
+export interface MenuDetail {
+  id: string;
+  menuName: string;
+  sourceUrl: string | null;
+  scrapedAt: string | null;
+  type: string;
+  nonMealCategory: string | null;
+  recommended: boolean;
+  hidden: boolean;
+  hiddenSources: HiddenSource[];
+  fileHidden: boolean;
+  source: MenuValues;
+  override: {
+    visibility: 'HIDDEN' | 'SHOWN' | null; visibilityReason: string | null; shortName: string | null; tags: string[] | null;
+    imageUrl: string | null; credit: ImageCredit | null; imageUploaded: boolean; updatedAt: string; updatedBy: string | null;
+  } | null;
+  effective: MenuValues;
+  popularity: Metric;
+  history: AuditEntry[];
+}
+
+export interface CreditInput { site: string; url: string; photographer: string; license: string; }
+
 /**
  * API ของระบบแอดมิน (/api/admin/**) — backend ตรวจ role ADMIN ทุกคำขอ (ไม่ login 401, ผู้ใช้ทั่วไป 403).
  * ข้อมูลทุกตัวมาจาก DB จริง; จำนวนคนที่น้อยกว่า 5 มาเป็น { value: null, label: 'น้อยกว่า 5' }
@@ -117,6 +190,37 @@ export class AdminService {
 
   overview(from: string, to: string) {
     return this.http.get<Overview>('/api/admin/overview', { params: { from, to } });
+  }
+
+  menus(f: MenuFilter) {
+    const params: Record<string, string> = {};
+    for (const [k, v] of Object.entries(f)) if (v !== undefined && v !== null && v !== '') params[k] = String(v);
+    return this.http.get<MenuPage>('/api/admin/menus', { params });
+  }
+
+  menu(id: string) {
+    return this.http.get<MenuDetail>(`/api/admin/menus/${id}`);
+  }
+
+  setMenuVisibility(id: string, action: 'hide' | 'show', reason: string) {
+    return this.http.put<MenuDetail>(`/api/admin/menus/${id}/visibility`, { action, reason });
+  }
+
+  updateMenuDisplay(id: string, shortName: string | null, tags: string[] | null, reason: string) {
+    return this.http.put<MenuDetail>(`/api/admin/menus/${id}/display`, { shortName, tags, reason });
+  }
+
+  /** file = null → แก้เครดิตอย่างเดียว */
+  updateMenuImage(id: string, file: File | null, credit: CreditInput, reason: string) {
+    const body = new FormData();
+    if (file) body.append('file', file);
+    for (const [k, v] of Object.entries(credit)) if (v) body.append(k, v);
+    if (reason) body.append('reason', reason);
+    return this.http.post<MenuDetail>(`/api/admin/menus/${id}/image`, body);
+  }
+
+  revertMenu(id: string, parts: ('visibility' | 'display' | 'image')[], reason: string) {
+    return this.http.post<MenuDetail>(`/api/admin/menus/${id}/revert`, { parts, reason });
   }
 
   dataStatus() {

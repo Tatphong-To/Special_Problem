@@ -32,10 +32,12 @@ public class RandomBannerService {
     private final PreferenceProfileService profiles;
     private final RandomSpinProperties props;
     private final RecommendableRecipes recommendable;
+    private final com.food.backend.service.recipe.RecipeOverrides overrides;
 
     public RandomBannerService(RecipeRepository recipes, PreferenceProfileService profiles, RandomSpinProperties props,
-                               RecommendableRecipes recommendable) {
+                               RecommendableRecipes recommendable, com.food.backend.service.recipe.RecipeOverrides overrides) {
         this.recommendable = recommendable;
+        this.overrides = overrides;
         this.recipes = recipes;
         this.profiles = profiles;
         this.props = props;
@@ -48,7 +50,7 @@ public class RandomBannerService {
 
     /** blocked = เมนูที่มีอาหารที่ผู้ใช้แพ้ (ตัดเสมอ) */
     public List<BannerItem> banner(Map<String, Double> profile, Set<UUID> blocked) {
-        List<BannerCandidate> all = recipes.findBannerCandidates().stream()
+        List<BannerCandidate> all = overrides.apply(recipes.findBannerCandidates()).stream()
                 .filter(c -> !recommendable.isHidden(c.id()))
                 .filter(c -> !blocked.contains(c.id())).toList();
         List<BannerCandidate> picked = new ArrayList<>(

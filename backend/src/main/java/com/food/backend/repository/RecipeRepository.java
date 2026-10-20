@@ -24,13 +24,19 @@ public interface RecipeRepository extends JpaRepository<Recipe, UUID> {
             + "from Recipe r where r.imageUrl is not null and r.imageUrl <> ''")
     List<BannerCandidate> findBannerCandidates();
 
+    /** ชื่อสั้น / tag ที่แอดมินทับ (recipe_override) ชนะค่าต้นทาง — ค้นหาเจอทั้งชื่อบทความและชื่อสั้นที่แอดมินตั้ง */
     String BROWSE_WHERE = """
-            WHERE (CAST(:search AS text) IS NULL OR menu_name ILIKE '%' || CAST(:search AS text) || '%')
+            WHERE (CAST(:search AS text) IS NULL OR menu_name ILIKE '%' || CAST(:search AS text) || '%'
+                   OR EXISTS (SELECT 1 FROM recipe_override o WHERE o.menu_id = recipe.menu_id
+                              AND o.short_name ILIKE '%' || CAST(:search AS text) || '%'))
               AND (CAST(:tagsJson AS text) IS NULL
                    OR CASE WHEN CAST(:tagsAny AS boolean)
-                           THEN EXISTS (SELECT 1 FROM jsonb_array_elements_text(recipe.tags) e
+                           THEN EXISTS (SELECT 1 FROM jsonb_array_elements_text(
+                                          coalesce((SELECT o.tags FROM recipe_override o WHERE o.menu_id = recipe.menu_id),
+                                                   recipe.tags)) e
                                         WHERE e = ANY(CAST(:tagsArr AS text[])))
-                           ELSE recipe.tags @> CAST(:tagsJson AS jsonb) END)
+                           ELSE coalesce((SELECT o.tags FROM recipe_override o WHERE o.menu_id = recipe.menu_id), recipe.tags)
+                                @> CAST(:tagsJson AS jsonb) END)
               AND (CAST(:excluded AS text) IS NULL OR menu_id <> ALL(CAST(CAST(:excluded AS text) AS uuid[])))
             """;
 
@@ -45,8 +51,9 @@ public interface RecipeRepository extends JpaRepository<Recipe, UUID> {
                         Pageable pageable);
 
     @Query(value = """
-            SELECT DISTINCT jsonb_array_elements_text(tags) AS t
-            FROM recipe WHERE tags IS NOT NULL ORDER BY t
+            SELECT DISTINCT jsonb_array_elements_text(coalesce(o.tags, r.tags)) AS t
+            FROM recipe r LEFT JOIN recipe_override o ON o.menu_id = r.menu_id
+            WHERE coalesce(o.tags, r.tags) IS NOT NULL ORDER BY t
             """, nativeQuery = true)
     List<String> findDistinctTags();
 }

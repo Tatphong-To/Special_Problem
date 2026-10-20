@@ -14,7 +14,8 @@ import java.util.*;
 
 /**
  * ข้อมูลของเมนูที่ใช้วิเคราะห์ (อ่านจาก DB, ไม่มี state):
- * หมู่อาหาร = union ของ ingredient_food_group ของวัตถุดิบ, ทอด / ของหวาน จาก tag, แปรรูป จากชื่อวัตถุดิบ (คำใน config)
+ * หมู่อาหาร = union ของ ingredient_food_group ของวัตถุดิบ, ทอด / ของหวาน จาก tag, แปรรูป จากชื่อวัตถุดิบ (คำใน config).
+ * tag / รูปใช้ค่าที่แอดมินทับ (RecipeOverrides)
  */
 @Component
 public class MenuFacts {
@@ -30,11 +31,14 @@ public class MenuFacts {
     private final JdbcTemplate jdbc;
     private final AnalysisRules rules;
     private final ObjectMapper json;
+    private final com.food.backend.service.recipe.RecipeOverrides overrides;
 
-    public MenuFacts(JdbcTemplate jdbc, AnalysisRules rules, ObjectMapper json) {
+    public MenuFacts(JdbcTemplate jdbc, AnalysisRules rules, ObjectMapper json,
+                     com.food.backend.service.recipe.RecipeOverrides overrides) {
         this.jdbc = jdbc;
         this.rules = rules;
         this.json = json;
+        this.overrides = overrides;
     }
 
     /** เมนูตาม id (ลำดับเดิม; id ที่ไม่มีใน DB ถูกตัด) */
@@ -76,13 +80,13 @@ public class MenuFacts {
         query("SELECT r.menu_id, r.menu_name, r.image_url, r.tags::text, r.cdn_image_url FROM recipe r " + where + " ORDER BY r.menu_id",
                 ids, null, rs -> {
                     UUID id = rs.getObject(1, UUID.class);
-                    JsonNode tags = parse(rs.getString(4));
+                    JsonNode tags = overrides.tags(id, parse(rs.getString(4)));   // tag ที่แอดมินทับ
                     Set<String> tagSet = new HashSet<>();
                     if (tags != null && tags.isArray()) tags.forEach(t -> tagSet.add(t.asText()));
                     out.put(id, new Facts(id, rs.getString(2), rs.getString(3), tags,
                             rules.ordered(groups.getOrDefault(id, Set.of())),
                             tagSet.stream().anyMatch(fried::contains), processed.contains(id),
-                            tagSet.stream().anyMatch(sweet::contains), rs.getString(5)));
+                            tagSet.stream().anyMatch(sweet::contains), overrides.cdnImageUrl(id, rs.getString(5))));
                 });
         return out;
     }

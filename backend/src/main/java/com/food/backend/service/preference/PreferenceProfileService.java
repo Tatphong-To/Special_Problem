@@ -47,7 +47,8 @@ public class PreferenceProfileService {
     private final UserRecipeLikeRepository likes;
     private final PreferenceProfileProperties props;
     private final Clock clock;
-    private final Set<String> ignoredKeys;
+    private final RecommendableRecipes recommendable;
+    private com.food.backend.service.recipe.RecipeOverrides overrides;
 
     /** @param recommendable null = ไม่มีตัวเลือกที่ซ่อน (เทสต์) */
     public PreferenceProfileService(UserRepository users, UserRecipeLikeRepository likes,
@@ -56,14 +57,29 @@ public class PreferenceProfileService {
         this.likes = likes;
         this.props = props;
         this.clock = clock;
-        this.ignoredKeys = recommendable == null ? Set.of() : Set.copyOf(recommendable.hiddenPreferences());
+        this.recommendable = recommendable;
+    }
+
+    /** tag ที่แอดมินทับ (recipe_override) ใช้แทน tag ต้นทางของเมนูที่ถูกใจ — ไม่มี (เทสต์) = tag ต้นทาง */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setOverrides(com.food.backend.service.recipe.RecipeOverrides overrides) {
+        this.overrides = overrides;
+    }
+
+    /** ตัวเลือกความชอบที่ซ่อนอยู่ตอนนี้ (หน้าตั้งค่าแอดมินเปลี่ยนได้ทันที) */
+    private Set<String> ignoredKeys() {
+        return recommendable == null ? Set.of() : Set.copyOf(recommendable.hiddenPreferences());
     }
 
     /** โปรไฟล์ของผู้ใช้ที่ login (pop-up + like ทั้งหมด) */
     @Transactional(readOnly = true)
     public Map<String, Double> profileFor(UUID userId) {
         User user = users.findById(userId).orElseThrow(() -> new NotFoundException("user"));
-        return compute(user.getFoodPreferences(), likes.findLikedTags(userId), clock.instant());
+        List<LikedTags> liked = likes.findLikedTags(userId);
+        if (overrides != null) {
+            liked = liked.stream().map(l -> new LikedTags(l.menuId(), overrides.tags(l.menuId(), l.tags()), l.likedAt())).toList();
+        }
+        return compute(user.getFoodPreferences(), liked, clock.instant());
     }
 
     /** โปรไฟล์จากค่า pop-up อย่างเดียว (guest / ผู้ใช้ใหม่) */
@@ -74,7 +90,7 @@ public class PreferenceProfileService {
     Map<String, Double> compute(Collection<String> preferenceKeys, List<LikedTags> liked, Instant now) {
         Map<String, Double> scores = new HashMap<>();
         List<String> keys = preferenceKeys == null ? List.of()
-                : preferenceKeys.stream().filter(k -> !ignoredKeys.contains(k)).toList();
+                : preferenceKeys.stream().filter(k -> !ignoredKeys().contains(k)).toList();
         for (String tag : FoodPreference.tagsFor(keys)) {
             scores.put(tag, props.popupWeight());
         }

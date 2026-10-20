@@ -43,6 +43,7 @@ class Report:
     same_pixels: list[list[str]] = field(default_factory=list)      # กลุ่ม id ที่รูปเหมือนกันทุกพิกเซล
     hidden: list[str] = field(default_factory=list)                 # รูปของเมนูในรายการซ่อน (suspect-recipes.txt) — ไม่นับ/ไม่อัปโหลด
     non_meal: list[str] = field(default_factory=list)               # รูปของเมนูที่ไม่ใช่มื้ออาหาร (non-meal-recipes.txt) — เก็บไว้ ไม่นับ/ไม่อัปโหลด
+    admin_image: list[str] = field(default_factory=list)            # เมนูที่แอดมินเปลี่ยนรูปผ่านหน้าเว็บแล้ว — ไม่อัปโหลดทับ
     types: dict[str, str] = field(default_factory=dict)
 
     @property
@@ -69,12 +70,16 @@ def _read_image(f: ImageFile) -> str | None:
 
 
 def inspect(incoming: Path = common.INCOMING, checklist: dict[str, dict] | None = None,
-            hidden: set[str] | None = None, non_meal: set[str] | None = None) -> Report:
-    """hidden = menu_id ในรายการซ่อน, non_meal = เมนูที่ไม่ใช่มื้ออาหาร (ค่าเริ่มต้นอ่านจาก backend ทั้งคู่)
-    — ไม่นับในความคืบหน้า และรูปของเมนูนั้นไม่อัปโหลด"""
+            hidden: set[str] | None = None, non_meal: set[str] | None = None,
+            admin_image: set[str] | None = None) -> Report:
+    """hidden = menu_id ในรายการซ่อน (+ ที่แอดมินซ่อน), non_meal = เมนูที่ไม่ใช่มื้ออาหาร (− ที่แอดมินเปิดทับ),
+    admin_image = เมนูที่แอดมินเปลี่ยนรูปแล้ว (ค่าเริ่มต้นอ่านจาก backend + recipe_override) — ไม่นับในความคืบหน้า / ไม่อัปโหลด"""
     rows = common.read_checklist() if checklist is None else checklist
-    hidden = common.suspect_ids() if hidden is None else hidden
-    non_meal = common.non_meal_ids() if non_meal is None else non_meal
+    ov = common.admin_overrides() if hidden is None or non_meal is None or admin_image is None else {}
+    shown = common.admin_shown_ids(ov)
+    hidden = ((common.suspect_ids() - shown) | common.admin_hidden_ids(ov)) if hidden is None else hidden
+    non_meal = (common.non_meal_ids() - shown) if non_meal is None else non_meal
+    admin_image = common.admin_image_ids(ov) if admin_image is None else admin_image
     rows = {m: r for m, r in rows.items() if m not in hidden and m not in non_meal}
     rep = Report(total=len(rows))
     for mid, row in rows.items():
@@ -96,6 +101,9 @@ def inspect(incoming: Path = common.INCOMING, checklist: dict[str, dict] | None 
                 continue
             if stem in non_meal:
                 rep.non_meal.append(p.name)
+                continue
+            if stem in admin_image:
+                rep.admin_image.append(p.name)
                 continue
             if stem not in rows:
                 rep.bad_name.append(p.name)
@@ -153,6 +161,8 @@ def render(rep: Report, rows: dict[str, dict] | None = None) -> str:
     section("รูปของเมนูที่ซ่อนแล้ว (suspect-recipes.txt) — ไม่นับ/ไม่อัปโหลด ลบทิ้งได้", rep.hidden)
     if rep.non_meal:
         lines.append(f"\nรูปของเมนูที่ไม่ใช่มื้ออาหาร (non-meal-recipes.txt) {len(rep.non_meal)} รูป — เก็บไว้ ไม่นับ/ไม่อัปโหลด")
+    section("รูปของเมนูที่แอดมินเปลี่ยนรูปผ่านหน้าเว็บแล้ว — ไม่อัปโหลดทับ (ย้อนรูปในหน้าแอดมินก่อนถ้าจะใช้ไฟล์นี้)",
+            rep.admin_image)
     section("นามสกุลไม่รองรับ (ใช้ .jpg .jpeg .png .webp)", rep.bad_ext)
     section("id ซ้ำ — เมนูเดียวมีหลายไฟล์ ให้เหลือไฟล์เดียว", [f"{mid} {name(mid)}: {', '.join(v)}" for mid, v in rep.duplicate_ids.items()])
     section("ไม่ใช่ไฟล์รูป / ไฟล์เสีย", rep.not_image)

@@ -56,7 +56,7 @@ if REAL:
     with_ids = REAL
     saved = None
 else:
-    with_ids = [sql("SELECT menu_id FROM recipe WHERE cdn_image_url IS NULL AND menu_name LIKE '%ต้มยำ%' ORDER BY menu_id LIMIT 1")]
+    with_ids = [sql("SELECT menu_id FROM recipe WHERE menu_name LIKE '%ต้มยำ%' ORDER BY menu_id LIMIT 1")]
     saved = sql(f"SELECT coalesce(cdn_image_url,'') || '|' || coalesce(image_credit::text,'') FROM recipe WHERE menu_id = '{with_ids[0]}'")
     sql(f"UPDATE recipe SET cdn_image_url = '{CDN}', image_credit = '{CREDIT}'::jsonb WHERE menu_id = '{with_ids[0]}'")
 without = sql("SELECT menu_id FROM recipe WHERE cdn_image_url IS NULL AND source_url LIKE 'https://aroifin.com/%' ORDER BY menu_id LIMIT 1")

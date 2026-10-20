@@ -74,7 +74,7 @@ public class RecipeQueryService {
         String tagsArr = tags.isEmpty() ? null : toPgArray(tags);
         return PageResponse.of(
                 recipes.browse(blankToNull(search), tagsJson, tagsArr, tagsAny, excluded, pageable),
-                r -> RecipeSummary.of(r, presentation.shortName(r.getMenuName()))
+                r -> RecipeSummary.of(r, presentation.shortName(r.getMenuId(), r.getMenuName()))
         );
     }
 
@@ -109,8 +109,8 @@ public class RecipeQueryService {
                 r.getMenuId(), r.getMenuName(), r.getTags(), RecipeImage.detail(r.getCdnImageUrl()), r.getServings(),
                 r.getPrepTimeMinutes(), r.getCookTimeMinutes(), r.getSource(), r.getSourceUrl(),
                 presentation.description(r.getDescription()), ings, steps,
-                presentation.shortName(r.getMenuName()), null, presentation.highlights(r.getTags(), false), null,
-                allergyMatches(userId, r.getMenuName(), rows),
+                presentation.shortName(r.getMenuId(), r.getMenuName()), null, presentation.highlights(r.getTags(), false), null,
+                allergyMatches(userId, r.getMenuId(), r.getMenuName(), rows),
                 r.getCdnImageUrl() == null ? null : credit(r.getImageCredit())
         );
     }
@@ -165,9 +165,9 @@ public class RecipeQueryService {
         );
     }
 
-    private List<String> allergyMatches(UUID userId, String menuName, List<RecipeIngredient> rows) {
+    private List<String> allergyMatches(UUID userId, UUID menuId, String menuName, List<RecipeIngredient> rows) {
         if (userId == null) return null;
-        List<String> m = allergies.matchesFor(userId, menuName, rows.stream().map(ri -> ri.getIngredient().getName()).toList());
+        List<String> m = allergies.matchesFor(userId, menuId, menuName, rows.stream().map(ri -> ri.getIngredient().getName()).toList());
         return m.isEmpty() ? null : m;
     }
 
