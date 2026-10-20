@@ -66,7 +66,7 @@ export class NavbarComponent {
   }
 
   goToLogin(): void {
-    this.router.navigate(['/login']);
+    void this.router.navigate(['/login']);
   }
 
   // ---------- dropdown ----------
@@ -96,13 +96,13 @@ export class NavbarComponent {
 
   goToProfile(): void {
     this.closeMenu(false);
-    this.router.navigate(['/profile']);
+    void this.router.navigate(['/profile']);
   }
 
   logoutFromMenu(): void {
     // focus กลับปุ่มก่อน → pop-up ยืนยันคืน focus ให้ปุ่มตอนปิด
     this.closeMenu(true);
-    this.logout.request();
+    void this.logout.request();
   }
 
   onButtonKeydown(event: KeyboardEvent): void {

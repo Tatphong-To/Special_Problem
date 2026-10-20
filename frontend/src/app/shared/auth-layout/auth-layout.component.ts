@@ -24,6 +24,6 @@ export class AuthLayoutComponent {
 
   /** ออกจากหน้า auth ทันที (ไม่ถามแม้มีข้อมูลค้าง). replaceUrl: ปุ่ม Back ของเบราว์เซอร์ไม่พากลับมาหน้า auth นี้อีก */
   close(): void {
-    this.router.navigateByUrl(this.authReturn.returnUrl(), { replaceUrl: true });
+    void this.router.navigateByUrl(this.authReturn.returnUrl(), { replaceUrl: true });
   }
 }

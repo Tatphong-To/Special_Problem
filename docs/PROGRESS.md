@@ -2118,3 +2118,15 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - [recipe_images/checklist.xlsx] สร้างใหม่ (สำรอง backup/checklist_20261020_204505.xlsx): ค่าที่กรอกไว้ 708 แถวไม่เปลี่ยน;
   ชีตหลัก 538 แถว ทำรูปแล้ว 533 → ยังต้องหา 5 รูป; ชีตที่ซ่อน 170 แถว
 - เทสต์: scraper 81/81 · backend NonMealRecommendationTest + RecommendableRecipesTest + NonMealRequestTest 29/29
+
+## 2026-10-21 (แก้ issue จาก SonarQube — สแกนด้วย SonarQube Community 26.10 ตามคู่มือวิชา, ค่าตั้งอยู่นอก repo)
+- สแกนครั้งแรก 64 issue (Bugs 44, Vulnerabilities 7, Code Smells 13; 30,312 บรรทัด) → ตรวจโค้ดจริงทุกข้อ: false positive 17 ข้อ
+  (เจ้าของกด Mark as False Positive แล้ว — เช่น SHA-1 ลายเซ็น Cloudinary, MD5 ทำ id, "hard-coded password" ที่เป็นข้อความแจ้ง,
+  NPE ใน AllergenMatcher ที่เกิดไม่ได้), regex ที่อาจช้า 12 ข้อ (ข้อความสั้นที่ไม่ได้มาจากผู้ใช้ — ไม่แก้)
+- [frontend 17 ไฟล์] ใส่ `void` หน้า router.navigate / navigateByUrl / logout.request() / askDiscard() 31 จุด (typescript:S9383) — พฤติกรรมไม่เปลี่ยน
+- [AllergyService] compare ใช้ Integer.compare แทนการลบ · [account.component] Number.isNaN · [picker.html] aria-label ช่องค้นหา
+- [เทสต์] RecipeCdnImageTest ไม่ขึ้นกับว่าเมนูไหนมีรูป Cloudinary แล้ว (เจ้าของอัปโหลดแล้ว 533 เมนู — เดิมหาเมนูต้มยำที่ไม่มีรูป
+  ไม่เจอ) — ตั้งค่า/คืนค่าทั้ง 2 เมนูเอง; PreferenceNameMatchDataTest: ขนมโตเกียวถูกซ่อน (app.non-meal) → ตรวจเฉพาะเมื่ออยู่ในชุดเมนู
+- เทสต์: backend 342/342 · ng build ผ่าน · scraper 81/81 · e2e ui_random 47, ui_ai_chat 60 (ข้อ scroll หลังย้อนกลับล้ม 1 ครั้ง
+  แล้วผ่าน 2 รอบติด — ไม่เสถียร), ui_analysis 68, ui_review_edit 36, ui_dashboard 13, ui_trends 24, ui_history 52,
+  ui_navbar_mobile 48, ui_usermenu 27, ui_close 20, ui_non_meal 17

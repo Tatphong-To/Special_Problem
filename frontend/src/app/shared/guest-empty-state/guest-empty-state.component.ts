@@ -29,6 +29,6 @@ export class GuestEmptyStateComponent {
   readonly artMissing = signal(false);
 
   goLogin(): void {
-    this.router.navigate(['/login'], { queryParams: { returnUrl: this.returnUrl() } });
+    void this.router.navigate(['/login'], { queryParams: { returnUrl: this.returnUrl() } });
   }
 }

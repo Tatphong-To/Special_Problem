@@ -99,7 +99,7 @@ export class AnalysisReviewComponent implements OnInit, OnDestroy {
 
   onStarted(id: string): void {
     this.dialogOpen = false;
-    this.router.navigate(['/analysis/processing', id]);
+    void this.router.navigate(['/analysis/processing', id]);
   }
 
   // ---------- แก้รายการ ----------

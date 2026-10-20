@@ -97,8 +97,9 @@ class PreferenceNameMatchDataTest {
         var sweet = FoodPreference.fromKey("sweet").orElseThrow();
         List<Menu> tagged = index.menus().values().stream().filter(m -> sweet.tags().stream().anyMatch(m.tags()::contains)).toList();
         assertThat(tagged).isNotEmpty().allMatch(m -> pb.forbidden(m, noSweet, List.of()));
-        // ขนมที่ไม่มี tag แต่ชื่อเป็นขนมหวานจริง ยังถูกตัด
-        assertThat(pb.forbidden(byShortName("ขนมโตเกียว"), noSweet, List.of())).isTrue();
+        // ขนมที่ไม่มี tag แต่ชื่อเป็นขนมหวานจริง ยังถูกตัด — เปิด app.non-meal.exclude แล้วไม่อยู่ในชุดเมนูเลย (ซ่อนจากการแนะนำ)
+        index.menus().values().stream().filter(m -> m.shortName().equals("ขนมโตเกียว")).findFirst()
+                .ifPresent(m -> assertThat(pb.forbidden(m, noSweet, List.of())).isTrue());
     }
 
     @Test

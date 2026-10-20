@@ -120,7 +120,7 @@ export class AccountComponent implements OnInit, OnDestroy, LeaveGuarded {
     const a = this.form[field].trim();
     const b = this.original[field].trim();
     if ((field === 'weightKg' || field === 'heightCm' || field === 'age') && a !== '' && b !== ''
-        && !isNaN(Number(a)) && !isNaN(Number(b))) {
+        && !Number.isNaN(Number(a)) && !Number.isNaN(Number(b))) {
       return Number(a) === Number(b);
     }
     return a === b;
@@ -335,7 +335,7 @@ export class AccountComponent implements OnInit, OnDestroy, LeaveGuarded {
     if (this.emailDialogOpen || this.discardOpen || this.pwDialogOpen
         || document.querySelector('[aria-modal="true"], #user-menu')) return;
     if (this.dirtyAnywhere) {
-      this.askDiscard();
+      void this.askDiscard();
     } else {
       this.exitEdit();
     }

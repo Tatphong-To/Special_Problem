@@ -46,7 +46,7 @@ export class LoginComponent implements OnInit {
     // /forgot-password (URL เก่า) redirect มาที่ /login?forgot=1 → เปิด pop-up แล้วลบ query ออกจาก URL
     if (this.route.snapshot.queryParamMap.get('forgot') === '1') {
       this.forgotOpen = true;
-      this.router.navigate([], {
+      void this.router.navigate([], {
         relativeTo: this.route, queryParams: { forgot: null }, queryParamsHandling: 'merge', replaceUrl: true
       });
     }
@@ -72,7 +72,7 @@ export class LoginComponent implements OnInit {
       next: (res) => {
         this.authService.saveSession(res, this.remember); // จะ sync preference ที่ค้างไว้ให้อัตโนมัติ
         this.isSubmitting = false;
-        this.router.navigateByUrl(this.safeReturnUrl());
+        void this.router.navigateByUrl(this.safeReturnUrl());
       },
       error: (err: HttpErrorResponse) => {
         this.isSubmitting = false;
@@ -92,7 +92,7 @@ export class LoginComponent implements OnInit {
   /** สลับไปหน้าสมัคร — พา returnUrl ไปด้วย (สมัครเสร็จกลับหน้าเดิม) */
   goToRegister(): void {
     const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-    this.router.navigate(['/register'], returnUrl ? { queryParams: { returnUrl } } : {});
+    void this.router.navigate(['/register'], returnUrl ? { queryParams: { returnUrl } } : {});
   }
 
   openForgot(): void {

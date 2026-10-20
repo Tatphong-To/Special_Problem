@@ -53,7 +53,7 @@ export class ProfileDashboardComponent implements OnInit, OnDestroy {
 
   setRange(r: DashboardRange): void {
     if (r === this.range) return;
-    this.router.navigate([], { relativeTo: this.route, queryParams: { range: r === '1d' ? null : r }, replaceUrl: true });
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { range: r === '1d' ? null : r }, replaceUrl: true });
   }
 
   get hasData(): boolean {

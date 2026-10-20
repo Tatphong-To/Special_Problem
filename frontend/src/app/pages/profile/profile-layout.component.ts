@@ -58,7 +58,7 @@ export class ProfileLayoutComponent implements OnInit, AfterViewInit, OnDestroy 
       error: (err: HttpErrorResponse) => {
         if (err.status === 401) {
           this.auth.clearSession();
-          this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
+          void this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
           return;
         }
         this.loadError = 'โหลดข้อมูลบัญชีไม่สำเร็จ กรุณารีเฟรชหน้า';
@@ -173,6 +173,6 @@ export class ProfileLayoutComponent implements OnInit, AfterViewInit, OnDestroy 
   // ---------- ออกจากระบบ (flow เดียวกับ dropdown ใน navbar) ----------
 
   askLogout(): void {
-    this.logout.request();
+    void this.logout.request();
   }
 }

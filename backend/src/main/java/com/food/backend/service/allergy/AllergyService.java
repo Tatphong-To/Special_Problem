@@ -98,7 +98,7 @@ public class AllergyService {
             matcher.causes(m.shortName(), m.ingredients(), a).forEach(c -> count.merge(c, 1, Integer::sum));
         }
         List<String> out = new ArrayList<>(count.keySet());
-        out.sort((x, y) -> count.get(y) - count.get(x));   // stable → เท่ากันตามลำดับในโปรไฟล์
+        out.sort((x, y) -> Integer.compare(count.get(y), count.get(x)));   // stable → เท่ากันตามลำดับในโปรไฟล์
         return out.subList(0, Math.min(limit, out.size()));
     }
 

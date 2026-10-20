@@ -35,23 +35,26 @@ class RecipeCdnImageTest {
 
     private String withImage;
     private String without;
-    private Map<String, Object> saved;
+    private final Map<String, Map<String, Object>> saved = new java.util.HashMap<>();
 
+    /** 2 เมนูใดก็ได้ (มีรูปจริงบน Cloudinary แล้วหรือยังก็ได้) — ตั้งค่าเองในเทสต์ แล้วคืนค่าเดิมทั้งสองเมนูตอนจบ */
     @BeforeEach
     void pick() {
         List<String> ids = jdbc.queryForList("""
-                SELECT menu_id::text FROM recipe WHERE cdn_image_url IS NULL AND menu_name LIKE '%ต้มยำ%'
-                ORDER BY menu_id LIMIT 2""", String.class);
+                SELECT menu_id::text FROM recipe WHERE menu_name LIKE '%ต้มยำ%' ORDER BY menu_id LIMIT 2""", String.class);
         withImage = ids.get(0);
         without = ids.get(1);
-        saved = jdbc.queryForMap("SELECT cdn_image_url, image_credit::text AS credit FROM recipe WHERE menu_id = ?::uuid", withImage);
+        for (String id : ids) {
+            saved.put(id, jdbc.queryForMap("SELECT cdn_image_url, image_credit::text AS credit FROM recipe WHERE menu_id = ?::uuid", id));
+        }
         jdbc.update("UPDATE recipe SET cdn_image_url = ?, image_credit = ?::jsonb WHERE menu_id = ?::uuid", CDN, CREDIT, withImage);
+        jdbc.update("UPDATE recipe SET cdn_image_url = NULL, image_credit = NULL WHERE menu_id = ?::uuid", without);
     }
 
     @AfterEach
     void restore() {
-        jdbc.update("UPDATE recipe SET cdn_image_url = ?, image_credit = ?::jsonb WHERE menu_id = ?::uuid",
-                saved.get("cdn_image_url"), saved.get("credit"), withImage);
+        saved.forEach((id, s) -> jdbc.update("UPDATE recipe SET cdn_image_url = ?, image_credit = ?::jsonb WHERE menu_id = ?::uuid",
+                s.get("cdn_image_url"), s.get("credit"), id));
     }
 
     private JsonNode getJson(String url) throws Exception {
@@ -140,7 +143,10 @@ class RecipeCdnImageTest {
                 found = true;
                 assertThat(it.get("imageUrl").asText()).contains("/image/upload/c_limit,w_600,f_auto,q_auto/");
             } else {
-                assertThat(it.get("imageUrl").isNull()).as("ไม่มีรูปของเรา → null").isTrue();
+                // เมนูอื่น: ไม่มีรูปของเรา → null, มี (อัปโหลดจริงแล้ว) → ขนาดการ์ดจาก Cloudinary — ไม่ใช่รูป aroifin
+                JsonNode url = it.get("imageUrl");
+                assertThat(url.isNull() || url.asText().contains("/image/upload/c_limit,w_600,f_auto,q_auto/"))
+                        .as("%s → %s", it.get("id").asText(), url).isTrue();
             }
         }
         assertThat(found).isTrue();
@@ -148,7 +154,7 @@ class RecipeCdnImageTest {
         for (JsonNode it : page.get("content")) {
             String img = it.get("imageUrl").isNull() ? null : it.get("imageUrl").asText();
             if (it.get("id").asText().equals(withImage)) assertThat(img).contains("w_600");
-            else assertThat(img).isNull();
+            else if (img != null) assertThat(img).contains("/image/upload/c_limit,w_600,f_auto,q_auto/");
         }
     }
 }

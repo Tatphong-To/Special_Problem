@@ -238,7 +238,7 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   guestLogin(): void {
     this.guestLikePrompt = false;
-    this.router.navigate(['/login'], { queryParams: { returnUrl: '/recommend/ai' } });
+    void this.router.navigate(['/login'], { queryParams: { returnUrl: '/recommend/ai' } });
   }
 
   @HostListener('document:keydown.escape')
@@ -247,7 +247,7 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   goLogin(): void {
-    this.router.navigate(['/login'], { queryParams: { returnUrl: '/recommend/ai' } });
+    void this.router.navigate(['/login'], { queryParams: { returnUrl: '/recommend/ai' } });
   }
 
   menuLink(id: string): string[] {

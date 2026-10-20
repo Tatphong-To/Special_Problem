@@ -125,7 +125,7 @@ export class HomeComponent implements OnInit {
       next: ([prefs, allergies]) => {
         this.checkingPreference = false;
         if (prefs) {
-          this.router.navigate(['/recommend/random']);
+          void this.router.navigate(['/recommend/random']);
         } else {
           this.preferenceAllergies = allergies;
           this.preferenceDialogOpen = true;
@@ -144,7 +144,7 @@ export class HomeComponent implements OnInit {
       this.foodPreferences.setGuest(choice.preferences);
       this.foodPreferences.setGuestAllergies(choice.allergies);
       this.preferenceDialogOpen = false;
-      this.router.navigate(['/recommend/random']);
+      void this.router.navigate(['/recommend/random']);
       return;
     }
     this.preferenceSaving = true;
@@ -153,7 +153,7 @@ export class HomeComponent implements OnInit {
       next: () => {
         this.preferenceSaving = false;
         this.preferenceDialogOpen = false;
-        this.router.navigate(['/recommend/random']);
+        void this.router.navigate(['/recommend/random']);
       },
       error: (err) => {
         this.preferenceSaving = false;
@@ -175,10 +175,10 @@ export class HomeComponent implements OnInit {
   }
 
   goToAskAi(): void {
-    this.router.navigate(['/recommend/ai']);
+    void this.router.navigate(['/recommend/ai']);
   }
 
   goToMenuItem(item: MenuItem): void {
-    this.router.navigate(['/menu', item.id]);
+    void this.router.navigate(['/menu', item.id]);
   }
 }

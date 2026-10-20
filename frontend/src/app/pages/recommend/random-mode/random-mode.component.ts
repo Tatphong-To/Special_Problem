@@ -100,7 +100,7 @@ export class RandomModeComponent implements OnInit, OnDestroy {
     const pendingLike = this.route.snapshot.queryParamMap.get('like');
     if (pendingLike !== null) {
       // ใช้ครั้งเดียว — ลบออกจาก URL ทันที (รีเฟรช/ย้อนกลับจะไม่ถูกใจซ้ำ)
-      this.router.navigate([], { relativeTo: this.route, queryParams: { like: null },
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { like: null },
         queryParamsHandling: 'merge', replaceUrl: true });
       if (this.loggedIn && UUID_RE.test(pendingLike)) {
         this.autoLikeAfterLogin(pendingLike);
@@ -233,7 +233,7 @@ export class RandomModeComponent implements OnInit, OnDestroy {
   onDialogDismissed(): void {
     this.dialogOpen = false;
     if (!this.adjusting && !this.preferences) {
-      this.router.navigate(['/home']);
+      void this.router.navigate(['/home']);
     }
   }
 
@@ -368,7 +368,7 @@ export class RandomModeComponent implements OnInit, OnDestroy {
     if (!this.result || this.likeBusy || this.busy) return;
     const recipeId = this.result.recipe.id;
     if (this.result.liked) {
-      this.router.navigate(['/menu', recipeId]);
+      void this.router.navigate(['/menu', recipeId]);
       return;
     }
     if (!this.loggedIn) {
@@ -382,7 +382,7 @@ export class RandomModeComponent implements OnInit, OnDestroy {
       next: () => {
         this.likeBusy = false;
         if (this.result) this.result = { ...this.result, liked: true };
-        this.router.navigate(['/menu', recipeId], { state: { likedToast: true } });
+        void this.router.navigate(['/menu', recipeId], { state: { likedToast: true } });
       },
       error: () => {
         this.likeBusy = false;
@@ -394,7 +394,7 @@ export class RandomModeComponent implements OnInit, OnDestroy {
   guestLogin(): void {
     const id = this.result?.recipe.id;
     this.guestLikePrompt = false;
-    this.router.navigate(['/login'], { queryParams: { returnUrl: `/recommend/random?like=${id}` } });
+    void this.router.navigate(['/login'], { queryParams: { returnUrl: `/recommend/random?like=${id}` } });
   }
 
   @HostListener('document:keydown.escape')

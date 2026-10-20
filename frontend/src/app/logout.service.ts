@@ -29,7 +29,7 @@ export class LogoutService {
     this.confirmOpen.set(false);
     this.profileState.setDiscardPrompt(null); // ยืนยันทิ้งแล้ว — ไม่ถามซ้ำตอนเปลี่ยนหน้า
     this.auth.logout();
-    this.router.navigate(['/home']);
+    void this.router.navigate(['/home']);
   }
 
   cancel(): void {

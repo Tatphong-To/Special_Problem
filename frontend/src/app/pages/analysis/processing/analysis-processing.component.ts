@@ -83,7 +83,7 @@ export class AnalysisProcessingComponent implements OnInit, OnDestroy {
       next: s => {
         this.status = s;
         if (s.status === 'DONE') {
-          this.router.navigate(['/analysis/result', this.id], { replaceUrl: true });
+          void this.router.navigate(['/analysis/result', this.id], { replaceUrl: true });
         } else if (s.status === 'FAILED') {
           this.fail(s.failureReason);
         } else {

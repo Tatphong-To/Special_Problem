@@ -40,7 +40,7 @@ export class AnalysisResultComponent implements OnInit, OnDestroy {
     this.sub = this.analyses.result(id).subscribe({
       next: r => {
         if (r.status !== 'DONE') {
-          this.router.navigate(['/analysis/processing', id], { replaceUrl: true });
+          void this.router.navigate(['/analysis/processing', id], { replaceUrl: true });
           return;
         }
         this.result = r;

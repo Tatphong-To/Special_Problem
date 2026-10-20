@@ -117,7 +117,7 @@ export class DashboardTrendsComponent implements OnInit, OnDestroy {
   }
 
   open(pt: Pt): void {
-    if (pt.p.analysisId) this.router.navigate(['/analysis/result', pt.p.analysisId]);
+    if (pt.p.analysisId) void this.router.navigate(['/analysis/result', pt.p.analysisId]);
   }
 
   // ---------- ข้อความสรุป ----------

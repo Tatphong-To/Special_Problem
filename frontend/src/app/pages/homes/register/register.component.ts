@@ -81,7 +81,7 @@ export class RegisterComponent {
 
   goToLogin(): void {
     const back = this.returnUrl;
-    this.router.navigate(['/login'], back ? { queryParams: { returnUrl: back } } : {});
+    void this.router.navigate(['/login'], back ? { queryParams: { returnUrl: back } } : {});
   }
 
   private validate(): FieldErrors<Field> {
