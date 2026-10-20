@@ -2146,3 +2146,7 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 ## 2026-10-21 (accepted-issues.csv เปิดใน Excel แล้วภาษาไทยเพี้ยน)
 - [docs/sonarqube/accepted-issues.csv] บันทึกเป็น UTF-8 with BOM (ไฟล์นี้เขียนมือ ไม่มีสคริปต์สร้าง) · [sonar_report.py] อ่านด้วย utf-8-sig
   (มี/ไม่มี BOM ก็อ่านได้ — ตรวจแล้ว 12 แถว คอลัมน์ rule ถูก, ทำรายงานผ่าน) · [README.md] กำหนดให้บันทึกเป็น "CSV UTF-8" ทุกครั้ง
+
+## 2026-10-21 (SonarQube รอบ 3 — หลังเจ้าของกด Accept 12 ข้อ)
+- [docs/sonarqube/report-round3-2026-10-21.pdf, rounds.json, README.md] ทำรายงานรอบ 3 ใหม่: ทุก issue regex สถานะ ACCEPTED (12/12),
+  issue ที่เปิดอยู่ 0, Bugs 0, Code Smells 0, Technical Debt 0, ทุก rating A, Quality Gate ผ่าน (new_coverage 100%), coverage backend 85.9%

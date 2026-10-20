@@ -46,4 +46,4 @@ vulnerability / code smell ตามปกติ แค่ไม่นับ cov
 |---|---|---|---|---|---|---|---|
 | 1 | 7967bd3 | ผ่าน (ไม่มีเงื่อนไขให้วัด) | 44 | 7 | 13 | 0% (ยังไม่ส่ง) | 64 |
 | 2 | 6bf17c2 | ไม่ผ่าน (new_coverage 0%) | 1 | 0 | 11 | 0% (ยังไม่ส่ง) | 12 (+ false positive 17) |
-| 3 | 5d39b77 | ผ่าน (new_coverage 100%) | 1 | 0 | 11 | 85.9% | 12 (รอ Accept ตาม `accepted-issues.csv`) |
+| 3 | 5d39b77 | ผ่าน (new_coverage 100%) | 0 | 0 | 0 | 85.9% | 0 (Accept 12 ข้อตาม `accepted-issues.csv`, false positive 17) |

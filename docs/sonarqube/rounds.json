@@ -56,25 +56,25 @@
   "date": "2026-10-21",
   "commit": "5d39b77",
   "gate": "OK",
-  "gate_note": "new_coverage 100.0 (OK), new_duplicated_lines_density 0.0 (OK), new_violations 0 (OK)",
+  "gate_note": "new_coverage 100.0 (OK), new_duplicated_lines_density 0.0 (OK), new_security_hotspots_reviewed None (OK), new_violations 0 (OK)",
   "measures": {
    "coverage": "85.9",
-   "reliability_rating": "3.0",
-   "code_smells": "11",
+   "reliability_rating": "1.0",
+   "code_smells": "0",
    "duplicated_lines_density": "0.7",
    "new_lines": "51",
    "security_rating": "1.0",
    "new_coverage": "100.0",
    "security_hotspots": "0",
    "security_review_rating": "1.0",
-   "sqale_index": "220",
+   "sqale_index": "0",
    "sqale_rating": "1.0",
-   "bugs": "1",
+   "bugs": "0",
    "new_violations": "0",
    "ncloc": "30312",
    "vulnerabilities": "0"
   },
-  "open_issues": 12,
+  "open_issues": 0,
   "false_positive": 17
  }
 ]
