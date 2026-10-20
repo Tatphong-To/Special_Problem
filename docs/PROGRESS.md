@@ -2200,3 +2200,19 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   e2e ui_admin.py (ใหม่, frontend 4310)
 - เทสต์: backend 349/349 · ng build ผ่าน · check:breakpoints ผ่าน · e2e ui_admin 51/51 (ภาพ 1440/390 ทุกหน้า), ui_usermenu 27/27,
   ui_navbar_mobile 48/48
+
+## 2026-10-21 (ระบบแอดมิน ขั้น 2: หน้าหลัก /admin ตาม mockup)
+- [service/admin/AdminPrivacy] กติกาเดียวของทุกตัวเลข: กลุ่ม < 5 คน (รวม 0) → {value:null, label:"น้อยกว่า 5"}; จำนวนครั้ง/ค่าเฉลี่ย
+  แสดงเมื่อมาจากผู้ใช้ ≥ 5 คน; สัดส่วนที่ถูกซ่อนช่องเดียว → ซ่อนช่องที่เล็กที่สุดเพิ่ม (กันคำนวณย้อนจากยอดรวม); maskEmail;
+  realUser = ไม่นับ @example.com. AdminRange: from/to (เวลาไทย, ≤ 366 วัน, ผิด → 400) + ช่วงก่อนหน้าที่ยาวเท่ากัน
+- [AdminOverviewService + GET /api/admin/overview] การ์ด 4 ใบ + % เทียบช่วงก่อน (ผู้ใช้ทั้งหมด ณ สิ้นช่วง, การวิเคราะห์ DONE,
+  จำนวนครั้งที่แนะนำ = สุ่ม + แชต AI รายเมนู, Behavior Score เฉลี่ย = ผลล่าสุดของแต่ละคนต่อวัน), แนวโน้มรายวัน 3 ชุด, เพศ/ช่วงอายุ
+  (+ ไม่ระบุ), อาหารยอดนิยม 5 อันดับ (ถูกใจ + สุ่มได้, รูป Cloudinary), กิจกรรมล่าสุด (เหตุการณ์รายวันไม่ระบุตัวไม่บอกเวลา +
+  audit log), สถานะข้อมูล; ไม่นับ is_demo. AdminAuditService.recent + ป้ายชื่อการกระทำ
+- [frontend pages/admin/overview] การ์ด/กราฟ/donut/แท่ง/กิจกรรม/ยอดนิยม/สถานะข้อมูล (แทนตารางคะแนนสูงสุด) ตามช่วงวันที่บนหัวหน้า;
+  กราฟ SVG เขียนเอง (crosshair + tooltip + ตาราง), ค่าที่ซ่อน = จุดกลวง/เส้นประในแถบ "น้อยกว่า 5", แท่งลาย; ?focus=data-status
+  จากกระดิ่ง. สีเส้น: ชมพู/น้ำเงิน/เหลืองอำพัน (ผ่าน validator CVD) แทนเขียวใน mockup — ชมพูกับเขียวแยกไม่ออกสำหรับตาบอดสีแดง-เขียว.
+  แถบด้านข้างยืดเต็มความสูงหน้า (เนื้อหา sticky ใน .side-inner)
+- เทสต์: backend admin 17/17 (+ AdminPrivacyTest 5, AdminOverviewTest 5 — ข้อมูลในช่วง 2025-01 ตรวจตัวเลขตรง, @example.com / is_demo
+  ไม่นับ, 4 คน = ซ่อน, ไม่มีข้อมูลรายคน, ช่วงผิด 400) · ng build ผ่าน · e2e ui_admin 72/72 (ส่วน overview สร้าง 14 บัญชี @example.org
+  ชั่วคราวให้มีตัวเลข → shots/admin/overview_seeded_1440/390.png; ลบหมดตอนจบ)

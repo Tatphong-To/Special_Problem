@@ -42,6 +42,63 @@ export interface DataStatus {
   ingredientsTotal: number;
 }
 
+/** ตัวเลขที่ผ่านกติกาความเป็นส่วนตัว: value = null เมื่อมาจากผู้ใช้น้อยกว่า 5 คน (label = 'น้อยกว่า 5') */
+export interface Metric {
+  value: number | null;
+  label: string;
+}
+
+export interface Slice {
+  key: string;
+  label: string;
+  count: Metric;
+  percent: number | null;
+}
+
+export interface OverviewCard {
+  value: Metric;
+  changePercent: number | null;
+  previous: Metric;
+}
+
+export interface OverviewTrendPoint {
+  date: string;
+  newUsers: Metric;
+  analyses: Metric;
+  recommendations: Metric;
+}
+
+export interface TopMenu {
+  rank: number;
+  id: string;
+  name: string;
+  imageUrl: string | null;
+  count: Metric;
+}
+
+export interface Activity {
+  kind: 'system' | 'admin';
+  icon: string;
+  title: string;
+  detail: string;
+  date: string;
+  at: string | null;
+}
+
+export interface Overview {
+  from: string;
+  to: string;
+  previousFrom: string;
+  previousTo: string;
+  cards: { users: OverviewCard; analyses: OverviewCard; recommendations: OverviewCard; averageScore: OverviewCard };
+  trend: OverviewTrendPoint[];
+  gender: Slice[];
+  age: Slice[];
+  topMenus: TopMenu[];
+  activity: Activity[];
+  dataStatus: DataStatus;
+}
+
 /**
  * API ของระบบแอดมิน (/api/admin/**) — backend ตรวจ role ADMIN ทุกคำขอ (ไม่ login 401, ผู้ใช้ทั่วไป 403).
  * ข้อมูลทุกตัวมาจาก DB จริง; จำนวนคนที่น้อยกว่า 5 มาเป็น { value: null, label: 'น้อยกว่า 5' }
@@ -56,6 +113,10 @@ export class AdminService {
 
   notifications() {
     return this.http.get<AdminNotification[]>('/api/admin/notifications');
+  }
+
+  overview(from: string, to: string) {
+    return this.http.get<Overview>('/api/admin/overview', { params: { from, to } });
   }
 
   dataStatus() {

@@ -1,6 +1,7 @@
 <div class="admin-shell" [class.collapsed]="collapsed" [class.drawer-open]="drawerOpen">
   <!-- แถบด้านข้าง (จอแคบ = ลิ้นชัก) -->
   <aside class="sidebar" id="admin-sidebar" aria-label="เมนูจัดการระบบ">
+   <div class="side-inner">
     <a routerLink="/admin" class="logo-link" aria-label="KinRai — หน้าหลักแอดมิน">
       <img src="images/main/logo.png" alt="" class="logo">
       <span class="logo-text">KINRAI</span>
@@ -29,6 +30,7 @@
       <p class="tagline">สุขภาพดี<br>เริ่มจากการเลือกกิน<br>ในสิ่งที่ใช่</p>
       <img src="images/food-types/clean.jpg" alt="" class="bowl" loading="lazy">
     </div>
+   </div>
   </aside>
   <div class="scrim" (click)="closeDrawer()" aria-hidden="true"></div>
 

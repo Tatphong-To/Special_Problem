@@ -33,22 +33,25 @@
 .admin-shell.collapsed{ --side-w:84px; }
 
 /* ---------- แถบด้านข้าง ---------- */
+/* แถบยืดเต็มความสูงหน้า (สีพื้นต่อเนื่อง) — เนื้อหาข้างในติดจอด้วย .side-inner (sticky) */
 .sidebar{
-  position:sticky;
-  top:0;
   flex:none;
   width:var(--side-w);
+  background:linear-gradient(180deg, var(--adm-red-800) 0, var(--adm-red-900) 100vh, var(--adm-red-900) 100%);
+  color:#fff;
+  transition:width .2s ease;
+  z-index:30;
+}
+.side-inner{
+  position:sticky;
+  top:0;
   height:100vh;
   display:flex;
   flex-direction:column;
   gap:22px;
   padding:22px 12px 0;
   box-sizing:border-box;
-  background:linear-gradient(180deg, var(--adm-red-800) 0%, var(--adm-red-900) 100%);
-  color:#fff;
   overflow:hidden auto;
-  transition:width .2s ease;
-  z-index:30;
 }
 .logo-link{ display:flex; flex-direction:column; align-items:center; gap:6px; text-decoration:none; color:#fff; }
 .logo{
@@ -116,6 +119,8 @@
   .admin-shell, .admin-shell.collapsed{ --side-w:248px; }
   .sidebar{
     position:fixed;
+    top:0;
+    bottom:0;
     left:0;
     transform:translateX(-100%);
     transition:transform .22s ease;
