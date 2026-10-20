@@ -2150,3 +2150,8 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 ## 2026-10-21 (SonarQube รอบ 3 — หลังเจ้าของกด Accept 12 ข้อ)
 - [docs/sonarqube/report-round3-2026-10-21.pdf, rounds.json, README.md] ทำรายงานรอบ 3 ใหม่: ทุก issue regex สถานะ ACCEPTED (12/12),
   issue ที่เปิดอยู่ 0, Bugs 0, Code Smells 0, Technical Debt 0, ทุก rating A, Quality Gate ผ่าน (new_coverage 100%), coverage backend 85.9%
+
+## 2026-10-21 (commit manifest.csv ของการอัปโหลดรูปเมนู)
+- [recipe_images/manifest.csv] ผลอัปโหลดรูปเมนูของเจ้าของ (2026-10-20, recipe_images upload) 533 เมนู — ตรวจก่อน commit: ไม่มีค่า
+  secret จาก backend/.env (CLOUDINARY_URL key/secret, JWT, DB ฯลฯ) และไม่มี api_key/signature/token; มีแค่ id, ไฟล์, public_id,
+  secure_url (res.cloudinary.com — URL สาธารณะเดียวกับที่หน้าเว็บแสดง), sha256, เวลา. checklist.xlsx ไม่เปลี่ยนหลัง 7967bd3
