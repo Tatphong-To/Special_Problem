@@ -131,7 +131,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       recommend/ai-chat/        # แนะนำเมนูด้วย AI แบบแชต (/recommend/ai; /recommend และ /ask-ai redirect มาที่นี่)
       menu/menu-detail/         # หน้ารายละเอียดเมนู (/menu/:id) + ingredient-shop (กล่องเปรียบเทียบสินค้า Big C/Lotus's)
       analysis/{review/ (+ analysis-dialog, add-meal-dialog), processing/, result/, analysis-shared.css}   # /analysis/review|processing/:id|result/:id — ต้อง login
-      admin/{admin-layout (+ admin-header.css), admin-shared.css, admin-range.service, admin.routes, overview/, menus/, placeholder/}
+      admin/{admin-layout (+ admin-header.css), admin-shared.css, admin-range.service, admin.routes, overview/, menus/, users/, analysis/, settings/, audit/}
         # /admin/** (lazy, adminGuard ถาม /api/admin/me) — overview = หน้าหลักตาม mockup (กราฟ SVG เขียนเอง), menus = ตาราง + แผงแก้ไขเมนู
       profile/{profile-layout, account/, profile-dashboard}   # /profile (บัญชีของฉัน), /profile/dashboard (?range=7d; + dashboard-trends = แนวโน้ม 7/30 วัน กราฟ SVG เขียนเอง) — ต้อง login; /profile/history → redirect /history
     src/app/shared/{auth-layout, navbar, food-preference-dialog, allergy-picker, user-avatar, confirm-dialog, otp-input, art-image, menu-image, guest-empty-state, auth-form.css}   # menu-image = รูปเมนูทุกจุด + ภาพสำรอง; allergy-picker = เลือกอาหารที่แพ้ (โปรไฟล์ + pop-up ความชอบ)
@@ -175,7 +175,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
   ingredient_food_mapping, product, user_activity_log, user_meal_log, user_recipe_likes, random_spin_usage,
   random_spin_history`. มี JWT auth (+ refresh/remember me, forgot password OTP), Browse/Search API, Profile API,
   food preferences, โหมดสุ่ม (โควตา/สุ่ม/latest/banner), likes, บัญชีของฉัน (/api/users/me + รูปผ่าน Cloudinary), วิเคราะห์พฤติกรรมการกิน (/api/analyses/* — คะแนนด้วยโค้ด, คำแนะนำจาก LLM
-  qwen3.5:9b ผ่าน Ollama ในเครื่อง + template สำรอง), แชตแนะนำเมนู AI (/api/recommend/ai/* — rule-based คัด + LLM เลือก/เขียน), ประวัติ (/api/users/me/history/* อ่านจาก eating_analysis), Swagger UI
+  qwen3.5:9b ผ่าน Ollama ในเครื่อง + template สำรอง), แชตแนะนำเมนู AI (/api/recommend/ai/* — rule-based คัด + LLM เลือก/เขียน), ระบบแอดมิน (/api/admin/** ต้องเป็น ADMIN — หน้าหลัก, ข้อมูลอาหาร (ชั้นทับ recipe_override), ผู้ใช้, ภาพรวมการวิเคราะห์, ตั้งค่า (app_setting), ประวัติการแก้ไข), ประวัติ (/api/users/me/history/* อ่านจาก eating_analysis), Swagger UI
   (ดูรายละเอียดใน PROGRESS.md)
 - **Frontend**: Angular — หน้า `home, login, register, history, analysis, reccommend` (สะกดขาด c ยังไม่ได้แก้),
   `kinrai`, `recommend/random-mode` (โหมดสุ่ม), `menu/menu-detail` (รายละเอียดเมนู); shared `auth-layout, navbar,

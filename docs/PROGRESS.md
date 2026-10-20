@@ -2290,3 +2290,18 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - [tests] AdminSettingsTest 5 (โควตาสุ่ม 2 → ครั้งที่ 3 ได้ 429 ทันที แล้วคืนค่า, โควตาแชต AI, ค่าผิด 0/101/"abc"/1.5/-3 → 400 ไม่บันทึก,
   สวิตช์ + ประเภท ค็อกเทลอย่างเดียว → ของหวานแนะนำได้, คืนค่าเริ่มต้น); scraper test_admin_overrides + 2; e2e ui_admin ส่วน settings 6/6
 - เทสต์: backend AdminSettingsTest 5/5 · scraper 86/86 · ng build ผ่าน · e2e ui_admin settings 6/6
+
+## 2026-10-21 (ระบบแอดมิน ขั้น 7: ประวัติการแก้ไข /admin/audit + ปิดงาน)
+- [AdminAuditService.search + GET /api/admin/audit] กรองแอดมิน (id / script) / ประเภท (USER, RECIPE, SETTING) / การกระทำ / ช่วงวันที่
+  (AdminRange เดียวกับหน้าอื่น), แบ่งหน้า ≤ 100, ใหม่สุดก่อน; คืนรายชื่อแอดมิน + ป้ายการกระทำ/ประเภทสำหรับตัวกรอง; ค่าผิด → 400
+- [frontend pages/admin/audit] รายการ + ตัวกรอง (ช่วงวันที่ใช้ตัวเลือกบนหัวหน้า), กดดูค่าก่อน/หลัง (ป้ายไทย), เหตุผล, ลิงก์ไปแผงแก้ไขเมนู;
+  ลบ placeholder (ทุกหน้าแอดมินทำครบแล้ว)
+- [tests] AdminAuditTest 2 (บันทึกครบ ผู้ใช้/เมนู/ค่าตั้ง + ก่อน/หลัง + เหตุผล, ตัวกรองทุกแบบ, ค่าผิด 400); e2e ui_admin ส่วน audit 6/6
+- เทียบหน้าหลักกับ mockup (shots/admin/overview_seeded_1440.png): โครง/สี/การ์ด/กราฟ/donut/แท่ง/กิจกรรม/ยอดนิยมตรงตำแหน่งเดิม;
+  ต่างตามที่สั่ง: การ์ด "จำนวนครั้งที่แนะนำ", การ์ดสถานะข้อมูลแทนตารางคะแนนสูงสุด, "ไม่ระบุ" ในเพศ/อายุ; ต่างโดยเจตนา: เส้นการวิเคราะห์
+  สีน้ำเงินแทนเขียว (ผ่านเกณฑ์ตาบอดสี), กิจกรรมระบบบอกเป็นวัน (ไม่บอกเวลารายคน)
+- เทสต์รวม: backend 380/380 · scraper 86/86 · ng build ผ่าน · e2e ui_admin 143/143 (ทุกหน้า 1440/390) + ชุดเดิม ui_usermenu 27,
+  ui_navbar_mobile 48, ui_random 47, ui_ai_chat 60, ui_non_meal 17, ui_analysis 68, ui_review_edit 36, ui_history 52, ui_dashboard 13,
+  ui_trends 24, ui_menu_cdn_image 23, ui_pref_allergy 35 — ผ่านทั้งหมด. หลังเทสต์ DB: users 4 (เท่าเดิม), admin_audit_log 0,
+  recipe_override 0, app_setting 0
+- ยังไม่มีแอดมินจริง — เจ้าของตั้งเองด้วย `cd backend && ./mvnw -q spring-boot:run -Dspring-boot.run.arguments="--app.admin.grant=<username>"`

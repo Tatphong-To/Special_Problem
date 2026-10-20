@@ -601,6 +601,51 @@ with sync_playwright() as p:
                 requests.post(f"{API}/api/admin/settings/reset", headers=auth, json={"reason": "e2e cleanup"})
             ctx.close()
 
+    # ---------- ประวัติการแก้ไข (/admin/audit) ----------
+    if want("audit"):
+        auth = hdr(ADMIN)
+        mid = sql("""SELECT r.menu_id FROM recipe r WHERE r.image_url IS NOT NULL
+                     AND NOT EXISTS (SELECT 1 FROM recipe_override o WHERE o.menu_id = r.menu_id) ORDER BY r.menu_id DESC LIMIT 1""")
+        try:
+            requests.put(f"{API}/api/admin/menus/{mid}/visibility", headers=auth, json={"action": "hide", "reason": "e2e audit ซ่อน"})
+            requests.put(f"{API}/api/admin/menus/{mid}/visibility", headers=auth, json={"action": "show", "reason": "e2e audit เปิด"})
+            uid = sql(f"SELECT id FROM users WHERE username = '{USER}'")
+            requests.put(f"{API}/api/admin/users/{uid}/role", headers=auth, json={"role": "ADMIN", "reason": "e2e audit role"})
+            requests.put(f"{API}/api/admin/users/{uid}/role", headers=auth, json={"role": "USER", "reason": "e2e audit role คืน"})
+            ctx = b.new_context(viewport={"width": 1440, "height": 900})
+            page = ctx.new_page()
+            login(page, ADMIN)
+            page.goto(f"{BASE}/admin/audit", wait_until="domcontentloaded")
+            page.wait_for_selector(".log .entry")
+            page.wait_for_load_state("networkidle")
+            texts = page.locator(".log .entry").all_inner_texts()
+            check("ประวัติ: รายการล่าสุดมาก่อน (เปลี่ยน role ผู้ใช้)", "เปลี่ยน role ผู้ใช้" in texts[0] and USER in texts[0], texts[:2])
+            check("ประวัติ: แสดงชื่อแอดมิน + เหตุผล", ADMIN in texts[0] and "e2e audit role คืน" in page.inner_text(".log > li >> nth=0"))
+            page.select_option("select[name=type]", "RECIPE")
+            page.wait_for_load_state("networkidle")
+            page.wait_for_timeout(400)
+            types = page.locator(".log .type").all_inner_texts()
+            check("ประวัติ: กรองประเภท 'เมนู'", types and all(t == "เมนู" for t in types), types[:3])
+            page.locator(".log .entry").first.click()
+            page.wait_for_selector(".diff")
+            diff = page.inner_text(".diff")
+            check("ประวัติ: กดรายการ → ค่าก่อน / หลัง", "ก่อน" in diff and "หลัง" in diff and "ซ่อน" in diff, diff[:80])
+            page.screenshot(path=os.path.join(SHOTS, "audit_diff_1440.png"), full_page=True)
+            page.locator(".diff a", has_text="เปิดเมนูนี้").click()
+            page.wait_for_url("**/admin/menus?menu=**")
+            check("ประวัติ: ลิงก์ไปแผงแก้ไขเมนู", f"menu={mid}" in page.url)
+            page.goto(f"{BASE}/admin/audit", wait_until="domcontentloaded")
+            page.wait_for_selector(".filters select[name=admin]")
+            page.select_option("select[name=admin]", "script")
+            page.wait_for_load_state("networkidle")
+            page.wait_for_timeout(400)
+            whos = page.locator(".log .who").all_inner_texts()
+            check("ประวัติ: กรองแอดมิน = สคริปต์ของระบบ", all(w == "สคริปต์ของระบบ" for w in whos), whos[:3])
+            ctx.close()
+        finally:
+            if requests.get(f"{API}/api/admin/menus/{mid}", headers=auth).json().get("override"):
+                requests.post(f"{API}/api/admin/menus/{mid}/revert", headers=auth, json={"reason": "e2e cleanup"})
+
     # ---------- ทุกหน้าแอดมิน: 1440 / 390 ----------
     if want("shots"):
         for width, height in ((1440, 900), (390, 844)):
@@ -623,7 +668,7 @@ with sync_playwright() as p:
 if want("api"):
     for path in ["/api/admin/me", "/api/admin/notifications", "/api/admin/data-status", "/api/admin/overview", "/api/admin/menus",
                  "/api/admin/users", "/api/admin/analysis",
-                 "/api/admin/settings"]:
+                 "/api/admin/settings", "/api/admin/audit"]:
         check(f"API {path}: ไม่ login 401", requests.get(API + path).status_code == 401)
         check(f"API {path}: ผู้ใช้ทั่วไป 403", requests.get(API + path, headers=hdr(USER)).status_code == 403)
         check(f"API {path}: แอดมิน 200", requests.get(API + path, headers=hdr(ADMIN)).status_code == 200)

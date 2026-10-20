@@ -83,6 +83,60 @@ public class AdminAuditService {
                 this::entry, start, end, limit);
     }
 
+    public record AdminOption(UUID id, String username) {
+    }
+
+    public record AuditPage(List<Entry> items, int page, int size, long total, List<AdminOption> admins,
+                            Map<String, String> actions, Map<String, String> types) {
+    }
+
+    public static final int MAX_PAGE_SIZE = 100;
+
+    /**
+     * หน้า /admin/audit: กรองแอดมิน (id; "script" = สคริปต์ของระบบ) / ประเภทเป้าหมาย / การกระทำ / ช่วงเวลา [start, end) — ใหม่สุดก่อน
+     */
+    public AuditPage search(String admin, String targetType, String action, OffsetDateTime start, OffsetDateTime end,
+                            int page, int size) {
+        int sz = Math.max(1, Math.min(MAX_PAGE_SIZE, size <= 0 ? 30 : size));
+        int pg = Math.max(0, page);
+        StringBuilder where = new StringBuilder(" WHERE l.created_at >= ? AND l.created_at < ?");
+        List<Object> args = new java.util.ArrayList<>(List.of(start, end));
+        if (admin != null && !admin.isBlank()) {
+            if ("script".equals(admin)) {
+                where.append(" AND l.admin_id IS NULL");
+            } else {
+                try {
+                    args.add(UUID.fromString(admin.strip()));
+                } catch (IllegalArgumentException e) {
+                    throw new IllegalArgumentException("admin ต้องเป็น id ของแอดมิน หรือ script");
+                }
+                where.append(" AND l.admin_id = ?");
+            }
+        }
+        if (targetType != null && !targetType.isBlank()) {
+            if (!TARGET_LABELS.containsKey(targetType)) throw new IllegalArgumentException("type ต้องเป็น USER, RECIPE หรือ SETTING");
+            where.append(" AND l.target_type = ?");
+            args.add(targetType);
+        }
+        if (action != null && !action.isBlank()) {
+            if (!ACTION_LABELS.containsKey(action)) throw new IllegalArgumentException("action ไม่ถูกต้อง");
+            where.append(" AND l.action = ?");
+            args.add(action);
+        }
+        Long total = jdbc.queryForObject("SELECT count(*) FROM admin_audit_log l" + where, Long.class, args.toArray());
+        List<Object> pageArgs = new java.util.ArrayList<>(args);
+        pageArgs.add(sz);
+        pageArgs.add(pg * sz);
+        List<Entry> items = jdbc.query(ENTRY_SELECT + where + " ORDER BY l.created_at DESC, l.id DESC LIMIT ? OFFSET ?",
+                this::entry, pageArgs.toArray());
+        List<AdminOption> admins = jdbc.query("""
+                SELECT u.id, u.username FROM users u
+                WHERE u.role = 'ADMIN' OR u.id IN (SELECT admin_id FROM admin_audit_log WHERE admin_id IS NOT NULL)
+                ORDER BY u.username""", (rs, i) -> new AdminOption(rs.getObject(1, UUID.class), rs.getString(2)));
+        return new AuditPage(items, pg, sz, total == null ? 0 : total, admins, new java.util.TreeMap<>(ACTION_LABELS),
+                new java.util.TreeMap<>(TARGET_LABELS));
+    }
+
     /** ประวัติของสิ่งหนึ่ง (เช่น เมนู) ใหม่สุดก่อน */
     public List<Entry> forTarget(String targetType, String targetId, int limit) {
         return jdbc.query(ENTRY_SELECT + " WHERE l.target_type = ? AND l.target_id = ? ORDER BY l.created_at DESC, l.id DESC LIMIT ?",

@@ -231,6 +231,16 @@ export interface SettingsView {
   readOnly: { name: string; description: string; content: string }[];
 }
 
+export interface AuditPage {
+  items: AuditEntry[];
+  page: number;
+  size: number;
+  total: number;
+  admins: { id: string; username: string }[];
+  actions: Record<string, string>;
+  types: Record<string, string>;
+}
+
 /**
  * API ของระบบแอดมิน (/api/admin/**) — backend ตรวจ role ADMIN ทุกคำขอ (ไม่ login 401, ผู้ใช้ทั่วไป 403).
  * ข้อมูลทุกตัวมาจาก DB จริง; จำนวนคนที่น้อยกว่า 5 มาเป็น { value: null, label: 'น้อยกว่า 5' }
@@ -312,6 +322,14 @@ export class AdminService {
 
   resetSettings(keys: string[], reason: string) {
     return this.http.post<SettingsView>('/api/admin/settings/reset', { keys, reason });
+  }
+
+  audit(f: { admin?: string; type?: string; action?: string; from: string; to: string; page: number }) {
+    const params: Record<string, string> = { from: f.from, to: f.to, page: String(f.page) };
+    if (f.admin) params['admin'] = f.admin;
+    if (f.type) params['type'] = f.type;
+    if (f.action) params['action'] = f.action;
+    return this.http.get<AuditPage>('/api/admin/audit', { params });
   }
 
   dataStatus() {
