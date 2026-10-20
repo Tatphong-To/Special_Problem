@@ -2248,3 +2248,16 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   ui_menu_cdn_image: เลือกเมนูต้มยำโดยไม่สนว่ามีรูปแล้วหรือยัง (ทุกเมนูต้มยำมีรูปแล้ว — คืนค่าเดิมตอนจบอยู่แล้ว)
 - เทสต์: backend 366/366 · scraper 84/84 · ng build ผ่าน · e2e ui_admin menus 22/22, ui_non_meal 17/17, ui_random 47/47,
   ui_ai_chat 60/60, ui_menu_cdn_image 23/23
+
+## 2026-10-21 (ระบบแอดมิน ขั้น 4: ผู้ใช้ /admin/users)
+- [service/admin/AdminUserService + api/admin/AdminUserController] GET /api/admin/users (ค้นหา username / อีเมลบางส่วน, กรองสถานะ / role,
+  แบ่งหน้า ≤ 100): username, อีเมลปิดบางส่วน, วันที่สมัคร, ใช้งานล่าสุด (login/refresh, วิเคราะห์, สุ่ม, แชต AI, ถูกใจ — ล่าสุด), สถานะ, role,
+  self — ไม่มีรหัสผ่าน / ข้อมูลสุขภาพ / ผลวิเคราะห์. PUT /{id}/status (suspend | unsuspend) และ PUT /{id}/role (USER | ADMIN) ต้องมีเหตุผล:
+  ระงับ = suspended_at + revoke refresh token ทุกตัว + evict cache (token เดิม 401 ทันที); ห้ามระงับตัวเอง, ห้ามลด role / ระงับแอดมิน
+  คนสุดท้ายที่ใช้งานได้, ห้ามตั้งบัญชีที่ถูกระงับเป็นแอดมิน → 409 ADMIN_RULE (AdminRuleException); ล็อกแถวแอดมินก่อนนับ (กันลด role กันเองพร้อมกัน);
+  audit USER_SUSPEND / USER_UNSUSPEND / USER_ROLE_CHANGE (ค่าก่อน/หลัง)
+- [frontend pages/admin/users] ตาราง + ค้นหา/กรอง + dialog ยืนยันพร้อมเหตุผล (Esc ปิด), แถวของตัวเองปุ่มระงับกดไม่ได้, ลด role ตัวเอง →
+  กลับหน้าหลัก; จอแคบแถวเป็นการ์ด
+- [tests] AdminUserTest 5 (รายชื่อไม่มีข้อมูลสุขภาพ + อีเมลปิด, ระงับ → login 403 / refresh 401 / token เดิม 401 แล้วเปิดกลับ, ห้ามระงับตัวเอง,
+  role มีผลทันที, แอดมินคนสุดท้าย — ลด role แอดมินอื่นใน transaction ของเทสต์แล้ว rollback ไม่แตะบัญชีจริง); e2e ui_admin ส่วน users 13/13
+- เทสต์: backend admin + access 9/9 (ทั้งชุด 366/366 รวมโค้ดขั้นนี้แล้ว) · ng build ผ่าน · e2e ui_admin users 13/13, shots 24/24

@@ -426,6 +426,87 @@ with sync_playwright() as p:
         check("390: Esc ปิดแผง", page.locator(".panel").count() == 0)
         ctx.close()
 
+    # ---------- ผู้ใช้ (/admin/users) ----------
+    if want("users"):
+        victim = f"AdmVictim{R}"
+        reg = register(victim)
+        victim_refresh = reg["refreshToken"]
+        victim_access = reg["accessToken"]
+        ctx = b.new_context(viewport={"width": 1440, "height": 900})
+        page = ctx.new_page()
+        login(page, ADMIN)
+        page.goto(f"{BASE}/admin/users", wait_until="domcontentloaded")
+        page.wait_for_selector(".users tbody tr")
+        page.fill("input[name=q]", victim)
+        page.wait_for_timeout(900)
+        page.wait_for_load_state("networkidle")
+        rows = page.locator(".users tbody tr")
+        text = rows.first.inner_text()
+        check("ผู้ใช้: ค้นหาด้วย username เจอ 1 แถว", rows.count() == 1 and victim in text, rows.count())
+        check("ผู้ใช้: อีเมลปิดบางส่วน (ad***@example.com)", f"{victim.lower()[:2]}***@example.com" in text
+              and f"{victim.lower()}@" not in page.inner_text("main"), text)
+        page.fill("input[name=q]", ADMIN)
+        page.wait_for_timeout(900)
+        page.wait_for_load_state("networkidle")
+        self_row = page.locator(".users tbody tr", has_text="(คุณ)")
+        check("ผู้ใช้: แถวของตัวเอง — ปุ่มระงับกดไม่ได้", self_row.count() == 1
+              and self_row.locator("button", has_text="ระงับ").is_disabled())
+
+        page.fill("input[name=q]", victim)
+        page.wait_for_timeout(900)
+        page.wait_for_load_state("networkidle")
+        page.locator(".users tbody tr button", has_text="ระงับ").click()
+        page.wait_for_selector(".modal")
+        page.locator(".modal button", has_text="ระงับบัญชี").click()
+        page.wait_for_timeout(300)
+        check("ระงับ: ไม่กรอกเหตุผล → เตือน", "กรุณาระบุเหตุผล" in page.inner_text(".modal"))
+        page.fill(".modal textarea", "ทดสอบ e2e ระงับ")
+        page.screenshot(path=os.path.join(SHOTS, "users_suspend_modal_1440.png"))
+        page.locator(".modal button", has_text="ระงับบัญชี").click()
+        page.wait_for_selector(".notice")
+        page.wait_for_timeout(400)
+        check("ระงับ: แถวเป็น 'ถูกระงับ'", "ถูกระงับ" in page.locator(".users tbody tr").first.inner_text())
+        check("ระงับ: access token เดิม → 401", requests.get(f"{API}/api/users/me",
+              headers={"Authorization": f"Bearer {victim_access}"}).status_code == 401)
+        check("ระงับ: refresh token → 401", requests.post(f"{API}/api/auth/refresh",
+              json={"refreshToken": victim_refresh}).status_code == 401)
+        vctx = b.new_context(viewport={"width": 1440, "height": 900})
+        vp = vctx.new_page()
+        vp.goto(f"{BASE}/login", wait_until="domcontentloaded")
+        fill_login(vp, victim, PW)
+        vp.wait_for_timeout(1500)
+        check("ระงับ: login ผ่านหน้าเว็บไม่ได้ + ข้อความแจ้ง", "/login" in vp.url and "ระงับ" in vp.inner_text("body"), vp.url)
+        vctx.close()
+
+        page.locator(".users tbody tr button", has_text="เปิดบัญชี").click()
+        page.fill(".modal textarea", "ทดสอบ e2e เปิดบัญชี")
+        page.locator(".modal button", has_text="ยืนยัน").click()
+        page.wait_for_timeout(800)
+        check("เปิดบัญชี: login ได้อีก", requests.post(f"{API}/api/auth/login",
+              json={"username": victim, "password": PW}).status_code == 200)
+
+        page.locator(".users tbody tr button", has_text="เปลี่ยน role").click()
+        page.select_option(".modal select[name=newRole]", "ADMIN")
+        page.fill(".modal textarea", "ทดสอบ e2e role")
+        page.locator(".modal button", has_text="ยืนยัน").click()
+        page.wait_for_timeout(800)
+        check("เปลี่ยน role → ADMIN: เข้า /api/admin/me ได้ทันที",
+              requests.get(f"{API}/api/admin/me", headers=hdr(victim)).status_code == 200)
+        page.locator(".users tbody tr button", has_text="เปลี่ยน role").click()
+        page.select_option(".modal select[name=newRole]", "USER")
+        page.fill(".modal textarea", "คืน role")
+        page.locator(".modal button", has_text="ยืนยัน").click()
+        page.wait_for_timeout(800)
+        check("เปลี่ยน role → USER: 403 ทันที", requests.get(f"{API}/api/admin/me", headers=hdr(victim)).status_code == 403)
+        uid = sql(f"SELECT id FROM users WHERE username = '{victim}'")
+        actions = sql(f"SELECT string_agg(action, ',' ORDER BY id) FROM admin_audit_log WHERE target_type = 'USER' AND target_id = '{uid}'")
+        check("audit log ผู้ใช้ครบ (ระงับ เปิด role×2)",
+              actions == "USER_SUSPEND,USER_UNSUSPEND,USER_ROLE_CHANGE,USER_ROLE_CHANGE", actions)
+        body = requests.get(f"{API}/api/admin/users", headers=hdr(ADMIN), params={"size": 100}).text
+        check("API ผู้ใช้: ไม่มีรหัสผ่าน / ข้อมูลสุขภาพ / อีเมลเต็มของบัญชีทดสอบ",
+              "password" not in body.lower() and "weight" not in body and f"{victim.lower()}@" not in body)
+        ctx.close()
+
     # ---------- ทุกหน้าแอดมิน: 1440 / 390 ----------
     if want("shots"):
         for width, height in ((1440, 900), (390, 844)):
@@ -446,7 +527,8 @@ with sync_playwright() as p:
 
 # ---------- API: สิทธิ์ ----------
 if want("api"):
-    for path in ["/api/admin/me", "/api/admin/notifications", "/api/admin/data-status", "/api/admin/overview", "/api/admin/menus"]:
+    for path in ["/api/admin/me", "/api/admin/notifications", "/api/admin/data-status", "/api/admin/overview", "/api/admin/menus",
+                 "/api/admin/users"]:
         check(f"API {path}: ไม่ login 401", requests.get(API + path).status_code == 401)
         check(f"API {path}: ผู้ใช้ทั่วไป 403", requests.get(API + path, headers=hdr(USER)).status_code == 403)
         check(f"API {path}: แอดมิน 200", requests.get(API + path, headers=hdr(ADMIN)).status_code == 200)

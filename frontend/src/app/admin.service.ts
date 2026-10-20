@@ -172,6 +172,27 @@ export interface MenuDetail {
 
 export interface CreditInput { site: string; url: string; photographer: string; license: string; }
 
+export interface AdminUserRow {
+  id: string;
+  username: string;
+  /** ปิดบางส่วนแล้ว เช่น na***@gmail.com */
+  email: string | null;
+  createdAt: string;
+  lastActiveAt: string | null;
+  status: 'active' | 'suspended';
+  suspendedAt: string | null;
+  role: 'USER' | 'ADMIN';
+  self: boolean;
+}
+
+export interface AdminUserPage {
+  items: AdminUserRow[];
+  page: number;
+  size: number;
+  total: number;
+  counts: { all: number; active: number; suspended: number; admins: number };
+}
+
 /**
  * API ของระบบแอดมิน (/api/admin/**) — backend ตรวจ role ADMIN ทุกคำขอ (ไม่ login 401, ผู้ใช้ทั่วไป 403).
  * ข้อมูลทุกตัวมาจาก DB จริง; จำนวนคนที่น้อยกว่า 5 มาเป็น { value: null, label: 'น้อยกว่า 5' }
@@ -221,6 +242,22 @@ export class AdminService {
 
   revertMenu(id: string, parts: ('visibility' | 'display' | 'image')[], reason: string) {
     return this.http.post<MenuDetail>(`/api/admin/menus/${id}/revert`, { parts, reason });
+  }
+
+  users(q: string, status: string, role: string, page: number) {
+    const params: Record<string, string> = { page: String(page) };
+    if (q) params['q'] = q;
+    if (status) params['status'] = status;
+    if (role) params['role'] = role;
+    return this.http.get<AdminUserPage>('/api/admin/users', { params });
+  }
+
+  setUserStatus(id: string, action: 'suspend' | 'unsuspend', reason: string) {
+    return this.http.put<AdminUserRow>(`/api/admin/users/${id}/status`, { action, reason });
+  }
+
+  setUserRole(id: string, role: 'USER' | 'ADMIN', reason: string) {
+    return this.http.put<AdminUserRow>(`/api/admin/users/${id}/role`, { role, reason });
   }
 
   dataStatus() {
