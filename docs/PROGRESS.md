@@ -2130,3 +2130,15 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - เทสต์: backend 342/342 · ng build ผ่าน · scraper 81/81 · e2e ui_random 47, ui_ai_chat 60 (ข้อ scroll หลังย้อนกลับล้ม 1 ครั้ง
   แล้วผ่าน 2 รอบติด — ไม่เสถียร), ui_analysis 68, ui_review_edit 36, ui_dashboard 13, ui_trends 24, ui_history 52,
   ui_navbar_mobile 48, ui_usermenu 27, ui_close 20, ui_non_meal 17
+
+## 2026-10-21 (SonarQube รอบ 3 — coverage backend ด้วย JaCoCo, รายงานเก็บใน docs/sonarqube/)
+- [backend/pom.xml] jacoco-maven-plugin 0.8.13 (prepare-agent + report ตอน test) → target/site/jacoco/jacoco.xml; line coverage 90% (JaCoCo) / 85.9% (Sonar)
+- [docs/sonarqube/] ย้ายค่าตั้งสแกนเข้ามาใน repo (เดิมอยู่ใน scratchpad): sonar-project.properties + sonar.coverage.jacoco.xmlReportPaths,
+  sonar.coverage.exclusions=frontend/**,scraper/** (เจ้าของเลือก — frontend ทดสอบด้วย e2e Playwright, scraper ด้วย unittest แยก);
+  accepted-issues.csv = เหตุผลที่ไม่แก้ issue regex 12 ข้อ (ข้อความสั้นที่ไม่ได้มาจากผู้ใช้ / สคริปต์ offline / ไฟล์เทสต์);
+  sonar_report.py ทำตารางเทียบรอบจาก rounds.json (token analysis อ่าน search_history ไม่ได้ — 403), หัวข้อ "ขอบเขตการวัด coverage",
+  ตาราง issue ที่ยอมรับพร้อมสถานะ; README.md วิธีรัน
+- ผลรอบ 3 (commit 5d39b77): Quality Gate ผ่าน — new_coverage 100% (บรรทัด Java ใหม่ 1 บรรทัด AllergyService:101 มีเทสต์แล้ว —
+  ไม่ต้องเขียนเทสต์เพิ่ม), new issues 0, duplicated 0%; Bugs 1, Vulnerabilities 0, Code Smells 11, Reliability C, Security A.
+  12 issue regex ยัง OPEN — รอเจ้าของกด Accept บน SonarQube (ใส่เหตุผลจาก accepted-issues.csv)
+- รายงาน: docs/sonarqube/report-round1-2026-10-20.pdf, report-round2-2026-10-21.pdf, report-round3-2026-10-21.pdf

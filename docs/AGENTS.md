@@ -142,6 +142,8 @@ Special_Problem/      # working dir (branch: Natcha-Update)
     AGENTS.md         # ไฟล์นี้ (source of truth)
     PLAN.md           # แผนงานละเอียด (Phase 0–8)
     PROGRESS.md       # log ความคืบหน้า — ต้องอัปเดตทุกครั้งที่ทำงานเสร็จ
+    sonarqube/        # SonarQube: sonar-project.properties, accepted-issues.csv, sonar_report.py (PDF ผ่าน Web API),
+                      #   rounds.json + report-round*.pdf — วิธีรันใน README.md (backend coverage = JaCoCo ใน pom.xml)
 ```
 
 > หมายเหตุ: `database/schema.sql` แยกต่างหากที่เคยระบุไว้ก่อนหน้านี้ไม่มีอยู่จริงแล้ว —
@@ -273,7 +275,7 @@ python -m unittest discover -s scraper/tests -t .
 
 # backend (Maven) — ต้องเป็น JDK 21 (ดูหมายเหตุด้านบน)
 cd backend && ./mvnw -B -ntp compile
-cd backend && ./mvnw -B -ntp test
+cd backend && ./mvnw -B -ntp test          # + รายงาน coverage JaCoCo → backend/target/site/jacoco/jacoco.xml (SonarQube: docs/sonarqube/README.md)
 #   เทสต์ที่สร้างผู้ใช้ใน DB จริงต้องลบเองใน @AfterEach ด้วย support/TestUsers.delete(...) + sweep(prefix) (ลบตัวนับโควตา/OTP ที่ไม่มี FK ด้วย)
 cd backend && ./mvnw -B -ntp spring-boot:run
 
