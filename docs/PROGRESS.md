@@ -2111,3 +2111,10 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   (แก้ให้นับการ์ดตาม options), ui_pref_allergy 35, ui_ai_chat 60, ui_analysis 68, ui_review_edit 36, ui_trends 24, ui_menu_image 15.
   api_spin2 26/27 / api_random 46/47 ล้มข้อ imageUrl เดิม (DB ยังไม่มี cdn_image_url สักเมนู — ไม่เกี่ยวกับงานนี้);
   api_random เดิมรันไม่ได้ (ลืม import os) — แก้แล้ว
+
+## 2026-10-20 (ซ่อนโฮต๊อก + ขนมโตเกียว เพิ่ม)
+- [scraper/processing/profiling/non_meal_recipes.py → non-meal-recipes.txt] DESSERT_NAME (โฮต๊อก, ขนมโตเกียว — ไม่มี tag ของหวาน,
+  เจ้าของสั่ง) → ซ่อน 170: ของหวาน 122, เครื่องดื่ม 26, ค็อกเทล 14, ขนมขบเคี้ยว 8; เหลือแนะนำ 538
+- [recipe_images/checklist.xlsx] สร้างใหม่ (สำรอง backup/checklist_20261020_204505.xlsx): ค่าที่กรอกไว้ 708 แถวไม่เปลี่ยน;
+  ชีตหลัก 538 แถว ทำรูปแล้ว 533 → ยังต้องหา 5 รูป; ชีตที่ซ่อน 170 แถว
+- เทสต์: scraper 81/81 · backend NonMealRecommendationTest + RecommendableRecipesTest + NonMealRequestTest 29/29

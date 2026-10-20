@@ -27,6 +27,8 @@ COCKTAIL_TAGS = {"เมนูค็อกเทล", "เมนูมาร์�
 DRINK_TAGS = {"เมนูเครื่องดื่ม", "เครื่องดื่ม", "น้ำผลไม้", "เมนูปั่น"}
 DESSERT_TAGS = {"เมนูของหวาน", "ขนมไทย", "เมนูเบเกอรี่", "ของหวานไทยโบราณ", "เมนูเค้ก", "เมนูคุกกี้",
                 "ขนมมงคล", "ขนมแป้งข้าวเจ้า", "ขนมนึ่ง", "ขนมปังญี่ปุ่น", "ขนมฝั่งไทย"}
+# ของหวานที่ไม่มี tag ของหวาน (เจ้าของสั่งเพิ่ม 2026-10-20)
+DESSERT_NAME = re.compile(r"โฮต๊อก|ขนมโตเกียว")
 # เครื่องดื่มที่ไม่มี tag — คำเดียวกับ name-patterns ของ drink ใน ai-recommend-rules.yml (ชื่อหลังคำนำหน้า "วิธีทำ")
 DRINK_NAME = re.compile(r"^(?:วิธี(?:ทำ|ชง)|แจกสูตร|สูตร)?\s*(?:น้ำเต้าหู้|น้ำ(?:ผลไม้|ผัก|ส้ม|มะนาว|แตงโม|ใบเตย|ลำไย|กระเจี๊ยบ|อัญชัน|ขิง))(?:\s|$)")
 SNACK_NAME = re.compile(r"ฉาบ|ข้าวเกรียบ(?!ปากหม้อ)|ข้าวตัง|ถั่ว\S*ทอด|ทองม้วน|กล้วยอบธัญพืช|อบแห้ง|ตากแห้ง|กล้วยตาก|มะม่วงแช่อิ่ม")
@@ -49,7 +51,7 @@ def classify(name: str, tags: list[str] | set[str]) -> str | None:
         return "cocktail"
     if tags & DRINK_TAGS or DRINK_NAME.search(name or ""):
         return "drink"
-    if tags & DESSERT_TAGS:
+    if tags & DESSERT_TAGS or DESSERT_NAME.search(name or ""):
         return "dessert"
     if SNACK_NAME.search(name or ""):
         return "snack"
