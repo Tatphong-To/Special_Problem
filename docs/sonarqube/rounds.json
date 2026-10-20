@@ -1,0 +1,53 @@
+[
+ {
+  "round": 1,
+  "label": "สแกนครั้งแรก",
+  "date": "2026-10-20",
+  "commit": "7967bd3",
+  "gate": "OK",
+  "gate_note": "ไม่มีเงื่อนไขให้วัด (ยังไม่มี New Code)",
+  "measures": {
+   "bugs": "44",
+   "vulnerabilities": "7",
+   "security_hotspots": "0",
+   "code_smells": "13",
+   "coverage": "0.0",
+   "duplicated_lines_density": "0.7",
+   "ncloc": "30312",
+   "sqale_index": "224",
+   "reliability_rating": "4.0",
+   "security_rating": "4.0",
+   "security_review_rating": "1.0",
+   "sqale_rating": "1.0"
+  },
+  "open_issues": 64,
+  "false_positive": 0
+ },
+ {
+  "round": 2,
+  "label": "หลังแก้ issue + mark false positive",
+  "date": "2026-10-21",
+  "commit": "6bf17c2",
+  "gate": "ERROR",
+  "gate_note": "new_coverage 0.0 (ERROR), new_duplicated_lines_density 0.0 (OK), new_violations 0 (OK)",
+  "measures": {
+   "coverage": "0.0",
+   "reliability_rating": "3.0",
+   "code_smells": "11",
+   "duplicated_lines_density": "0.7",
+   "new_lines": "51",
+   "security_rating": "1.0",
+   "new_coverage": "0.0",
+   "security_hotspots": "0",
+   "security_review_rating": "1.0",
+   "sqale_index": "220",
+   "sqale_rating": "1.0",
+   "bugs": "1",
+   "new_violations": "0",
+   "ncloc": "30312",
+   "vulnerabilities": "0"
+  },
+  "open_issues": 12,
+  "false_positive": 17
+ }
+]

@@ -1,0 +1,13 @@
+rule,file,line,reason
+java:S8786,backend/src/main/java/com/food/backend/service/browse/ProductOffers.java,27,"ใช้แยกขนาดบรรจุจากชื่อสินค้า Big C/Lotus's ที่อยู่ใน DB (สั้น ไม่เกิน ~150 ตัว) ไม่ได้รับข้อความจากผู้ใช้"
+java:S8786,backend/src/main/java/com/food/backend/service/browse/ProductOffers.java,32,"หน่วยขายท้ายชื่อสินค้า ('กก.ละ') ข้อมูลเดียวกับข้อบน มีแค่ \s* ล้อมคำ — ไม่เกิด backtracking ที่ยาว"
+java:S8786,backend/src/main/java/com/food/backend/service/airecommend/AiAnswerWriter.java,50,"ตรวจตัวเลขราคา/แคลอรี่ในคำตอบของ LLM ในเครื่อง (คำตอบสั้น จำกัดความยาว) ไม่ได้รับข้อความผู้ใช้โดยตรง"
+java:S8786,backend/src/main/java/com/food/backend/service/airecommend/AiAnswerWriter.java,54,"ลบ '(id 3)' ออกจากคำตอบ LLM — ข้อความสั้นและมาจาก LLM ในเครื่อง ไม่ใช่ input ภายนอก"
+java:S8786,backend/src/test/java/com/food/backend/service/recipe/RecipeShortNameDataTest.java,41,"อยู่ในไฟล์เทสต์ (รายงานชื่อเมนูตอนรันเทสต์) ไม่ถูกเรียกในระบบจริง"
+java:S8786,backend/src/test/java/com/food/backend/service/recipe/RecipeShortNameDataTest.java,41,"อยู่ในไฟล์เทสต์ (regex ตัวที่ 2 ในบรรทัดเดียวกัน) ไม่ถูกเรียกในระบบจริง"
+java:S5998,backend/src/main/java/com/food/backend/service/recipe/RecipePresentation.java,36,"ทำชื่อสั้นจากชื่อบทความเมนูใน DB (ไม่เกิน ~120 ตัว) จำนวนคำซ้ำน้อยเกินกว่าจะทำให้ stack overflow"
+python:S8786,scraper/processing/load/quantity.py,21,"สคริปต์ offline แยกปริมาณจากบรรทัดวัตถุดิบที่ scrape มา (สั้น) ไม่ได้รันในระบบที่รับ input ผู้ใช้"
+python:S8786,scraper/processing/load/quantity.py,26,"fullmatch กับ token ตัวเลขสั้น ๆ เช่น '1 1/2' ในสคริปต์ offline"
+python:S8786,scraper/processing/match/build_ingredient_master.py,74,"สคริปต์ offline ตัดคำอธิบายท้ายชื่อวัตถุดิบ (ข้อความสั้น) รันครั้งเดียวตอนสร้างข้อมูล"
+python:S8786,scraper/processing/match/build_ingredient_master.py,105,"สคริปต์ offline เดียวกัน ตัดวลี 'สำหรับ...' ท้ายชื่อวัตถุดิบ"
+python:S8786,scraper/scrapers/recipe/aroifin.py,244,"หาจำนวนเสิร์ฟในหน้าเว็บสูตรตอน scrape (offline) — ปัจจุบันไม่ได้ใช้ (ห้ามยิง aroifin.com ตาม AGENTS.md 4.9)"
