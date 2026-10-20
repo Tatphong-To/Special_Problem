@@ -159,7 +159,7 @@ def build(api: Sonar, project: str, output: str, top: int, args) -> None:
     accepted_rows: list[dict] = []
     accepted_path = Path(args.accepted)
     if accepted_path.exists():
-        with accepted_path.open(encoding="utf-8") as f:
+        with accepted_path.open(encoding="utf-8-sig") as f:   # UTF-8 with BOM (เปิดใน Excel ได้) — ไม่มี BOM ก็อ่านได้
             accepted_rows = list(csv.DictReader(f))
     accepted_keys = {(r["rule"], r["file"], int(r["line"])) for r in accepted_rows}
     all_issues = api.issues(componentKeys=project, rules=",".join(sorted({r["rule"] for r in accepted_rows}))) if accepted_rows else []

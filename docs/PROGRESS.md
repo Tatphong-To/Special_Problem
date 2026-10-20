@@ -2142,3 +2142,7 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   ไม่ต้องเขียนเทสต์เพิ่ม), new issues 0, duplicated 0%; Bugs 1, Vulnerabilities 0, Code Smells 11, Reliability C, Security A.
   12 issue regex ยัง OPEN — รอเจ้าของกด Accept บน SonarQube (ใส่เหตุผลจาก accepted-issues.csv)
 - รายงาน: docs/sonarqube/report-round1-2026-10-20.pdf, report-round2-2026-10-21.pdf, report-round3-2026-10-21.pdf
+
+## 2026-10-21 (accepted-issues.csv เปิดใน Excel แล้วภาษาไทยเพี้ยน)
+- [docs/sonarqube/accepted-issues.csv] บันทึกเป็น UTF-8 with BOM (ไฟล์นี้เขียนมือ ไม่มีสคริปต์สร้าง) · [sonar_report.py] อ่านด้วย utf-8-sig
+  (มี/ไม่มี BOM ก็อ่านได้ — ตรวจแล้ว 12 แถว คอลัมน์ rule ถูก, ทำรายงานผ่าน) · [README.md] กำหนดให้บันทึกเป็น "CSV UTF-8" ทุกครั้ง

@@ -1,4 +1,4 @@
-rule,file,line,reason
+﻿rule,file,line,reason
 java:S8786,backend/src/main/java/com/food/backend/service/browse/ProductOffers.java,27,"ใช้แยกขนาดบรรจุจากชื่อสินค้า Big C/Lotus's ที่อยู่ใน DB (สั้น ไม่เกิน ~150 ตัว) ไม่ได้รับข้อความจากผู้ใช้"
 java:S8786,backend/src/main/java/com/food/backend/service/browse/ProductOffers.java,32,"หน่วยขายท้ายชื่อสินค้า ('กก.ละ') ข้อมูลเดียวกับข้อบน มีแค่ \s* ล้อมคำ — ไม่เกิด backtracking ที่ยาว"
 java:S8786,backend/src/main/java/com/food/backend/service/airecommend/AiAnswerWriter.java,50,"ตรวจตัวเลขราคา/แคลอรี่ในคำตอบของ LLM ในเครื่อง (คำตอบสั้น จำกัดความยาว) ไม่ได้รับข้อความผู้ใช้โดยตรง"

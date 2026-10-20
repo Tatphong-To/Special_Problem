@@ -5,7 +5,7 @@
 | ไฟล์ | ใช้ทำอะไร |
 |---|---|
 | `sonar-project.properties` | ค่าตั้งการสแกน (ขอบเขตโค้ด, JaCoCo, `sonar.coverage.exclusions`) — scanner อ่านผ่าน `-Dproject.settings` |
-| `accepted-issues.csv` | issue ที่ยอมรับโดยไม่แก้ พร้อมเหตุผล (ใช้เป็น comment ตอนกด Accept บน SonarQube และแสดงในรายงาน) |
+| `accepted-issues.csv` | issue ที่ยอมรับโดยไม่แก้ พร้อมเหตุผล (ใช้เป็น comment ตอนกด Accept บน SonarQube และแสดงในรายงาน) — แก้มือได้ บันทึกเป็น **UTF-8 with BOM** (Excel: Save As → "CSV UTF-8") ไม่งั้นภาษาไทยเพี้ยนใน Excel; สคริปต์อ่านได้ทั้งมี/ไม่มี BOM |
 | `sonar_report.py` | ส่งออกรายงาน PDF ผ่าน Web API (Community Edition ไม่มีปุ่ม Export PDF) |
 | `rounds.json` | ค่าตัวชี้วัดของแต่ละรอบ (token แบบ Global Analysis อ่านประวัติจาก API ไม่ได้ จึงเก็บเอง) |
 | `report-round{1,2,3}-*.pdf` | รายงานแต่ละรอบ — รอบ 3 มีตารางเทียบ 3 รอบ + ขอบเขตการวัด coverage |
