@@ -1,7 +1,10 @@
 import {
   AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, OnInit, Output, ViewChild
 } from '@angular/core';
-import { FOOD_PREFERENCE_OPTIONS, FoodPreferenceKey, FoodPreferenceOption } from '../../food-preference.service';
+import { Subscription } from 'rxjs';
+import {
+  FOOD_PREFERENCE_OPTIONS, FoodPreferenceKey, FoodPreferenceOption, FoodPreferenceService
+} from '../../food-preference.service';
 import { AllergyValue, NO_ALLERGIES } from '../../allergy.service';
 import { AllergyPickerComponent } from '../allergy-picker/allergy-picker.component';
 
@@ -15,7 +18,8 @@ export interface FoodPreferenceChoice {
 
 /**
  * Pop-up 2 ขั้น ตอนกด "เริ่มสุ่มเมนู" / "ปรับความชอบ":
- * 1) "บอกเราหน่อย คุณชอบอาหารแบบไหน" — เลือกได้หลายข้อ (กดซ้ำ = ยกเลิก), "ไปกันต่อ" (≥ 1) → ขั้นที่ 2
+ * 1) "บอกเราหน่อย คุณชอบอาหารแบบไหน" — เลือกได้หลายข้อ (กดซ้ำ = ยกเลิก), "ไปกันต่อ" (≥ 1) → ขั้นที่ 2.
+ *    ตัวเลือกที่ backend ซ่อน (GET /api/food-preferences/options เช่น "รสหวาน") ไม่แสดง/ไม่นับ/ไม่ส่ง — แสดงการ์ดเมื่อรู้ผลแล้ว
  * 2) "มีอาหารที่แพ้ไหม?" — ตัวเลือกมาตรฐานจาก GET /api/allergens + พิมพ์เพิ่มเอง (กฎเดียวกับหน้าโปรไฟล์) + "ไม่มีอาหารที่แพ้";
  *    ไม่บังคับเลือก. "ย้อนกลับ" → ขั้นที่ 1 (ค่าทั้งสองขั้นยังอยู่). "เริ่มสุ่มเมนู" → {@link confirmed}.
  * ไม่บันทึกเอง: หน้าที่เปิดเป็นคนบันทึก (login → PATCH /me + PUT ความชอบ, guest → หน่วยความจำ) แล้วคุม {@link busy} / {@link errorMessage}.
@@ -40,7 +44,8 @@ export class FoodPreferenceDialogComponent implements OnInit, AfterViewInit, OnD
   @Output() confirmed = new EventEmitter<FoodPreferenceChoice>();
   @Output() dismissed = new EventEmitter<void>();
 
-  readonly options = FOOD_PREFERENCE_OPTIONS;
+  options: FoodPreferenceOption[] = [];
+  optionsReady = false;
   step: 1 | 2 = 1;
   selected = new Set<FoodPreferenceKey>();
   /** รูปไอคอนที่โหลดไม่ได้ → แสดง emoji แทน */
@@ -56,9 +61,16 @@ export class FoodPreferenceDialogComponent implements OnInit, AfterViewInit, OnD
   private previousOverflow = '';
   private previousFocus: HTMLElement | null = null;
   private backdropPressed = false;
+  private hiddenSub?: Subscription;
+
+  constructor(private foodPreferences: FoodPreferenceService) {}
 
   ngOnInit(): void {
-    (this.initial ?? []).forEach(k => this.selected.add(k));
+    this.hiddenSub = this.foodPreferences.hiddenKeys().subscribe(hidden => {
+      this.options = FOOD_PREFERENCE_OPTIONS.filter(o => !hidden.includes(o.key));
+      (this.initial ?? []).filter(k => !hidden.includes(k)).forEach(k => this.selected.add(k));
+      this.optionsReady = true;
+    });
     this.allergyValue = {
       keys: [...(this.initialAllergies?.keys ?? [])], custom: [...(this.initialAllergies?.custom ?? [])]
     };
@@ -72,6 +84,7 @@ export class FoodPreferenceDialogComponent implements OnInit, AfterViewInit, OnD
   }
 
   ngOnDestroy(): void {
+    this.hiddenSub?.unsubscribe();
     document.body.style.overflow = this.previousOverflow;
     const target = this.previousFocus;
     setTimeout(() => target?.isConnected && target.focus());

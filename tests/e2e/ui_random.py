@@ -76,7 +76,11 @@ with sync_playwright() as p:
     page.click("text=เริ่มสุ่มเมนู"); page.wait_for_selector(".fpd-dialog")
     check("pop-up role=dialog aria-modal", page.get_attribute(".fpd-dialog", "role") == "dialog"
           and page.get_attribute(".fpd-dialog", "aria-modal") == "true")
-    check("9 option cards are <button aria-pressed>", page.locator("button.fpd-card[aria-pressed]").count() == 9)
+    # ตัวเลือกที่ backend ซ่อน (app.non-meal.hidden-preferences — "รสหวาน") ไม่แสดง
+    hidden_opts = requests.get(f"{API}/api/food-preferences/options").json()["hidden"]
+    check(f"{9 - len(hidden_opts)} option cards are <button aria-pressed> (hidden {hidden_opts})",
+          page.locator("button.fpd-card[aria-pressed]").count() == 9 - len(hidden_opts)
+          and all(page.locator(f".fpd-card[data-key='{k}']").count() == 0 for k in hidden_opts))
     check("guest: nothing pre-selected; 'ไปกันต่อ' disabled", pressed(page) == [] and page.locator(".fpd-submit").is_disabled())
     both(page, "01_popup_empty")
     page.click(".fpd-card[data-key='spicy']"); page.click(".fpd-card[data-key='noodle']"); page.click(".fpd-card[data-key='clean']")
@@ -153,7 +157,7 @@ with sync_playwright() as p:
     shown = page.inner_text(".result-title")
     page.reload(); page.wait_for_selector(".fpd-dialog")
     check("guest reload → preference lost → pop-up again (nothing selected)", pressed(page) == [])
-    page.click(".fpd-card[data-key='sweet']"); page.click(".fpd-submit"); page.click(".fpa-actions .fpd-submit")
+    page.click(".fpd-card[data-key='salty']"); page.click(".fpd-submit"); page.click(".fpa-actions .fpd-submit")
     page.wait_for_selector(".result-card")
     check("guest reload → today's result restored + quota NOT reset (0)", page.inner_text(".result-title") == shown
           and "คุณมีโอกาสอีก 0 ครั้ง" in quota_text(page), quota_text(page))

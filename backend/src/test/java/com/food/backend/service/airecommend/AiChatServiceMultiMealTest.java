@@ -68,7 +68,8 @@ class AiChatServiceMultiMealTest {
         when(users.findById(any())).thenReturn(Optional.empty());
         service = new AiChatService(ConditionParserTest.PROPS, index, repo, writer, tokens, profiles,
                 mock(com.food.backend.service.allergy.AllergyService.class),
-                mock(UserRecipeLikeRepository.class), mock(RecipePresentation.class), tx, new Random(7), Clock.systemUTC());
+                mock(UserRecipeLikeRepository.class), mock(RecipePresentation.class), tx, new Random(7), Clock.systemUTC(),
+                mock(com.food.backend.service.recipe.RecommendableRecipes.class));
     }
 
     private void menus(Menu... ms) {

@@ -15,7 +15,8 @@ import java.util.Random;
 @Configuration
 @EnableScheduling
 @EnableConfigurationProperties({RandomSpinProperties.class, PreferenceProfileProperties.class,
-        RandomPickProperties.class, RecipeDisplayProperties.class, RecipeQualityProperties.class})
+        RandomPickProperties.class, RecipeDisplayProperties.class, RecipeQualityProperties.class,
+        NonMealProperties.class})
 public class RandomSpinConfig {
 
     @Bean

@@ -43,9 +43,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 /**
  * POST /api/recommend/ai/chat (DB จริง, LLM เป็น mock ที่เลือกตัวเลือกแรก ๆ ตามจำนวน, Clock ตั้งเวลาได้).
- * ผู้ใช้ทดสอบขึ้นต้นด้วย "Aich" ลบหลังเทสต์ (ประวัติ/โควตาของ user ลบตาม CASCADE / ลบเอง)
+ * ผู้ใช้ทดสอบขึ้นต้นด้วย "Aich" ลบหลังเทสต์ (ประวัติ/โควตาของ user ลบตาม CASCADE / ลบเอง).
+ * ปิด app.non-meal.exclude: เทสต์ชุดนี้ตรวจประเภทเมนูของแชต (เครื่องดื่ม/ของหวาน/ขนมขบเคี้ยว) ซึ่งเปิดสวิตช์แล้วไม่อยู่ในชุดเมนู —
+ * ตอนเปิดดู NonMealRecommendationTest
  */
-@SpringBootTest
+@SpringBootTest(properties = "app.non-meal.exclude=false")
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 @Import(MutableClock.Config.class)
 @ExtendWith(OutputCaptureExtension.class)

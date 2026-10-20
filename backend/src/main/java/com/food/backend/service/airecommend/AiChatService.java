@@ -13,6 +13,7 @@ import com.food.backend.service.airecommend.AiAnswerWriter.ChatTurn;
 import com.food.backend.service.airecommend.MenuIndex.Menu;
 import com.food.backend.service.preference.PreferenceProfileService;
 import com.food.backend.service.recipe.RecipePresentation;
+import com.food.backend.service.recipe.RecommendableRecipes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -90,13 +91,14 @@ public class AiChatService {
     private final Clock clock;
     private final PoolBuilder poolBuilder;
     private final RotationPicker picker;
+    private final RecommendableRecipes recommendable;
     private final ReentrantLock[] locks = new ReentrantLock[LOCK_STRIPES];
     private volatile ConditionParser parser;
 
     public AiChatService(AiRecommendProperties props, MenuIndex index, AiRecommendRepository repo, AiAnswerWriter writer,
                          ConditionsToken tokens, PreferenceProfileService profiles, AllergyService allergies,
                          UserRecipeLikeRepository likes, RecipePresentation presentation, TransactionTemplate tx,
-                         Random menuRandom, Clock clock) {
+                         Random menuRandom, Clock clock, RecommendableRecipes recommendable) {
         this.props = props;
         this.index = index;
         this.repo = repo;
@@ -109,6 +111,7 @@ public class AiChatService {
         this.tx = tx;
         this.random = menuRandom;
         this.clock = clock;
+        this.recommendable = recommendable;
         this.poolBuilder = new PoolBuilder(props);
         this.picker = new RotationPicker(props.cooldownMax());
         for (int i = 0; i < LOCK_STRIPES; i++) locks[i] = new ReentrantLock();
@@ -177,8 +180,14 @@ public class AiChatService {
         }
         List<ChatTurn> history = trimHistory(rawHistory);
 
-        Conditions c = more ? tokens.verify(token)
+        Conditions parsed = more ? tokens.verify(token)
                 : parser().parse(msg, history.stream().filter(t -> !"assistant".equals(t.role())).map(ChatTurn::text).toList());
+        // ขอของหวาน/เครื่องดื่ม/ค็อกเทล (app.non-meal.exclude) → ตอบว่าแนะนำเฉพาะเมนูอาหาร (ไม่นับโควตา)
+        if (recommendable.nonMealExcluded()
+                && nonMealRequest(props.nonMealRequest(), recommendable.hiddenPreferences(), parsed)) {
+            return nonMealReply(parsed, more, started);
+        }
+        Conditions c = withoutHiddenPreferences(parsed);
         // หลายมื้อ → เลือกแยกต่อมื้อ; "ขอเมนูอื่น" ของมื้อเดียว → เฉพาะมื้อนั้น
         List<String> perMeal = null;
         if (more && meal != null && !meal.isBlank()) {
@@ -323,6 +332,35 @@ public class AiChatService {
         return new Reply(a.reply(), List.copyOf(new LinkedHashSet<>(notices)),
                 groups.stream().flatMap(g -> g.recipes().stream()).toList(), c.count(), unsupportedLabels(c),
                 tokens.sign(c), a.source(), false, groups);
+    }
+
+    /**
+     * ขอเมนูที่ไม่ใช่มื้ออาหาร: ประเภทใน non-meal-request.categories / ปลดล็อก allowed ("ของหวาน", "เค้ก")
+     * หรือขอแค่รสที่ซ่อน ("อยากกินหวานๆ" — ไม่มีวัตถุดิบ/มื้อ/ประเภทอื่น)
+     */
+    static boolean nonMealRequest(AiRecommendProperties.NonMealRequest rule, List<String> hidden, Conditions c) {
+        if (c.categories().stream().anyMatch(rule.categories()::contains)) return true;
+        if (c.allowedCategories().stream().anyMatch(rule.allowed()::contains)) return true;
+        return !c.preferenceKeys().isEmpty() && hidden.containsAll(c.preferenceKeys())
+                && c.includeKeywords().isEmpty() && c.meals().isEmpty() && c.categories().isEmpty();
+    }
+
+    /** รสที่ซ่อน (sweet) ไม่เป็นเงื่อนไขที่อยากได้ — "ผัดหวานๆ" = ผัด */
+    private Conditions withoutHiddenPreferences(Conditions c) {
+        List<String> hidden = recommendable.hiddenPreferences();
+        if (hidden.isEmpty() || c.preferenceKeys().stream().noneMatch(hidden::contains)) return c;
+        Set<String> prefs = new HashSet<>(c.preferenceKeys());
+        hidden.forEach(prefs::remove);
+        return new Conditions(Set.copyOf(prefs), c.includeKeywords(), c.excludeKeywords(), c.excludePreferenceKeys(),
+                c.mealTime(), c.count(), c.unsupported(), c.foodRelated(), c.notices(), c.categories(), c.allowedCategories(),
+                c.meals());
+    }
+
+    private Reply nonMealReply(Conditions c, boolean more, long started) {
+        log.info("ai-chat mode={} source=non-meal cats={} prefs={} ms={}", more ? "more" : "new",
+                new TreeSet<>(c.allowedCategories()), new TreeSet<>(c.preferenceKeys()), (System.nanoTime() - started) / 1_000_000);
+        return new Reply(props.nonMealRequest().reply(), List.of(), List.of(), c.count(), unsupportedLabels(c),
+                tokens.sign(c), "non-meal", false, List.of());
     }
 
     private List<RecipeOut> recipeOuts(Subject s, List<UUID> picks) {

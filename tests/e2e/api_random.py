@@ -4,7 +4,7 @@ usage: api_random.py            -> main suite (writes state.json for phase 2)
 import e2e_config
 import quota_reset; quota_reset.reset()  # แยกโควตา guest/IP ของแต่ละชุดเทสต์
 import concurrent.futures as cf
-import json, random, subprocess, sys, time
+import json, os, random, subprocess, sys, time
 import requests
 
 BASE = e2e_config.API

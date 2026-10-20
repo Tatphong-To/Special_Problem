@@ -349,7 +349,7 @@ class Picker:
         self.checklist = checklist
         self.incoming = incoming
         self.ingredients = ingredients if ingredients is not None else {}
-        self.hidden = common.suspect_ids() if hidden is None else hidden     # รายการซ่อนของ backend — ไม่แสดง
+        self.hidden = common.hidden_ids() if hidden is None else hidden      # รายการซ่อน + ไม่ใช่มื้ออาหาร ของ backend — ไม่แสดง
         self.our_images: set[str] = set()
         self.lock = threading.Lock()
         self.reload()

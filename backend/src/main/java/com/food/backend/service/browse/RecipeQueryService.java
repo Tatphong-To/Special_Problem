@@ -38,14 +38,17 @@ public class RecipeQueryService {
     private final ProductRepository products;
     private final RecipePresentation presentation;
     private final com.food.backend.service.allergy.AllergyService allergies;
+    private final com.food.backend.service.recipe.RecommendableRecipes recommendable;
 
     public RecipeQueryService(RecipeRepository recipes,
                               RecipeIngredientRepository recipeIngredients,
                               RecipeStepRepository recipeSteps,
                               ProductRepository products,
                               RecipePresentation presentation,
-                              com.food.backend.service.allergy.AllergyService allergies) {
+                              com.food.backend.service.allergy.AllergyService allergies,
+                              com.food.backend.service.recipe.RecommendableRecipes recommendable) {
         this.allergies = allergies;
+        this.recommendable = recommendable;
         this.recipes = recipes;
         this.recipeIngredients = recipeIngredients;
         this.recipeSteps = recipeSteps;
@@ -57,9 +60,13 @@ public class RecipeQueryService {
         return browse(search, tagsCsv, tagsAny, null, pageable);
     }
 
-    /** userId (login) → ตัดเมนูที่มีอาหารที่ผู้ใช้แพ้ ในระดับ query (จำนวนต่อหน้าไม่ลด) */
+    /**
+     * การ์ดหน้าแรก: ตัดเมนูที่ไม่แนะนำ (suspect + ไม่ใช่มื้ออาหาร) และ userId (login) → เมนูที่มีอาหารที่ผู้ใช้แพ้
+     * ในระดับ query (จำนวนต่อหน้าไม่ลด)
+     */
     public PageResponse<RecipeSummary> browse(String search, String tagsCsv, boolean tagsAny, UUID userId, Pageable pageable) {
-        Set<UUID> blocked = allergies.blockedMenus(userId);
+        Set<UUID> blocked = new java.util.HashSet<>(allergies.blockedMenus(userId));
+        blocked.addAll(recommendable.hiddenIds());
         String excluded = blocked.isEmpty() ? null
                 : blocked.stream().map(UUID::toString).collect(java.util.stream.Collectors.joining(",", "{", "}"));
         List<String> tags = parseTags(tagsCsv);

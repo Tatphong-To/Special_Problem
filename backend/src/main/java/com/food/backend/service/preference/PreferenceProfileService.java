@@ -8,6 +8,7 @@ import com.food.backend.exception.NotFoundException;
 import com.food.backend.repository.UserRecipeLikeRepository;
 import com.food.backend.repository.UserRecipeLikeRepository.LikedTags;
 import com.food.backend.repository.UserRepository;
+import com.food.backend.service.recipe.RecommendableRecipes;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +22,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
@@ -32,6 +34,7 @@ import java.util.function.Function;
  *   <li>เมนูที่ถูกใจแต่ละเมนู: ทุก tag ของเมนูนั้น + {@code likeWeight × 0.5^(อายุวัน / likeHalfLifeDays)}
  *       → like ใหม่มีผลมากกว่า, ผู้ใช้ที่ถูกใจเยอะโปรไฟล์จะค่อยๆ เอียงไปทางเมนูที่ถูกใจจริง</li>
  * </ul>
+ * ตัวเลือกที่ซ่อนอยู่ (app.non-meal.hidden-preferences เช่น sweet) ไม่มีผล — ค่าใน DB ยังอยู่.
  * "ปรับความชอบ" แก้แค่ค่า pop-up — ประวัติ like อยู่ครบ. guest ใช้ {@link #fromPopup} (ไม่มี like).
  * {@link #rank} ใช้กับรูปแบนเนอร์ และเตรียมไว้ให้การสุ่มเมนูรอบถัดไป.
  */
@@ -44,13 +47,16 @@ public class PreferenceProfileService {
     private final UserRecipeLikeRepository likes;
     private final PreferenceProfileProperties props;
     private final Clock clock;
+    private final Set<String> ignoredKeys;
 
+    /** @param recommendable null = ไม่มีตัวเลือกที่ซ่อน (เทสต์) */
     public PreferenceProfileService(UserRepository users, UserRecipeLikeRepository likes,
-                                    PreferenceProfileProperties props, Clock clock) {
+                                    PreferenceProfileProperties props, Clock clock, RecommendableRecipes recommendable) {
         this.users = users;
         this.likes = likes;
         this.props = props;
         this.clock = clock;
+        this.ignoredKeys = recommendable == null ? Set.of() : Set.copyOf(recommendable.hiddenPreferences());
     }
 
     /** โปรไฟล์ของผู้ใช้ที่ login (pop-up + like ทั้งหมด) */
@@ -67,7 +73,9 @@ public class PreferenceProfileService {
 
     Map<String, Double> compute(Collection<String> preferenceKeys, List<LikedTags> liked, Instant now) {
         Map<String, Double> scores = new HashMap<>();
-        for (String tag : FoodPreference.tagsFor(preferenceKeys)) {
+        List<String> keys = preferenceKeys == null ? List.of()
+                : preferenceKeys.stream().filter(k -> !ignoredKeys.contains(k)).toList();
+        for (String tag : FoodPreference.tagsFor(keys)) {
             scores.put(tag, props.popupWeight());
         }
         for (LikedTags like : liked) {

@@ -48,7 +48,8 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       profiling/{profile_clean.py,         # data-quality gate: clean CSV vs schema (READY/NOT READY)
                  recipe_consistency.py,    # ตรวจเมนูใน DB: ชื่อ ↔ คำอธิบาย/รูป/วัตถุดิบ/วิธีทำ → data/audit/
                  aroifin_source_check.py,  # เทียบจำนวนวัตถุดิบ/วิธีทำบนเว็บกับ raw (ยิงเว็บ, อ่านอย่างเดียว)
-                 food_group_preview.py}    # ทดลองคำนวณหมู่อาหารของทุกเมนู (อ่าน DB อย่างเดียว) → data/audit/
+                 food_group_preview.py,    # ทดลองคำนวณหมู่อาหารของทุกเมนู (อ่าน DB อย่างเดียว) → data/audit/
+                 non_meal_recipes.py}      # เมนูที่ไม่ใช่มื้ออาหาร (ของหวาน เครื่องดื่ม ค็อกเทล ขนมขบเคี้ยว) → backend recipe-quality/non-meal-recipes.txt
       export/{build_database.py, _workbook.py}   # รวมทุก clean CSV → food_database.xlsx (โมดูลเดียว)
       match/{build_ingredient_master.py, match_products.py, build_resolution.py,   # Phase 2: master + product match + resolution (offline)
              build_food_groups.py}   # จัดอาหาร 5 หมู่ให้ ingredient_master (กฎคำสำคัญ + LLM Ollama, cache) → ingredient_food_group.csv
@@ -107,6 +108,8 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       allergens.yml        # อาหารที่แพ้: ตัวเลือกมาตรฐาน (key/label) + คำในวัตถุดิบที่ต้องตัด (รวมวัตถุดิบแฝง) + คำยกเว้น + ขีดจำกัดรายการที่เพิ่มเอง
       analysis-rules.yml   # กฎวิเคราะห์พฤติกรรมการกิน (BMI, คะแนน 4 ด้าน, ระดับ, มื้อ, แบบสอบถาม, template คำแนะนำ, advice-check, dashboard) — แก้ได้ไม่ต้องแก้โค้ด
       recipe-quality/suspect-recipes.txt   # menu_id ที่ซ่อนจากการสุ่ม/แบนเนอร์ (app.recipe-quality.*)
+      recipe-quality/non-meal-recipes.txt  # เมนูที่ไม่ใช่มื้ออาหาร — ซ่อนจากการแนะนำทุกจุด (app.non-meal.exclude สวิตช์เดียว; ค้นหาเพิ่มมื้อ/หน้ารายละเอียดยังเห็น;
+                                           #  เครื่องมือรูปใช้ไฟล์+สวิตช์เดียวกัน) — สร้างด้วย scraper.processing.profiling.non_meal_recipes
       db/migration/    # V1–V18 apply แล้ว (Flyway ตอน backend start; devtools apply ทันทีที่ save) — ล่าสุด:
         # V4 users_username · V5 normalize_usernames · V6 refresh_token_remember_me · V7 password_reset_otp
         # V8 users_email_unique_lower · V9 random_spin_and_food_preferences · V10 spin_history_guest_and_like_context
@@ -182,7 +185,9 @@ Special_Problem/      # working dir (branch: Natcha-Update)
    keep-tags (เมนูอาหารเช้า) และ keep-name-patterns (`^ไข่`, `^ข้าวไข่ข้น`) ชนะ exclude-tags แต่ไม่ชนะข้อห้ามของผู้ใช้.
    tag มื้อในข้อมูลยังหยาบ: ข้าวผัด/อาหารตามสั่งไม่ถูกเสนอเป็นมื้อเช้า, ไข่พะโล้/ไข่ลูกเขยเป็นมื้อเช้าได้ (ชื่อขึ้นต้นด้วยไข่)
 4. **โจ๊ก/ข้าวต้มอาจถูกเสนอเป็นมื้อเย็น** เพราะมี tag เมนูต้ม (มื้อเย็นยังไม่มี exclude-tags)
-5. **ของหวานที่ติด tag เครื่องดื่ม** (เช่น เฉาก๊วยนมสด, ปังเย็น) อาจถูกเสนอเมื่อขอเครื่องดื่ม
+5. **ของหวานที่ติด tag เครื่องดื่ม** (เช่น เฉาก๊วยนมสด, ปังเย็น) อาจถูกเสนอเมื่อขอเครื่องดื่ม — เกิดเฉพาะตอนปิด `app.non-meal.exclude`
+   (เปิดอยู่: ขอของหวาน/เครื่องดื่ม/ค็อกเทล → ตอบ "ระบบแนะนำเฉพาะเมนูอาหาร…" ตาม `non-meal-request`; เมนูที่ไม่มี tag ของหวาน
+   เช่น โฮต๊อก ขนมโตเกียว ยังแนะนำได้, ไก่แช่เหล้าถูกนับเป็นค็อกเทลจาก title-patterns 'เหล้า')
    — แก้ระยะยาวข้อ 3–5: ทำ tag มื้อ/หมวดในข้อมูลให้แม่นขึ้น
 6. **"ๆ" หลังคำมื้อ** (`meal-repeat-ignore-words`) ใช้เฉพาะ "เย็น" เพราะ "เย็นๆ" มักหมายถึงอุณหภูมิ ("เครื่องดื่มเย็นๆ");
    "ค่ำๆ" / "เช้าๆ" ยังหมายถึงช่วงเวลา จึงนับเป็นมื้อ
@@ -263,6 +268,7 @@ python -m scraper.processing.load.recipe_images                    # dry-run
 python -m scraper.processing.load.recipe_images --commit --limit 50
 python -m scraper.processing.load.recipe_images --remove <id> --commit
 python -m scraper.processing.profiling.recipe_consistency
+python -m scraper.processing.profiling.non_meal_recipes [--write]   # รายการเมนูที่ไม่ใช่มื้ออาหาร (รันซ้ำหลังโหลดเมนูใหม่)
 python -m scraper.processing.profiling.aroifin_source_check   # ยิงเว็บจริง ~1.5 ชม. (resume ได้)
 python -m unittest discover -s scraper/tests -t .
 

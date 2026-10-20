@@ -20,7 +20,12 @@ IMAGES_DIR = Path(os.environ.get("RECIPE_IMAGES_DIR", REPO / "recipe_images"))
 INCOMING = IMAGES_DIR / "incoming"
 CHECKLIST = IMAGES_DIR / "checklist.xlsx"
 MANIFEST = IMAGES_DIR / "manifest.csv"
-SUSPECTS = REPO / "backend" / "src" / "main" / "resources" / "recipe-quality" / "suspect-recipes.txt"
+RESOURCES = REPO / "backend" / "src" / "main" / "resources"
+SUSPECTS = RESOURCES / "recipe-quality" / "suspect-recipes.txt"
+# เมนูที่ไม่ใช่มื้ออาหาร — ไม่แนะนำ จึงไม่ต้องหารูป (สวิตช์ app.non-meal.exclude ใน application.yml ตัวเดียวกับ backend)
+NON_MEAL = RESOURCES / "recipe-quality" / "non-meal-recipes.txt"
+APP_YML = RESOURCES / "application.yml"
+HIDDEN_SHEET = "เมนูที่ไม่แนะนำ"     # ชีตที่ 2 ของ checklist: เมนูที่ไม่ใช่มื้ออาหาร (ค่าที่กรอกไว้เก็บต่อ ไม่นับ/ไม่อัปโหลด)
 BACKUP_DIR = REPO / "database" / "backup"
 
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
@@ -88,6 +93,40 @@ def cloudinary_creds() -> CloudinaryCreds:
 
 def suspect_ids(path: Path = SUSPECTS) -> set[str]:
     """menu_id ในรายการซ่อน (suspect-recipes.txt ของ backend)"""
+    return _id_list(path)
+
+
+def non_meal_enabled(path: Path = APP_YML) -> bool:
+    """app.non-meal.exclude ใน application.yml ของ backend (ไม่มีหัวข้อ/อ่านไม่ได้ → False)"""
+    if not path.exists():
+        return False
+    indent = None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        body = line.split("#", 1)[0].rstrip()
+        if not body.strip():
+            continue
+        depth = len(body) - len(body.lstrip())
+        if indent is None:
+            if body.strip() == "non-meal:":
+                indent = depth
+        elif depth <= indent:
+            return False                       # จบหัวข้อ non-meal แล้วไม่เจอ exclude
+        elif body.strip().startswith("exclude:"):
+            return body.split(":", 1)[1].strip().lower() == "true"
+    return False
+
+
+def non_meal_ids(path: Path = NON_MEAL, yml: Path = APP_YML) -> set[str]:
+    """menu_id ของเมนูที่ไม่ใช่มื้ออาหาร (non-meal-recipes.txt) เมื่อ backend เปิด app.non-meal.exclude; ปิด → ว่าง"""
+    return _id_list(path) if non_meal_enabled(yml) else set()
+
+
+def hidden_ids() -> set[str]:
+    """เมนูที่ไม่ต้องหารูป/ไม่อัปโหลด = รายการซ่อน + เมนูที่ไม่ใช่มื้ออาหาร (ตัวกรองเดียวกับการแนะนำของ backend)"""
+    return suspect_ids() | non_meal_ids()
+
+
+def _id_list(path: Path) -> set[str]:
     out: set[str] = set()
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():
@@ -100,23 +139,23 @@ def suspect_ids(path: Path = SUSPECTS) -> set[str]:
 # --- checklist --------------------------------------------------------------------------------------
 
 def read_checklist(path: Path = CHECKLIST) -> dict[str, dict]:
-    """{id: {key: value}} จาก checklist.xlsx (อ่านตามหัวตาราง ไม่สนลำดับคอลัมน์); ไม่มีไฟล์ → {}"""
+    """{id: {key: value}} จาก checklist.xlsx ทุกชีต (อ่านตามหัวตาราง ไม่สนลำดับคอลัมน์; id ซ้ำ → ชีตแรกชนะ); ไม่มีไฟล์ → {}"""
     if not path.exists():
         return {}
     from openpyxl import load_workbook
 
     wb = load_workbook(path, read_only=True, data_only=True)
-    ws = wb.worksheets[0]
-    rows = ws.iter_rows(values_only=True)
-    header = next(rows, None) or ()
     by_title = {**OLD_HEADERS, **{title: key for key, title, _ in COLUMNS}}
-    keys = [by_title.get(str(h).strip()) if h is not None else None for h in header]
     out: dict[str, dict] = {}
-    for row in rows:
-        rec = {k: (row[i] if i < len(row) else None) for i, k in enumerate(keys) if k}
-        mid = str(rec.get("id") or "").strip().lower()
-        if UUID_RE.match(mid):
-            out[mid] = {k: ("" if v is None else str(v).strip()) for k, v in rec.items()}
+    for ws in wb.worksheets:
+        rows = ws.iter_rows(values_only=True)
+        header = next(rows, None) or ()
+        keys = [by_title.get(str(h).strip()) if h is not None else None for h in header]
+        for row in rows:
+            rec = {k: (row[i] if i < len(row) else None) for i, k in enumerate(keys) if k}
+            mid = str(rec.get("id") or "").strip().lower()
+            if UUID_RE.match(mid) and mid not in out:
+                out[mid] = {k: ("" if v is None else str(v).strip()) for k, v in rec.items()}
     wb.close()
     return out
 

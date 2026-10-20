@@ -22,7 +22,7 @@ class PreferenceProfileServiceTest {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final PreferenceProfileService service = new PreferenceProfileService(null, null,
-            new PreferenceProfileProperties(3, 1, 30), Clock.fixed(NOW, ZoneOffset.UTC));
+            new PreferenceProfileProperties(3, 1, 30), Clock.fixed(NOW, ZoneOffset.UTC), null);
 
     private static JsonNode tags(String... t) {
         return JSON.valueToTree(List.of(t));

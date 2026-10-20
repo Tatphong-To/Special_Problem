@@ -24,7 +24,7 @@ class RandomMenuPickerTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final PreferenceProfileService PROFILES = new PreferenceProfileService(null, null,
-            new PreferenceProfileProperties(3, 1, 30), Clock.systemUTC());
+            new PreferenceProfileProperties(3, 1, 30), Clock.systemUTC(), null);
 
     private static RandomMenuPicker picker(long seed, double explore) {
         return new RandomMenuPicker(PROFILES, new RandomPickProperties(explore, 7, true, 7), new Random(seed));

@@ -2082,3 +2082,32 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   Unsplash 129, ChatGPT 34, Wikimedia Commons 14, magnific 1). ตรวจข้อมูลส่วนตัวก่อน push: ในเซลล์ไม่มีอีเมล/เบอร์โทร/path/key
   (ชื่อช่างภาพเป็นเครดิตที่ต้องแสดงอยู่แล้ว) แต่ Excel ใส่ชื่อผู้แก้ไข (cp:lastModifiedBy) ใน docProps/core.xml → ลบออก
   (แก้ zip ตรง ไม่ resave ด้วย openpyxl — เซลล์ 709 แถวเหมือนเดิมทุกค่า)
+
+## 2026-10-20 (ซ่อนของหวาน เครื่องดื่ม ค็อกเทล ขนมขบเคี้ยว จากการแนะนำทั้งระบบ — ไม่ลบข้อมูลใน DB)
+- เหตุผล: ระบบช่วยตัดสินใจว่ามื้อนี้กินอาหารอะไร — แนะนำเครื่องดื่ม/ขนมไม่ช่วยลดตัวเลือก (เจ้าของยืนยันกฎ + ข้อยกเว้น 2026-10-20)
+- [scraper/processing/profiling/non_meal_recipes.py → backend recipe-quality/non-meal-recipes.txt] รายการ 168 เมนู:
+  ของหวาน 120 (tag เมนูของหวาน ขนมไทย เมนูเบเกอรี่ ของหวานไทยโบราณ เมนูเค้ก เมนูคุกกี้ ขนมมงคล ขนมแป้งข้าวเจ้า ขนมนึ่ง
+  ขนมปังญี่ปุ่น ขนมฝั่งไทย), เครื่องดื่ม 26 (tag + ชื่อ น้ำเต้าหู้ 2 สูตรที่ไม่มี tag), ค็อกเทล 14, ขนมขบเคี้ยว 8 (ฉาบ ข้าวเกรียบ
+  ข้าวตัง ถั่ว…ทอด ทองม้วน กล้วยอบธัญพืช อบแห้ง/ตากแห้ง มะม่วงแช่อิ่ม). ยกเว้นของคาวที่ติด tag ขนม 18 เมนู (KEEP ในสคริปต์);
+  แคบหมู/แคปหมูไม่มี tag ขนมจึงยังแนะนำ. ยังแนะนำ (ไม่มี tag ของหวาน): โฮต๊อก ขนมโตเกียว. เหลือเมนูให้แนะนำ 540 (มีรูป aroifin)
+- [backend app.non-meal.* + RecommendableRecipes] สวิตช์เดียว `exclude` — ตัวกรองชุดเดียว (suspect + non-meal) แทน SuspectRecipes ใน
+  RandomSpinService, RandomBannerService, MenuIndex (แชต AI + แนวโน้ม Dashboard), RecommendationService (ผลวิเคราะห์),
+  RecipeQueryService.browse (การ์ดหน้าแรก — ตัด suspect ด้วย). ค้นหาเพิ่มมื้อ (RecipeSearchService) ยังใช้ suspect อย่างเดียว,
+  หน้า /menu/:id ถูกใจ/ประวัติ และคะแนนหวาน มัน เค็ม ไม่เปลี่ยน. RecipeIdList = ตัวอ่านไฟล์ id ร่วมกับ SuspectRecipes
+- [AiChatService, ai-recommend-rules.yml non-meal-request, ConditionParser] ขอเครื่องดื่ม/ค็อกเทล/ขนมขบเคี้ยว/ผลไม้อบแห้ง (words)
+  หรือของหวาน (allow-words ของ drink_dessert — เพิ่ม ขนมไทย เค้ก เบเกอรี่ ไอศกรีม ไอติม บิงซู พุดดิ้ง) หรือขอแค่ "หวานๆ"
+  → ตอบ "ระบบแนะนำเฉพาะเมนูอาหาร ลองบอกว่าอยากกินอาหารแบบไหนดูนะ" ไม่แสดงเมนู ไม่นับโควตา; "ผัดหวานๆ" = ผัด (ตัดรสหวาน);
+  "ของว่าง" / "ไม่เอาของหวาน" ไม่ปฏิเสธ. คำปฏิเสธ + allow-words ("ไม่เอาไอติม") ไม่ปลดล็อกแล้ว
+- [hidden-preferences: sweet] GET /api/food-preferences/options (public) → pop-up ไม่แสดง "รสหวาน" (เหลือ 8 การ์ด 2 แถว);
+  PUT ความชอบเก็บ sweet ที่บันทึกไว้ต่อ (pop-up ส่งมาไม่ได้); PreferenceProfileService ไม่นับ sweet
+- [scraper/processing/images] common.non_meal_ids()/hidden_ids() อ่านไฟล์เดียวกัน + สวิตช์จาก application.yml; picker / check_images
+  (แยกหัวข้อ "รูปของเมนูที่ไม่ใช่มื้ออาหาร — เก็บไว้ ไม่นับ/ไม่อัปโหลด") / สคริปต์อัปโหลด (ผ่าน check_images) ไม่นับ;
+  build_checklist เขียนชีต "เมนูที่ไม่แนะนำ" (read_checklist อ่านทุกชีต). สร้าง checklist ใหม่แล้ว: สำรอง
+  recipe_images/backup/checklist_20261020_203417.xlsx, ค่าที่กรอกไว้ 708 แถวไม่เปลี่ยนสักค่า; ชีตหลัก 540 แถว (ทำรูปแล้ว 535 →
+  ยังต้องหา 5 รูป), ชีตที่ซ่อน 168 แถว (กรอกไว้ 137)
+- เทสต์: backend 342/342 (+ RecommendableRecipesTest 3, NonMealRequestTest 19, NonMealRecommendationTest 7 — สุ่ม 50 ครั้ง,
+  แบนเนอร์, หน้าแรก, แชต, เมนูแนะนำผลวิเคราะห์, ค้นหา ชาไทย, หน้ารายละเอียด, ความชอบ); AiRecommendControllerTest ปิดสวิตช์
+  (ตรวจประเภทเมนูของแชตแบบเดิม) · scraper unittest 81/81 · ng build ผ่าน · e2e ui_non_meal 17/17 (ใหม่), ui_random 47/47
+  (แก้ให้นับการ์ดตาม options), ui_pref_allergy 35, ui_ai_chat 60, ui_analysis 68, ui_review_edit 36, ui_trends 24, ui_menu_image 15.
+  api_spin2 26/27 / api_random 46/47 ล้มข้อ imageUrl เดิม (DB ยังไม่มี cdn_image_url สักเมนู — ไม่เกี่ยวกับงานนี้);
+  api_random เดิมรันไม่ได้ (ลืม import os) — แก้แล้ว

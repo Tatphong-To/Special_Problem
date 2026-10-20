@@ -221,6 +221,13 @@ public class ConditionParser {
                         found = true;
                     }
                 }
+                for (Map.Entry<String, String> aw : allowWords) {   // "ไม่เอาไอติม" → ไม่ปลดล็อก
+                    if (rest.contains(aw.getKey())) {
+                        r.exclCats.add(aw.getValue());
+                        rest = rest.replace(aw.getKey(), " ");
+                        found = true;
+                    }
+                }
                 if (found) blank(t, at, end);
                 from = Math.max(at + 1, found ? end : at + neg.length());
             }

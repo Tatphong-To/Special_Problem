@@ -1,6 +1,8 @@
 """สร้าง/อัปเดต recipe_images/checklist.xlsx — รายการเมนูที่ต้องหารูปเอง เรียงตามความนิยม (ถูกใจ + สุ่มได้) มากไปน้อย.
 
 - ไม่รวมเมนูในรายการซ่อน (backend/.../recipe-quality/suspect-recipes.txt)
+- เมนูที่ไม่ใช่มื้ออาหาร (non-meal-recipes.txt เมื่อ app.non-meal.exclude=true) อยู่ชีต "เมนูที่ไม่แนะนำ" — ไม่ต้องหารูป,
+  ค่าที่กรอกไว้เก็บต่อ (ปิดสวิตช์แล้วสร้างใหม่ → ย้ายกลับชีตหลัก)
 - ชื่อสั้น = displayName จาก backend API (/api/recipes/{id}) — logic ชื่อสั้นอยู่ที่ backend ที่เดียว → ต้องเปิด backend ก่อน
 - คำค้นภาษาอังกฤษ = ร่างจาก LLM ในเครื่อง (Ollama) เก็บ cache ที่ scraper/data/images/search_terms_cache.json (รันซ้ำไม่ถามใหม่)
 - สร้างซ้ำได้: ค่าที่เจ้าของกรอกเอง (คำค้น, แหล่งที่มา, เว็บ, ช่างภาพ, หมายเหตุ) ของเมนูเดิมคงไว้ทั้งหมด; ไฟล์เดิมสำรองไว้ใน recipe_images/backup/
@@ -91,9 +93,11 @@ def dish_type(tags: list[str], name: str) -> str:
     return OTHER
 
 
-def load_menus() -> list[dict]:
-    """เมนูทั้งหมด (ยกเว้นรายการซ่อน) + ยอดถูกใจ/สุ่มได้ เรียงความนิยม (ถูกใจ + สุ่มได้) มากไปน้อย แล้วตามชื่อ"""
+def load_menus() -> tuple[list[dict], list[dict]]:
+    """(เมนูที่ต้องหารูป, เมนูที่ไม่ใช่มื้ออาหาร) — ไม่รวมรายการซ่อน; มียอดถูกใจ/สุ่มได้ เรียงความนิยม
+    (ถูกใจ + สุ่มได้) มากไปน้อย แล้วตามชื่อ"""
     hidden = common.suspect_ids()
+    non_meal = common.non_meal_ids()
     rows = common.query("""
         SELECT r.menu_id::text AS id, r.menu_name AS name, r.tags::text AS tags,
                (SELECT count(*) FROM user_recipe_likes l WHERE l.recipe_id = r.menu_id) AS likes,
@@ -102,7 +106,7 @@ def load_menus() -> list[dict]:
     menus = [{"id": r["id"], "full": r["name"], "tags": json.loads(r["tags"] or "[]"), "likes": int(r["likes"]),
               "spins": int(r["spins"])} for r in rows if r["id"].lower() not in hidden]
     menus.sort(key=lambda m: (-(m["likes"] + m["spins"]), -m["likes"], m["full"]))
-    return menus
+    return [m for m in menus if m["id"].lower() not in non_meal], [m for m in menus if m["id"].lower() in non_meal]
 
 
 def short_names(menus: list[dict], api: str) -> None:
@@ -163,15 +167,24 @@ def search_terms(menus: list[dict], use_llm: bool) -> None:
         m["query"] = c.get("query", "") if c.get("name") == m["full"] else ""
 
 
-def write_xlsx(menus: list[dict], path: Path) -> None:
+def write_xlsx(menus: list[dict], path: Path, non_meal: list[dict] | None = None) -> None:
     from openpyxl import Workbook
-    from openpyxl.styles import Alignment, Font, PatternFill
-    from openpyxl.utils import get_column_letter
-    from openpyxl.worksheet.datavalidation import DataValidation
 
     wb = Workbook()
     ws = wb.active
     ws.title = "เมนู"
+    _fill_sheet(ws, menus)
+    if non_meal:
+        _fill_sheet(wb.create_sheet(common.HIDDEN_SHEET), non_meal)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    wb.save(path)
+
+
+def _fill_sheet(ws, menus: list[dict]) -> None:
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+    from openpyxl.worksheet.datavalidation import DataValidation
+
     ws.append([title for _, title, _ in COLUMNS])
     for no, m in enumerate(menus, 1):
         row = {"no": no, "file": f"{m['id']}.jpg", **m}
@@ -210,20 +223,19 @@ def write_xlsx(menus: list[dict], path: Path) -> None:
     lv.showInputMessage = True
     lv.add(f"{lic_col}2:{lic_col}{len(menus) + 1}")
     ws.add_data_validation(lv)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    wb.save(path)
 
 
 def build(api: str, use_llm: bool, path: Path = common.CHECKLIST) -> int:
     old = common.read_checklist(path)
-    menus = load_menus()
-    print(f"เมนู {len(menus)} รายการ (ไม่รวมรายการซ่อน {len(common.suspect_ids())})")
+    menus, non_meal = load_menus()
+    print(f"เมนู {len(menus)} รายการ (ไม่รวมรายการซ่อน {len(common.suspect_ids())}) · ไม่ใช่มื้ออาหาร {len(non_meal)} รายการ (ชีตแยก)")
     try:
-        short_names(menus, api)
+        short_names(menus + non_meal, api)
     except requests.RequestException as exc:
         raise SystemExit(f"เรียก backend ที่ {api} ไม่ได้ ({type(exc).__name__}) — เปิด backend ก่อน หรือระบุ --api") from exc
     search_terms(menus, use_llm)
-    for m in menus:
+    search_terms(non_meal, False)   # ไม่ต้องหารูป — ใช้คำค้นใน cache อย่างเดียว
+    for m in menus + non_meal:
         m["type"] = dish_type(m["tags"], m.get("short") or m["full"])
         prev = old.get(m["id"].lower())
         if prev:
@@ -235,10 +247,15 @@ def build(api: str, use_llm: bool, path: Path = common.CHECKLIST) -> int:
         backup.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(path, backup)
         print(f"สำรอง checklist เดิม → {backup.relative_to(common.REPO)}")
-    write_xlsx(menus, path)
-    kept = sum(1 for m in menus if any(m.get(k) for k in ("source", "site", "license", "photographer", "note")))
+    write_xlsx(menus, path, non_meal)
+    filled = lambda ms: sum(1 for m in ms if any(m.get(k) for k in ("source", "site", "license", "photographer", "note")))  # noqa: E731
     no_query = sum(1 for m in menus if not m.get("query"))
-    print(f"เขียน {path.relative_to(common.REPO)}: {len(menus)} แถว · คงค่าที่กรอกไว้ {kept} แถว · ยังไม่มีคำค้น {no_query} แถว")
+    lost = [mid for mid, row in old.items() if any(row.get(k) for k in common.USER_KEYS)
+            and mid not in {m["id"].lower() for m in menus + non_meal}]
+    print(f"เขียน {path.relative_to(common.REPO)}: {len(menus)} แถว · คงค่าที่กรอกไว้ {filled(menus)} แถว · ยังไม่มีคำค้น {no_query} แถว"
+          f" · ชีต \"{common.HIDDEN_SHEET}\" {len(non_meal)} แถว (คงค่าที่กรอกไว้ {filled(non_meal)})")
+    if lost:
+        print(f"⚠️ ค่าที่กรอกไว้ของ {len(lost)} เมนูไม่อยู่ใน checklist ใหม่ (รายการซ่อน/ลบจาก DB) — ยังอยู่ในไฟล์สำรอง: {', '.join(lost[:10])}")
     return 0
 
 

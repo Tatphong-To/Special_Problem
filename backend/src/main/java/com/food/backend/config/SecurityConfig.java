@@ -48,7 +48,7 @@ public class SecurityConfig {
                         // Browse / Search API — public read-only (Phase 5.6)
                         .requestMatchers(org.springframework.http.HttpMethod.GET,
                                 "/api/recipes/**", "/api/ingredients/**", "/api/tags", "/api/categories/**",
-                                "/api/allergens").permitAll()
+                                "/api/allergens", "/api/food-preferences/options").permitAll()
                         // สุ่มเมนู — guest ใช้ได้ (นับโควตาด้วย cookie kr_anon); มี JWT → นับเป็นบัญชี
                         .requestMatchers("/api/recommend/random/**").permitAll()
                         .requestMatchers("/api/recommend/ai/**").permitAll()

@@ -76,6 +76,7 @@ bash run_suites.sh ui_random ui_spin2    # เฉพาะบางชุด
 | `ui_analysis`, `ui_review_edit` | วิเคราะห์พฤติกรรมการกิน, แก้รายการมื้อก่อนวิเคราะห์ | Ollama จำลอง |
 | `ui_analysis_result` | หน้าผลวิเคราะห์: การ์ด 5 หมู่ เขียว/แดง + contrast, ไอคอนคะแนนเป็นรูป (โหลดไม่ได้ → emoji), กรอบคำแนะนำกว้างเท่าการ์ดคะแนน | |
 | `ui_history`, `ui_dashboard`, `ui_dashboard_data`, `ui_trends` | ประวัติ, Dashboard, แนวโน้ม | |
+| `ui_non_meal` | ซ่อนเมนูที่ไม่ใช่มื้ออาหาร (app.non-meal): สุ่ม/แบนเนอร์/การ์ดหน้าแรก/แชต AI ไม่มีเมนูที่ซ่อน, แชตตอบปฏิเสธเมื่อขอของหวาน/เครื่องดื่ม/ค็อกเทล, pop-up ไม่มี "รสหวาน" (ค่าที่บันทึกไว้ยังอยู่), ค้นหาเพิ่มมื้อ + หน้ารายละเอียดยังเห็น | Ollama จำลอง |
 | `ui_bmi` | BMI ในหน้าโปรไฟล์ (ดู / ขณะพิมพ์ — ตรงกับ backend ที่ขอบเกณฑ์) + การ์ด BMI ใน Dashboard | |
 | `test_demo_script` | สคริปต์ข้อมูลสาธิต `scraper.processing.load.demo_analyses` (สร้าง/ลบ) | `backend/.env` (DB ผ่าน `scraper.db`) |
 

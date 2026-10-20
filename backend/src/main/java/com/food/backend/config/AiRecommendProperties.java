@@ -57,7 +57,8 @@ public record AiRecommendProperties(
         List<String> nutritionClaimDisclaimers,
         List<String> timingPhrasePatterns,
         List<NegationNotAfter> negationNotAfter,
-        List<String> replyNegationWords
+        List<String> replyNegationWords,
+        NonMealRequest nonMealRequest
 ) {
     public AiRecommendProperties {
         includeExceptions = includeExceptions == null ? List.of() : includeExceptions;
@@ -75,6 +76,7 @@ public record AiRecommendProperties(
         timingPhrasePatterns = timingPhrasePatterns == null ? List.of() : timingPhrasePatterns;
         negationNotAfter = negationNotAfter == null ? List.of() : negationNotAfter;
         replyNegationWords = replyNegationWords == null ? List.of() : replyNegationWords;
+        nonMealRequest = nonMealRequest == null ? new NonMealRequest(null, null, null) : nonMealRequest;
         for (String regex : timingPhrasePatterns) {
             try {
                 Pattern.compile(regex);
@@ -141,6 +143,18 @@ public record AiRecommendProperties(
             titlePatterns = titlePatterns == null ? List.of() : titlePatterns;
             words = words == null ? List.of() : words;
             allowWords = allowWords == null ? List.of() : allowWords;
+        }
+    }
+
+    /**
+     * คำขอเมนูที่ไม่ใช่มื้ออาหาร (ใช้เมื่อ app.non-meal.exclude=true): ขอประเภทใน categories หรือปลดล็อกประเภทใน allowed
+     * → ตอบ reply ไม่แสดงเมนู
+     */
+    public record NonMealRequest(List<String> categories, List<String> allowed, String reply) {
+        public NonMealRequest {
+            categories = categories == null ? List.of() : List.copyOf(categories);
+            allowed = allowed == null ? List.of() : List.copyOf(allowed);
+            reply = reply == null || reply.isBlank() ? "ระบบแนะนำเฉพาะเมนูอาหาร ลองบอกว่าอยากกินอาหารแบบไหนดูนะ" : reply;
         }
     }
 

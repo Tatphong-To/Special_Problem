@@ -122,6 +122,14 @@ app:
     exclude-suspects: true     # ซ่อนจากการสุ่ม + รูปแบนเนอร์ (หน้า /menu/:id ยังเปิดได้)
     suspect-ids-file: classpath:recipe-quality/suspect-recipes.txt
 
+  # เมนูที่ไม่ใช่มื้ออาหาร (ของหวาน เครื่องดื่ม ค็อกเทล ขนมขบเคี้ยว) — สวิตช์เดียวของทั้งระบบ (backend + เครื่องมือรูปใน scraper)
+  # ซ่อนจาก: สุ่ม แบนเนอร์ แชต AI เมนูแนะนำ (ผลวิเคราะห์ / แนวโน้ม Dashboard) การ์ดหน้าแรก; ข้อมูลใน DB ไม่เปลี่ยน
+  # ยังเห็น: ค้นหาเพิ่มมื้อ หน้า /menu/:id ถูกใจ/ประวัติ และคะแนนหวาน มัน เค็ม ยังคิดจากมื้อจริง
+  non-meal:
+    exclude: true
+    ids-file: classpath:recipe-quality/non-meal-recipes.txt   # สร้างด้วย scraper.processing.profiling.non_meal_recipes
+    hidden-preferences: [sweet]   # ซ่อนตัวเลือก "รสหวาน" ใน pop-up ความชอบ (ค่าที่บันทึกไว้ยังอยู่แต่ไม่มีผล)
+
   # การแสดงผลเมนู (การ์ดผลสุ่ม + หน้ารายละเอียด) — ยังไม่มีโภชนาการรายเมนู → ป้ายอิงจาก tag
   recipe-display:
     max-chips: 3

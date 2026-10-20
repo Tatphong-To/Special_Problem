@@ -5,7 +5,7 @@ import com.food.backend.config.RandomSpinProperties;
 import com.food.backend.repository.RecipeRepository;
 import com.food.backend.repository.RecipeRepository.BannerCandidate;
 import com.food.backend.service.preference.PreferenceProfileService;
-import com.food.backend.service.recipe.SuspectRecipes;
+import com.food.backend.service.recipe.RecommendableRecipes;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,11 +31,11 @@ public class RandomBannerService {
     private final RecipeRepository recipes;
     private final PreferenceProfileService profiles;
     private final RandomSpinProperties props;
-    private final SuspectRecipes suspects;
+    private final RecommendableRecipes recommendable;
 
     public RandomBannerService(RecipeRepository recipes, PreferenceProfileService profiles, RandomSpinProperties props,
-                               SuspectRecipes suspects) {
-        this.suspects = suspects;
+                               RecommendableRecipes recommendable) {
+        this.recommendable = recommendable;
         this.recipes = recipes;
         this.profiles = profiles;
         this.props = props;
@@ -49,7 +49,7 @@ public class RandomBannerService {
     /** blocked = เมนูที่มีอาหารที่ผู้ใช้แพ้ (ตัดเสมอ) */
     public List<BannerItem> banner(Map<String, Double> profile, Set<UUID> blocked) {
         List<BannerCandidate> all = recipes.findBannerCandidates().stream()
-                .filter(c -> !suspects.isExcluded(c.id()))
+                .filter(c -> !recommendable.isHidden(c.id()))
                 .filter(c -> !blocked.contains(c.id())).toList();
         List<BannerCandidate> picked = new ArrayList<>(
                 profiles.rank(profile, all, BannerCandidate::tags).stream().limit(props.bannerSize()).toList());

@@ -29,7 +29,7 @@
         <p id="fpd-lead" class="fpd-lead">ก่อนที่เราจะไปขั้นตอนถัดไป เราขอถามอะไรคุณเล็กน้อยก่อนได้ไหม......</p>
         <h2 id="fpd-title" class="fpd-title" tabindex="-1">บอกเราหน่อย คุณชอบอาหารแบบไหน</h2>
 
-        <div class="fpd-grid" role="group" aria-label="เลือกความชอบได้หลายข้อ">
+        <div class="fpd-grid" role="group" aria-label="เลือกความชอบได้หลายข้อ" [attr.aria-busy]="!optionsReady">
           @for (o of options; track o.key) {
             <button type="button" class="fpd-card" [class.selected]="isSelected(o.key)"
                     [attr.aria-pressed]="isSelected(o.key)" [attr.data-key]="o.key" (click)="toggle(o.key)">

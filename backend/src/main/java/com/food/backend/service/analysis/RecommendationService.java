@@ -2,7 +2,7 @@ package com.food.backend.service.analysis;
 
 import com.food.backend.service.analysis.MenuFacts.Facts;
 import com.food.backend.service.preference.PreferenceProfileService;
-import com.food.backend.service.recipe.SuspectRecipes;
+import com.food.backend.service.recipe.RecommendableRecipes;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -23,17 +23,17 @@ public class RecommendationService {
     private static final int BALANCED_MIN_GROUPS = 3;
 
     private final MenuFacts menus;
-    private final SuspectRecipes suspects;
+    private final RecommendableRecipes recommendable;
     private final PreferenceProfileService preferences;
     private final AnalysisRules rules;
     private final com.food.backend.service.allergy.AllergyService allergies;
 
-    public RecommendationService(MenuFacts menus, SuspectRecipes suspects, PreferenceProfileService preferences,
+    public RecommendationService(MenuFacts menus, RecommendableRecipes recommendable, PreferenceProfileService preferences,
                                  AnalysisRules rules,
             com.food.backend.service.allergy.AllergyService allergies) {
         this.allergies = allergies;
         this.menus = menus;
-        this.suspects = suspects;
+        this.recommendable = recommendable;
         this.preferences = preferences;
         this.rules = rules;
     }
@@ -52,7 +52,7 @@ public class RecommendationService {
 
         return menus.allWithImage().values().stream()
                 .filter(f -> !eatenSet.contains(f.id()))
-                .filter(f -> !suspects.isExcluded(f.id()))
+                .filter(f -> !recommendable.isHidden(f.id()))
                 .filter(f -> !blocked.contains(f.id()))   // อาหารที่แพ้
                 .filter(f -> !(avoidFried && f.fried()))
                 .filter(f -> missing.isEmpty() ? f.groups().size() >= BALANCED_MIN_GROUPS : covered(f, missing) > 0)

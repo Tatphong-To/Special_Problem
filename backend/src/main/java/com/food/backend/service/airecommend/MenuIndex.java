@@ -4,7 +4,7 @@ import com.food.backend.service.recipe.RecipeImage;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.food.backend.service.analysis.MenuFacts;
 import com.food.backend.service.recipe.RecipePresentation;
-import com.food.backend.service.recipe.SuspectRecipes;
+import com.food.backend.service.recipe.RecommendableRecipes;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -27,16 +27,16 @@ public class MenuIndex {
 
     private final MenuFacts facts;
     private final JdbcTemplate jdbc;
-    private final SuspectRecipes suspects;
+    private final RecommendableRecipes recommendable;
     private final RecipePresentation presentation;
     private volatile Map<UUID, Menu> cache;
     private volatile long loadedAt;
     private volatile List<String> vocabulary;
 
-    public MenuIndex(MenuFacts facts, JdbcTemplate jdbc, SuspectRecipes suspects, RecipePresentation presentation) {
+    public MenuIndex(MenuFacts facts, JdbcTemplate jdbc, RecommendableRecipes recommendable, RecipePresentation presentation) {
         this.facts = facts;
         this.jdbc = jdbc;
-        this.suspects = suspects;
+        this.recommendable = recommendable;
         this.presentation = presentation;
     }
 
@@ -80,7 +80,7 @@ public class MenuIndex {
                 });
         Map<UUID, Menu> out = new LinkedHashMap<>();
         for (MenuFacts.Facts f : facts.allWithImage().values()) {
-            if (suspects.isExcluded(f.id()) || RecipePresentation.safeHttpUrl(f.imageUrl()) == null) continue;
+            if (recommendable.isHidden(f.id()) || RecipePresentation.safeHttpUrl(f.imageUrl()) == null) continue;
             Set<String> tags = new LinkedHashSet<>();
             JsonNode t = f.tags();
             if (t != null && t.isArray()) t.forEach(x -> tags.add(x.asText()));

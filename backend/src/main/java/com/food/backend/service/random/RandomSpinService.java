@@ -18,7 +18,7 @@ import com.food.backend.service.random.SpinQuotaService.Subject;
 import com.food.backend.service.random.SpinQuotaService.UserSubject;
 import com.food.backend.service.recipe.RecipeCard;
 import com.food.backend.service.recipe.RecipePresentation;
-import com.food.backend.service.recipe.SuspectRecipes;
+import com.food.backend.service.recipe.RecommendableRecipes;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,7 +54,7 @@ public class RandomSpinService {
     private final FoodPreferenceService foodPreferences;
     private final AnonymousIdService anonIds;
     private final RecipePresentation presentation;
-    private final SuspectRecipes suspects;
+    private final RecommendableRecipes recommendable;
     private final RandomPickProperties pickProps;
     private final RandomSpinProperties spinProps;
     private final Clock clock;
@@ -64,11 +64,11 @@ public class RandomSpinService {
                              RecipeRepository recipes, UserRecipeLikeRepository likes,
                              PreferenceProfileService profiles, FoodPreferenceService foodPreferences,
                              AnonymousIdService anonIds, RecipePresentation presentation,
-                             SuspectRecipes suspects,
+                             RecommendableRecipes recommendable,
                              RandomPickProperties pickProps, RandomSpinProperties spinProps, Clock clock,
             com.food.backend.service.allergy.AllergyService allergies) {
         this.allergies = allergies;
-        this.suspects = suspects;
+        this.recommendable = recommendable;
         this.quota = quota;
         this.picker = picker;
         this.history = history;
@@ -117,7 +117,7 @@ public class RandomSpinService {
         OffsetDateTime now = OffsetDateTime.now(clock);
         var recent = history.recentRecipeIds(owner, now.minusDays(pickProps.recentDays()));
         var candidates = recipes.findBannerCandidates().stream()
-                .filter(c -> !suspects.isExcluded(c.id()))
+                .filter(c -> !recommendable.isHidden(c.id()))
                 .filter(c -> !allergyBlocked.contains(c.id())).toList();
         var picked = picker.pick(candidates, profile, popupKeys, recent)
                 .orElseThrow(NoRecipeAvailableException::new); // rollback → โควตาไม่ถูกตัด
