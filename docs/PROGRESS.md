@@ -2076,3 +2076,9 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - [scraper/processing/images/common.py] check_images เตือนเมื่อ CC BY / CC BY-SA ไม่ได้ระบุเวอร์ชัน (ลิงก์ใบอนุญาตไม่ได้) — regex ตรงกับ backend
 - เทสต์: scraper unittest 74 ผ่าน · backend RecipeCdnImageTest 7/7 + LicenseUrlTest 2/2 · e2e ui_menu_cdn_image 23/23
   (+ Wikimedia Commons CC BY-SA 4.0, Flickr CC BY 2.0: 2 ลิงก์ เปิดแท็บใหม่) · ng build ผ่าน · ตรวจภาพจอมือถือ 390px ตัดบรรทัดเรียบร้อย
+
+## 2026-10-20
+- [recipe_images/checklist.xlsx] commit ค่าที่เจ้าของกรอก — กรอกแหล่งรูปแล้ว 673/708 เมนู (Pixabay 222, Gemini 140, Pexels 133,
+  Unsplash 129, ChatGPT 34, Wikimedia Commons 14, magnific 1). ตรวจข้อมูลส่วนตัวก่อน push: ในเซลล์ไม่มีอีเมล/เบอร์โทร/path/key
+  (ชื่อช่างภาพเป็นเครดิตที่ต้องแสดงอยู่แล้ว) แต่ Excel ใส่ชื่อผู้แก้ไข (cp:lastModifiedBy) ใน docProps/core.xml → ลบออก
+  (แก้ zip ตรง ไม่ resave ด้วย openpyxl — เซลล์ 709 แถวเหมือนเดิมทุกค่า)
