@@ -4,7 +4,9 @@ import com.food.backend.api.auth.dto.LoginRequest;
 import com.food.backend.api.auth.dto.RegisterRequest;
 import com.food.backend.api.auth.dto.TokenResponse;
 import com.food.backend.domain.user.User;
+import com.food.backend.exception.AccountSuspendedException;
 import com.food.backend.exception.InvalidCredentialsException;
+import com.food.backend.exception.InvalidRefreshTokenException;
 import com.food.backend.exception.DuplicateAccountException;
 import com.food.backend.repository.UserRepository;
 import com.food.backend.security.JwtService;
@@ -77,6 +79,10 @@ public class AuthService {
         if (user.isEmpty() || !ok) {
             throw new InvalidCredentialsException();
         }
+        // V19: ระงับแล้ว login ไม่ได้ — บอกเฉพาะเมื่อรหัสผ่านถูก (ไม่เปิดเผยสถานะบัญชีให้คนที่ไม่รู้รหัสผ่าน)
+        if (user.get().getSuspendedAt() != null) {
+            throw new AccountSuspendedException();
+        }
         return issueTokens(user.get(), req.rememberMe());
     }
 
@@ -84,6 +90,10 @@ public class AuthService {
     public TokenResponse refresh(String refreshToken) {
         RefreshTokenService.Rotated rotated = refreshTokenService.rotate(refreshToken);
         User user = users.findById(rotated.userId()).orElseThrow(InvalidCredentialsException::new);
+        // ระงับแล้ว refresh token ถูก revoke หมดอยู่แล้ว — กันซ้ำเผื่อ token ที่ออกระหว่างกดระงับ
+        if (user.getSuspendedAt() != null) {
+            throw new InvalidRefreshTokenException();
+        }
         return issueTokens(user, rotated.rememberMe());
     }
 
@@ -105,7 +115,7 @@ public class AuthService {
         String access = jwtService.generateAccessToken(user.getId(), user.getEmail());
         String refresh = refreshTokenService.issue(user.getId(), rememberMe);
         var info = new TokenResponse.UserInfo(user.getId(), user.getUsername(), user.getEmail(), user.getDisplayName(),
-                user.getAvatarUrl());
+                user.getAvatarUrl(), user.getRole());
         return TokenResponse.bearer(access, refresh, jwtService.getAccessTokenTtlSeconds(), info);
     }
 }

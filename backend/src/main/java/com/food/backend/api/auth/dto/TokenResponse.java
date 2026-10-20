@@ -10,8 +10,9 @@ public record TokenResponse(
         long expiresIn,
         UserInfo user
 ) {
-    /** avatarUrl (V11) = รูปโปรไฟล์ใน navbar; null = ใช้ตัวอักษรแรกของ username */
-    public record UserInfo(UUID id, String username, String email, String displayName, String avatarUrl) {
+    /** avatarUrl (V11) = รูปโปรไฟล์ใน navbar; null = ใช้ตัวอักษรแรกของ username. role (V19) = USER | ADMIN —
+     *  ใช้แค่ซ่อน/แสดงลิงก์ "จัดการระบบ" (backend ตรวจสิทธิ์จาก DB ทุกคำขอ) */
+    public record UserInfo(UUID id, String username, String email, String displayName, String avatarUrl, String role) {
     }
 
     public static TokenResponse bearer(String accessToken, String refreshToken, long expiresIn, UserInfo user) {

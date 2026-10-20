@@ -17,6 +17,7 @@ import { AccountComponent } from './pages/profile/account/account.component';
 import { ProfileDashboardComponent } from './pages/profile/profile-dashboard.component';
 import { NotFoundComponent } from './pages/not-found/not-found.component';
 import { authGuard, loginOrGuestPage, unsavedChangesGuard } from './auth.guard';
+import { adminGuard } from './admin.guard';
 
 export const routes: Routes = [
   { path: '', component: KinraiComponent },
@@ -50,6 +51,8 @@ export const routes: Routes = [
   { path: 'analysis/review', component: AnalysisReviewComponent, canActivate: [loginOrGuestPage('/analysis')] },
   { path: 'analysis/processing/:id', component: AnalysisProcessingComponent, canActivate: [loginOrGuestPage('/analysis')] },
   { path: 'analysis/result/:id', component: AnalysisResultComponent, canActivate: [loginOrGuestPage('/analysis')] },
+  // ระบบแอดมิน (lazy) — guard ถาม backend ว่าเป็น ADMIN จริง (/api/admin/me) ไม่เชื่อ role ในเบราว์เซอร์
+  { path: 'admin', canActivate: [adminGuard], loadChildren: () => import('./pages/admin/admin.routes').then(m => m.ADMIN_ROUTES) },
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
   { path: 'signup', redirectTo: 'register' },

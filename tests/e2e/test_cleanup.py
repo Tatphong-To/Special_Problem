@@ -3,6 +3,7 @@
 ลบเมื่อสคริปต์จบทุกกรณีที่ Python ยังทำงานต่อได้ (จบปกติ / exception / assert / sys.exit / Ctrl+C / SIGTERM):
   - users ที่ชื่อมี R, สร้างหลังเริ่มรอบนี้, อีเมล @example.com/.org หรือไม่มีอีเมล  (ข้อมูลผูก user ลบตาม CASCADE)
   - ตัวนับโควตา USER ของผู้ใช้เหล่านั้น (random_spin_usage, ai_chat_usage ไม่มี FK)
+  - audit log ของแอดมิน (admin_audit_log) ที่บัญชีเหล่านั้นแก้หรือถูกแก้
   - OTP ของอีเมลรอบนี้ (อีเมลมี R) ที่สร้างหลังเริ่มรอบ
   - ประวัติ guest (สุ่มเมนู/แชต AI) ของ anon id ที่เกิดครั้งแรกในรอบนี้
 ถ้า process ถูก kill แบบ hard (cleanup ไม่ได้ทำงาน) → รอบถัดไปที่เรียก track() จะลบให้จาก ledger.
@@ -50,6 +51,9 @@ CREATE TEMP TABLE t ON COMMIT DROP AS SELECT id FROM users
     AND (email IS NULL OR email ~* '@example\\.(com|org)$');
 DELETE FROM random_spin_usage WHERE subject_type = 'USER' AND subject_key IN (SELECT id::text FROM t);
 DELETE FROM ai_chat_usage WHERE subject_type = 'USER' AND subject_key IN (SELECT id::text FROM t);
+-- audit log ของแอดมิน (V19, admin_id เป็น SET NULL ไม่ลบตาม CASCADE): ที่บัญชีทดสอบแก้ และที่บัญชีทดสอบถูกแก้
+DELETE FROM admin_audit_log WHERE admin_id IN (SELECT id FROM t)
+  OR (target_type = 'USER' AND target_id IN (SELECT id::text FROM t));
 DELETE FROM users WHERE id IN (SELECT id FROM t);
 -- สคริปต์ที่ลบผู้ใช้เองก่อน cleanup → ตัวนับ USER ที่ใช้ในรอบนี้ไม่มีเจ้าของแล้ว
 DELETE FROM random_spin_usage u WHERE subject_type = 'USER' AND updated_at >= '{start}'::timestamptz

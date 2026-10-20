@@ -14,6 +14,8 @@ export interface AuthUser {
   displayName: string | null;
   /** รูปโปรไฟล์ (Cloudinary) — null = ใช้ตัวอักษรแรกของ username */
   avatarUrl?: string | null;
+  /** USER | ADMIN — แสดงลิงก์ "จัดการระบบ" เท่านั้น (สิทธิ์จริงตรวจที่ backend ทุกคำขอ); session เก่าไม่มีค่า → syncRole() */
+  role?: 'USER' | 'ADMIN';
 }
 
 /** response ของ POST /api/auth/register | /login | /refresh (รูปแบบเดียวกัน) */
@@ -111,6 +113,20 @@ export class AuthService {
     const store = localStorage.getItem(USER_KEY) ? localStorage : sessionStorage;
     store.setItem(USER_KEY, JSON.stringify(next));
     this.currentUser.set(next);
+  }
+
+  isAdmin(): boolean {
+    return this.currentUser()?.role === 'ADMIN';
+  }
+
+  /** session ที่บันทึกก่อนมี role: อ่าน role จาก /api/users/me ครั้งเดียว (navbar เรียกตอนเปิดแอป) */
+  syncRole(): void {
+    const user = this.currentUser();
+    if (!user || user.role) return;
+    this.http.get<{ role?: 'USER' | 'ADMIN' }>('/api/users/me').subscribe({
+      next: me => { if (me.role) this.updateUser({ role: me.role }); },
+      error: () => {}
+    });
   }
 
   // ---------- API ----------

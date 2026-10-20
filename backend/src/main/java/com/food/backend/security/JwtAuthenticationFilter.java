@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
@@ -26,9 +27,11 @@ import java.util.List;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final UserAccessService access;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(JwtService jwtService, UserAccessService access) {
         this.jwtService = jwtService;
+        this.access = access;
     }
 
     @Override
@@ -40,7 +43,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
                 AuthPrincipal principal = jwtService.parseAccessToken(header.substring(7));
-                var auth = new UsernamePasswordAuthenticationToken(principal, null, List.of());
+                // V19: บัญชีที่ถูกลบ/ระงับ → anonymous (endpoint ที่ต้อง auth ตอบ 401); role อ่านจาก DB ไม่ใช่จาก token
+                var state = access.of(principal.userId()).filter(a -> !a.suspended()).orElse(null);
+                if (state == null) {
+                    chain.doFilter(request, response);
+                    return;
+                }
+                var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + state.role()));
+                var auth = new UsernamePasswordAuthenticationToken(principal, null, authorities);
                 auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 // SS6: สร้าง context ใหม่แล้ว setContext — ไม่ใช้ getContext().setAuthentication()
                 // (deferred context ทำให้ mutation หายก่อนถึง AuthorizationFilter)

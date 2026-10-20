@@ -38,7 +38,7 @@ python -m playwright install chromium           # ครั้งแรกคร
 
 | ตัวแปร | ค่าเริ่มต้น | ใช้ทำอะไร |
 |---|---|---|
-| `E2E_FRONTEND` / `E2E_API` | `http://localhost:4300` / `http://localhost:8082` | ที่อยู่หน้าเว็บ / backend |
+| `E2E_FRONTEND` / `E2E_API` | `http://localhost:4300` / `http://localhost:8082` | ที่อยู่หน้าเว็บ / backend (4300 ถูก IT Project ใช้อยู่ → `ng serve --port 4310` + `E2E_FRONTEND=http://localhost:4310`) |
 | `E2E_MOCK_LLM` / `E2E_MAILPIT` | `http://localhost:11501` / `http://localhost:8025` | Ollama จำลอง / Mailpit |
 | `E2E_PG_CONTAINER` | `mealrec-postgres` | container ของ Postgres |
 | `E2E_TEST_PASSWORD` / `E2E_TEST_NEW_PASSWORD` | สุ่มใหม่ทุกครั้ง (กฎ 9 ตัวของ backend) | รหัสผ่านของบัญชีทดสอบ |
@@ -78,6 +78,7 @@ bash run_suites.sh ui_random ui_spin2    # เฉพาะบางชุด
 | `ui_history`, `ui_dashboard`, `ui_dashboard_data`, `ui_trends` | ประวัติ, Dashboard, แนวโน้ม | |
 | `ui_non_meal` | ซ่อนเมนูที่ไม่ใช่มื้ออาหาร (app.non-meal): สุ่ม/แบนเนอร์/การ์ดหน้าแรก/แชต AI ไม่มีเมนูที่ซ่อน, แชตตอบปฏิเสธเมื่อขอของหวาน/เครื่องดื่ม/ค็อกเทล, pop-up ไม่มี "รสหวาน" (ค่าที่บันทึกไว้ยังอยู่), ค้นหาเพิ่มมื้อ + หน้ารายละเอียดยังเห็น | Ollama จำลอง |
 | `ui_bmi` | BMI ในหน้าโปรไฟล์ (ดู / ขณะพิมพ์ — ตรงกับ backend ที่ขอบเกณฑ์) + การ์ด BMI ใน Dashboard | |
+| `ui_admin` | ระบบแอดมิน (/admin): route guard (guest → login, ผู้ใช้ทั่วไป → หน้าหลัก), ลิงก์ "จัดการระบบ" เฉพาะแอดมิน, layout (แถบด้านข้าง/ช่วงวันที่/กระดิ่ง, ลิ้นชัก ☰ ที่ 390), สิทธิ์ API 401/403, ภาพทุกหน้าแอดมินที่ 1440/390 (`shots/admin/`) — `python ui_admin.py guard layout` = บางส่วน | |
 | `test_demo_script` | สคริปต์ข้อมูลสาธิต `scraper.processing.load.demo_analyses` (สร้าง/ลบ) | `backend/.env` (DB ผ่าน `scraper.db`) |
 
 `ui_responsive_audit` ไม่อยู่ใน `run_suites.sh` — เป็นเครื่องมือตรวจ ไม่ใช่ pass/fail: ถ่ายทุกหน้า/pop-up ที่ 360/390/768/1024/1440 (guest + login) วัด scroll แนวนอน ข้อความล้น ปุ่ม < 44px และตัวอักษร < 14px (เฉพาะมือถือ) รูปยืด pop-up ล้นจอ → `shots/responsive/<tag>/findings.json` + ภาพ. `python ui_responsive_audit.py before` / `after` (`--widths 360,390` = บางขนาด) ใช้ Ollama จำลอง

@@ -90,13 +90,14 @@ Special_Problem/      # working dir (branch: Natcha-Update)
     .env (ไม่ commit), .env.example
     src/main/java/com/food/backend/
       BackendApplication.java
-      api/{account, airecommend, analysis, auth, browse, common, dashboard, history, like, preference, profile, random}/   # controller + dto (account = /api/users/me, history = /api/users/me/history/*, dashboard = /api/users/me/dashboard, analysis = /api/analyses/*)
+      api/{account, admin, airecommend, analysis, auth, browse, common, dashboard, history, like, preference, profile, random}/   # controller + dto (account = /api/users/me, history = /api/users/me/history/*, dashboard = /api/users/me/dashboard, analysis = /api/analyses/*, admin = /api/admin/** ต้องเป็น ADMIN)
       config/          # *Properties (JWT, password reset, account, cloudinary, random spin/pick, recipe display/quality, analysis, llm), Security, OpenAPI
       domain/{activity, analysis, auth, ingredient, nutrition, preference, product, recipe, user}/
       exception/       # GlobalExceptionHandler + exception ต่อกรณี
       repository/
-      security/        # JWT filter/service, AuthPrincipal
-      service/{account, airecommend, analysis, auth, browse, dashboard, history, like, mail, preference, profile, random, recipe}/   # account = โปรไฟล์/อีเมล/รหัสผ่าน/รูป (Cloudinary)
+      security/        # JWT filter/service, AuthPrincipal, UserAccessService (role + ระงับบัญชี อ่านจาก DB ทุกคำขอ, cache 30 วิ)
+      service/{account, admin, airecommend, analysis, auth, browse, dashboard, history, like, mail, preference, profile, random, recipe}/   # account = โปรไฟล์/อีเมล/รหัสผ่าน/รูป (Cloudinary)
+        # admin/ = ระบบแอดมิน: AdminAuditService (admin_audit_log ค่าก่อน/หลัง), AdminBootstrapRunner (ตั้งแอดมินคนแรก), AdminDataStatusService (สถานะข้อมูล + กระดิ่ง)
         # analysis/ = กฎคำนวณ (AnalysisRules), รายการมื้อของวัน (DayMeals: ถูกใจ + เพิ่มเอง − ที่ลบ, user_meal_log), งาน async (AnalysisRunner), เมนูแนะนำ, คำแนะนำ (AdviceService + AdviceChecker ตรวจเนื้อหาหมู่อาหาร) + llm/ (LlmClient, Ollama)
         # airecommend/ = แชตแนะนำเมนู AI: ConditionParser (ข้อความ → เงื่อนไข), PoolBuilder (คัดกลุ่ม), RotationPicker (กันซ้ำ/วนรอบ),
         #                AiAnswerWriter (LLM เลือก + ตรวจ/template), AiChatService (โควตา, lock ต่อผู้ใช้, บันทึกประวัติ)
@@ -110,10 +111,10 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       recipe-quality/suspect-recipes.txt   # menu_id ที่ซ่อนจากการสุ่ม/แบนเนอร์ (app.recipe-quality.*)
       recipe-quality/non-meal-recipes.txt  # เมนูที่ไม่ใช่มื้ออาหาร — ซ่อนจากการแนะนำทุกจุด (app.non-meal.exclude สวิตช์เดียว; ค้นหาเพิ่มมื้อ/หน้ารายละเอียดยังเห็น;
                                            #  เครื่องมือรูปใช้ไฟล์+สวิตช์เดียวกัน) — สร้างด้วย scraper.processing.profiling.non_meal_recipes
-      db/migration/    # V1–V18 apply แล้ว (Flyway ตอน backend start; devtools apply ทันทีที่ save) — ล่าสุด:
+      db/migration/    # V1–V19 apply แล้ว (Flyway ตอน backend start; devtools apply ทันทีที่ save) — ล่าสุด:
         # V4 users_username · V5 normalize_usernames · V6 refresh_token_remember_me · V7 password_reset_otp
         # V8 users_email_unique_lower · V9 random_spin_and_food_preferences · V10 spin_history_guest_and_like_context
-        # V11 users_avatar · V12 otp_purpose_and_email_change_ticket · V13 ingredient_food_group · V14 eating_analysis · V15 ai_recommend · V16 user_meal_log_review_edits · V17 eating_analysis_demo_flag · V18 recipe_cdn_image
+        # V11 users_avatar · V12 otp_purpose_and_email_change_ticket · V13 ingredient_food_group · V14 eating_analysis · V15 ai_recommend · V16 user_meal_log_review_edits · V17 eating_analysis_demo_flag · V18 recipe_cdn_image · V19 admin_role_and_audit (users.role / suspended_at, admin_audit_log)
   frontend/            # Angular 19 (standalone components)
     src/environments/environment.ts   # สวิตช์ frontend: loadExternalMenuImages (false = ไม่โหลดรูปเมนูจาก aroifin.com)
     src/app/pages/
@@ -125,11 +126,12 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       recommend/ai-chat/        # แนะนำเมนูด้วย AI แบบแชต (/recommend/ai; /recommend และ /ask-ai redirect มาที่นี่)
       menu/menu-detail/         # หน้ารายละเอียดเมนู (/menu/:id) + ingredient-shop (กล่องเปรียบเทียบสินค้า Big C/Lotus's)
       analysis/{review/ (+ analysis-dialog, add-meal-dialog), processing/, result/, analysis-shared.css}   # /analysis/review|processing/:id|result/:id — ต้อง login
+      admin/{admin-layout (+ admin-header.css), admin-range.service, admin.routes, placeholder/}   # /admin/** (lazy, adminGuard ถาม /api/admin/me) — แถบด้านข้างแดงเข้ม, ช่วงวันที่, กระดิ่ง
       profile/{profile-layout, account/, profile-dashboard}   # /profile (บัญชีของฉัน), /profile/dashboard (?range=7d; + dashboard-trends = แนวโน้ม 7/30 วัน กราฟ SVG เขียนเอง) — ต้อง login; /profile/history → redirect /history
     src/app/shared/{auth-layout, navbar, food-preference-dialog, allergy-picker, user-avatar, confirm-dialog, otp-input, art-image, menu-image, guest-empty-state, auth-form.css}   # menu-image = รูปเมนูทุกจุด + ภาพสำรอง; allergy-picker = เลือกอาหารที่แพ้ (โปรไฟล์ + pop-up ความชอบ)
     src/app/{auth.service.ts, auth.interceptor.ts, auth.validators.ts, auth-return.service.ts,
              food-preference.service.ts, random-spin.service.ts, recipe.service.ts,
-             account.service.ts, profile.validators.ts, auth.guard.ts, logout.service.ts, history.service.ts, analysis.service.ts, dashboard.service.ts, ai-recommend.service.ts,
+             account.service.ts, profile.validators.ts, auth.guard.ts, admin.guard.ts, admin.service.ts, logout.service.ts, history.service.ts, analysis.service.ts, dashboard.service.ts, ai-recommend.service.ts,
              app.component.ts, app.routes.ts, app.config.ts}
     public/images/{banner, food-types, main}/
   recipe_images/       # รูปเมนูของเรา (แทนรูป aroifin) — README.md วิธีใช้; checklist.xlsx + manifest.csv เข้า git,
@@ -162,7 +164,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
     `wongnai.com/_api/v1.6/cooking/recipes` — ปัจจุบันแหล่งหลักคือ Aroifin แทน)
 - **Output / DB**: ข้อมูล clean+match โหลดเข้า Postgres แล้ว (Phase 3, `db_loader`); แก้รายเมนูภายหลังด้วย
   `recipe_refresh` (คง `menu_id` เพราะ likes/history ผูก ON DELETE CASCADE)
-- **Backend**: Flyway **V1–V18** — 25 ตาราง (+ email_change_ticket, ingredient_food_group, eating_analysis, eating_analysis_meal, eating_analysis_recommendation, ai_recommend_history, ai_chat_usage): `users, refresh_tokens, password_reset_otp, password_reset_token,
+- **Backend**: Flyway **V1–V19** — 25 ตาราง (+ email_change_ticket, ingredient_food_group, eating_analysis, eating_analysis_meal, eating_analysis_recommendation, ai_recommend_history, ai_chat_usage): `users, refresh_tokens, password_reset_otp, password_reset_token,
   user_preference, recipe, recipe_step, ingredient_master, recipe_ingredient, food_item, food_nutrition_serving,
   ingredient_food_mapping, product, user_activity_log, user_meal_log, user_recipe_likes, random_spin_usage,
   random_spin_history`. มี JWT auth (+ refresh/remember me, forgot password OTP), Browse/Search API, Profile API,
@@ -278,6 +280,8 @@ cd backend && ./mvnw -B -ntp compile
 cd backend && ./mvnw -B -ntp test          # + รายงาน coverage JaCoCo → backend/target/site/jacoco/jacoco.xml (SonarQube: docs/sonarqube/README.md)
 #   เทสต์ที่สร้างผู้ใช้ใน DB จริงต้องลบเองใน @AfterEach ด้วย support/TestUsers.delete(...) + sweep(prefix) (ลบตัวนับโควตา/OTP ที่ไม่มี FK ด้วย)
 cd backend && ./mvnw -B -ntp spring-boot:run
+# ตั้งแอดมินคนแรก (username ที่สมัครไว้แล้ว — ไม่มีหน้าสมัครเป็นแอดมิน): ไม่เปิดเว็บเซิร์ฟเวอร์, บันทึก audit log แล้วปิดเอง (exit 1 = ไม่พบ/ถูกระงับ)
+cd backend && ./mvnw -q spring-boot:run -Dspring-boot.run.arguments="--app.admin.grant=<username>"
 
 # ชุดเทสต์ e2e (API + Playwright) — tests/e2e/ (วิธีเปิด backend 8082 / frontend 4300 / mock LLM / Mailpit ดู tests/e2e/README.md)
 #   ทุกชุดเรียก test_cleanup.track(R) — ลบบัญชี/ข้อมูลของรอบนั้นตอนจบแม้ล้มกลางทาง; ไม่มี secret ในโค้ด (ค่าอยู่ใน e2e_config.py / env)
@@ -311,7 +315,7 @@ docker exec -it mealrec-postgres psql -U mealrec_user -d mealrec
 | Backend (Spring Boot) | 8080 | backend ที่เจ้าของรันเอง |
 | Backend สำหรับเทสต์ (agent) | 8082 | `spring-boot:run --server.port=8082` ระหว่างรันเทสต์ API/Playwright แล้วปิด |
 | Frontend (`ng serve`) | 4200 | dev server ของเจ้าของ (proxy /api → 8080) |
-| Frontend สำหรับเทสต์ (agent) | 4300 | `ng serve --port 4300` + proxy /api → 8082 |
+| Frontend สำหรับเทสต์ (agent) | 4300 / **4310** | `ng serve --port 4310` + proxy /api → 8082 (4300 อาจถูก IT Project ใช้ — ตั้ง `E2E_FRONTEND=http://localhost:4310`) |
 | Ollama (LLM) | 11434 | qwen3.5:9b เขียนคำแนะนำ (`OLLAMA_BASE_URL`) |
 | Ollama จำลองสำหรับเทสต์ (agent) | 11501 | `tests/e2e/mock_ollama.py` — backend เทสต์ 8082 ชี้ด้วย `OLLAMA_BASE_URL` |
 | เครื่องมือเลือกรูปเมนู (`scraper.processing.images.picker`) | 8770 | หน้าเว็บในเครื่องให้เจ้าของเลือกรูปจาก Unsplash/Pixabay (127.0.0.1 เท่านั้น) |

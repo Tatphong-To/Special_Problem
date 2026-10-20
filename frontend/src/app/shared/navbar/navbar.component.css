@@ -140,6 +140,7 @@
 .dropdown-item.danger{ color:#E53935; }
 .item-icon{ width:24px; height:24px; flex:none; fill:#1F2D4D; }
 .dropdown-item.danger .item-icon{ fill:none; stroke:#E53935; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.item-icon .item-tick{ fill:none; stroke:#fff; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
 /* ---------- ปุ่ม ☰ (แสดงเฉพาะจอ ≤ 767px) ---------- */
 .menu-toggle{

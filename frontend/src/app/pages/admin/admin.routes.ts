@@ -1,0 +1,25 @@
+import { Routes } from '@angular/router';
+import { AdminLayoutComponent } from './admin-layout.component';
+import { AdminPlaceholderComponent } from './placeholder/admin-placeholder.component';
+
+/**
+ * /admin/** (lazy — ผู้ใช้ทั่วไปไม่ต้องโหลด). adminGuard ใน app.routes ตรวจกับ backend ก่อนเข้า.
+ * data: title / subtitle = หัวหน้า, range = แสดงตัวเลือกช่วงวันที่
+ */
+export const ADMIN_ROUTES: Routes = [
+  {
+    path: '',
+    component: AdminLayoutComponent,
+    children: [
+      { path: '', component: AdminPlaceholderComponent,
+        data: { title: 'แดชบอร์ดผู้ดูแลระบบ', subtitle: 'ภาพรวมการใช้งานและข้อมูลของระบบ Kinrai', range: true } },
+      { path: 'users', component: AdminPlaceholderComponent, data: { title: 'ผู้ใช้', subtitle: 'รายชื่อและสถานะบัญชี' } },
+      { path: 'menus', component: AdminPlaceholderComponent, data: { title: 'ข้อมูลอาหาร', subtitle: 'เมนู รูป และการซ่อนเมนู' } },
+      { path: 'analysis', component: AdminPlaceholderComponent,
+        data: { title: 'ภาพรวมการวิเคราะห์', subtitle: 'สถิติรวมแบบไม่ระบุตัวตน', range: true } },
+      { path: 'audit', component: AdminPlaceholderComponent, data: { title: 'ประวัติการแก้ไข', subtitle: 'ทุกการแก้ไขของผู้ดูแลระบบ' } },
+      { path: 'settings', component: AdminPlaceholderComponent, data: { title: 'ตั้งค่า', subtitle: 'โควตาและการแสดงเมนู' } },
+      { path: '**', redirectTo: '' }
+    ]
+  }
+];

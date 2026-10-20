@@ -13,7 +13,8 @@ import java.util.UUID;
  * ข้อมูลหน้า "บัญชีของฉัน" — ไม่มีรหัสผ่าน/hash. ค่าที่ยังไม่มี = null (frontend แสดง "-").
  * allergies = อาหารที่แพ้ {keys, custom} (ไม่มี → ว่างทั้งคู่ ไม่ใช่ null).
  * bmi = จากน้ำหนัก/ส่วนสูงในโปรไฟล์ ด้วยสูตร/เกณฑ์เดียวกับผลวิเคราะห์ (AnalysisRules, analysis-rules.yml) — ไม่มีค่าใดค่าหนึ่ง → null;
- * bmiScale = เกณฑ์ทั้งหมด (หน้าเว็บจัดระดับค่าที่คำนวณขณะพิมพ์). สองช่องนี้ต่อท้าย — client เดิมไม่กระทบ
+ * bmiScale = เกณฑ์ทั้งหมด (หน้าเว็บจัดระดับค่าที่คำนวณขณะพิมพ์). สองช่องนี้ต่อท้าย — client เดิมไม่กระทบ.
+ * role (V19) = USER | ADMIN — navbar ใช้แสดงลิงก์ "จัดการระบบ"
  */
 public record AccountResponse(
         UUID id,
@@ -27,7 +28,8 @@ public record AccountResponse(
         String avatarUrl,
         Allergies allergies,
         Bmi bmi,
-        List<BmiCategory> bmiScale
+        List<BmiCategory> bmiScale,
+        String role
 ) {
     /** value ทศนิยม 1 ตำแหน่ง, category = ป้ายระดับ, tone = good / warn / bad */
     public record Bmi(BigDecimal value, String category, String tone) {
@@ -38,7 +40,7 @@ public record AccountResponse(
         return new AccountResponse(u.getId(), u.getUsername(), u.getEmail(), u.getDisplayName(), u.getAge(),
                 u.getGender(), strip(u.getWeightKg()), strip(u.getHeightCm()), u.getAvatarUrl(),
                 Allergies.parse(u.getAllergies(), null),
-                b == null ? null : new Bmi(b.value(), b.category(), b.tone()), rules.bmiScale());
+                b == null ? null : new Bmi(b.value(), b.category(), b.tone()), rules.bmiScale(), u.getRole());
     }
 
     /** NUMERIC(5,2) → 60.00 แสดงเป็น 60, 60.50 เป็น 60.5 */

@@ -42,6 +42,7 @@ export class NavbarComponent {
         this.menuOpen = false;
         this.navOpen = false;
       });
+    this.authService.syncRole();
     // ออกจากระบบแล้วปุ่มหาย → ปิดเมนูด้วย
     effect(() => {
       if (!this.authService.currentUser()) this.menuOpen = false;
@@ -97,6 +98,12 @@ export class NavbarComponent {
   goToProfile(): void {
     this.closeMenu(false);
     void this.router.navigate(['/profile']);
+  }
+
+  /** เฉพาะแอดมิน (backend ตรวจ role อีกชั้นที่ /api/admin/**) */
+  goToAdmin(): void {
+    this.closeMenu(false);
+    void this.router.navigate(['/admin']);
   }
 
   logoutFromMenu(): void {

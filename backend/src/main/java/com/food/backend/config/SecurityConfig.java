@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.food.backend.exception.ErrorResponse;
 import com.food.backend.security.JwtAuthenticationFilter;
 import com.food.backend.security.JwtService;
+import com.food.backend.security.UserAccessService;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -28,10 +29,12 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JwtService jwtService;
+    private final UserAccessService userAccess;
     private final ObjectMapper objectMapper;
 
-    public SecurityConfig(JwtService jwtService, ObjectMapper objectMapper) {
+    public SecurityConfig(JwtService jwtService, UserAccessService userAccess, ObjectMapper objectMapper) {
         this.jwtService = jwtService;
+        this.userAccess = userAccess;
         this.objectMapper = objectMapper;
     }
 
@@ -55,13 +58,15 @@ public class SecurityConfig {
                         // /error ต้อง permit ไม่งั้น error dispatch (404/500) ทุกอันบน path ที่ต้อง auth
                         // จะกลายเป็น 401 บัง status จริง
                         .requestMatchers("/error").permitAll()
+                        // ระบบแอดมิน (V19): role อ่านจาก DB ทุกคำขอ (JwtAuthenticationFilter) — ไม่ login 401, ผู้ใช้ทั่วไป 403
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(jsonEntryPoint())
                         .accessDeniedHandler(jsonAccessDeniedHandler())
                 )
-                .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new JwtAuthenticationFilter(jwtService, userAccess), UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
 

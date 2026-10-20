@@ -2176,3 +2176,27 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   ที่ใช้ docker มีแค่ `docker exec <mealrec-postgres> psql` (เทสต์ e2e / scraper.db / run_suites.sh นับบัญชี), `docker exec ... pg_dump`
   (สำรองก่อน recipe_images --commit) และ `docker stop kinrai-mailpit-test` (Mailpit ของเทสต์ ไม่ใช่ DB) → ไม่มีอะไรต้องแก้;
   การลบใน log Docker จึงมาจากคำสั่ง compose ที่รันด้วยมือ/เครื่องมือนอกโปรเจกต์ (ดูหัวข้อก่อนหน้า)
+
+## 2026-10-21 (ระบบแอดมิน ขั้น 1: พื้นฐานและความปลอดภัย)
+- [V19__admin_role_and_audit.sql] users.role (USER/ADMIN ค่าเริ่มต้น USER, CHECK), users.suspended_at, ตาราง admin_audit_log
+  (admin_id → users ON DELETE SET NULL, action, target_type, target_id, before/after jsonb, reason, created_at). สำรองก่อน apply:
+  database/backup/mealrec_before_V19_admin_20261021_035954.dump
+- [security/UserAccessService + JwtAuthenticationFilter + SecurityConfig] role และการระงับอ่านจาก DB ทุกคำขอ (cache 30 วิ, evict เมื่อแอดมินแก้) —
+  ไม่เชื่อค่าใน JWT: เปลี่ยน role / ระงับมีผลทันทีแม้ token ยังไม่หมดอายุ. `/api/admin/**` hasRole ADMIN → ไม่ login 401, ผู้ใช้ทั่วไป 403;
+  บัญชีที่ระงับ = anonymous (token เดิมได้ 401)
+- [AuthService] login บัญชีที่ระงับ → 403 ACCOUNT_SUSPENDED (เฉพาะเมื่อรหัสผ่านถูก — รหัสผิดยังเป็น INVALID_CREDENTIALS), refresh → 401;
+  TokenResponse.user และ /api/users/me มี role (navbar แสดงลิงก์ "จัดการระบบ")
+- [service/admin] AdminAuditService (บันทึกใน transaction เดียวกับการแก้ — MANDATORY), AdminBootstrapRunner: ตั้งแอดมินคนแรกจาก username
+  ที่มีอยู่ `./mvnw -q spring-boot:run -Dspring-boot.run.arguments="--app.admin.grant=<username>"` (ไม่เปิดเว็บเซิร์ฟเวอร์, audit admin_id=null,
+  exit 1 = ไม่พบ/ถูกระงับ), AdminDataStatusService (สถานะข้อมูล + กระดิ่ง: เมนูที่แนะนำแต่ไม่มีรูป, ราคาสินค้าเกิน 30 วัน —
+  product.scraped_at ว่างทั้งตารางจึงใช้ created_at, วัตถุดิบที่ไม่มีหมู่อาหาร)
+- [api/admin] GET /api/admin/me, /api/admin/notifications, /api/admin/data-status
+- [frontend] admin.guard (ถาม /api/admin/me ไม่เชื่อ role ในเบราว์เซอร์; ไม่ login → /login?returnUrl, ไม่ใช่แอดมิน → /home),
+  admin.service, AuthUser.role + syncRole() (session เก่าที่ไม่มี role), เมนูผู้ใช้ "จัดการระบบ" เฉพาะแอดมิน;
+  pages/admin: layout ตาม mockup (แถบด้านข้างแดงเข้ม + โลโก้, เมนู 6 รายการ, หัวหน้า = ชื่อหน้า / ช่วงวันที่ 7·30·90·กำหนดเอง /
+  กระดิ่ง / ชื่อแอดมิน; ≤1023px ลิ้นชัก ☰, จอกว้าง ☰ ย่อแถบ), route lazy /admin/** (หน้าที่ยังไม่ทำ = placeholder)
+- [tests] AdminAccessTest (ทุก endpoint ใต้ /api/admin อ่านจาก RequestMappingHandlerMapping: 401/403, role จาก DB, ระงับแล้ว login/refresh/token
+  เดิมไม่ได้), AdminBootstrapRunnerTest; support/AdminFixtures; TestUsers + e2e test_cleanup ลบ admin_audit_log ของบัญชีทดสอบ;
+  e2e ui_admin.py (ใหม่, frontend 4310)
+- เทสต์: backend 349/349 · ng build ผ่าน · check:breakpoints ผ่าน · e2e ui_admin 51/51 (ภาพ 1440/390 ทุกหน้า), ui_usermenu 27/27,
+  ui_navbar_mobile 48/48

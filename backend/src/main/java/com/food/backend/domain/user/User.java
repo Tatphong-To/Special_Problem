@@ -78,6 +78,14 @@ public class User {
     @Column(name = "food_preferences", columnDefinition = "jsonb")
     private List<String> foodPreferences;
 
+    /** V19: USER | ADMIN (ดู {@link Role}) — ตรวจจาก DB ทุกคำขอผ่าน UserAccessService ไม่เชื่อค่าใน JWT */
+    @Column(nullable = false, length = 10)
+    private String role = Role.USER.name();
+
+    /** V19: ไม่ null = ถูกระงับ (login / refresh / access token ใช้ไม่ได้) */
+    @Column(name = "suspended_at")
+    private OffsetDateTime suspendedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
