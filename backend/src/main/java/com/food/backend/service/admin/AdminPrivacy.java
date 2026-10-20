@@ -65,20 +65,30 @@ public final class AdminPrivacy {
         return BigDecimal.valueOf(pct).setScale(1, RoundingMode.HALF_UP).doubleValue();
     }
 
-    /** ช่องดิบของสัดส่วน (จำนวนจริง — ใช้ภายใน ไม่ส่งออก) */
-    public record RawSlice(String key, String label, long count) {
+    /**
+     * ช่องดิบของสัดส่วน (จำนวนจริง — ใช้ภายใน ไม่ส่งออก). people = จำนวนคนในช่อง (ตัดสินการซ่อน) — นับคนอยู่แล้วใช้ค่าเดียวกับ count
+     */
+    public record RawSlice(String key, String label, long count, long people) {
+        public RawSlice(String key, String label, long count) {
+            this(key, label, count, count);
+        }
     }
 
     /**
-     * สัดส่วนที่ผ่านกติกา: ช่อง < 5 ซ่อน; ถูกซ่อนช่องเดียว → ซ่อนช่องที่เล็กที่สุดที่เหลือด้วย.
-     * percent คิดจากยอดรวมจริง (เฉพาะช่องที่แสดง) — ยอดรวม < 5 → ซ่อนทุกช่อง
+     * สัดส่วนที่ผ่านกติกา: ช่องที่มีคน < 5 ซ่อน; ถูกซ่อนช่องเดียว → ซ่อนช่องที่เล็กที่สุดที่เหลือด้วย.
+     * percent คิดจากยอดรวมจริง (เฉพาะช่องที่แสดง) — คนรวม < 5 → ซ่อนทุกช่อง
      */
     public static List<Slice> breakdown(List<RawSlice> raw) {
+        return breakdown(raw, raw.stream().mapToLong(RawSlice::people).sum());
+    }
+
+    /** @param people จำนวนคนทั้งหมด (ไม่ซ้ำ) — คนเดียวอยู่ได้หลายช่อง เช่น ระดับคะแนนของหลายวัน */
+    public static List<Slice> breakdown(List<RawSlice> raw, long people) {
         long total = raw.stream().mapToLong(RawSlice::count).sum();
         boolean[] hide = new boolean[raw.size()];
         int hiddenCount = 0;
         for (int i = 0; i < raw.size(); i++) {
-            hide[i] = total < MIN_GROUP || raw.get(i).count() < MIN_GROUP;
+            hide[i] = people < MIN_GROUP || raw.get(i).people() < MIN_GROUP;
             if (hide[i]) hiddenCount++;
         }
         if (hiddenCount == 1) {

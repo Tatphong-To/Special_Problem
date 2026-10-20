@@ -4,7 +4,7 @@
 ภาพหน้าจอ: tests/e2e/shots/admin/<หน้า>_<กว้าง>.png
 """
 import e2e_config
-import os, random, subprocess, sys
+import json, os, random, subprocess, sys
 import requests
 from playwright.sync_api import sync_playwright
 import stub_images  # noqa: F401 — ดักคำขอไป aroifin.com (AGENTS.md §4.9)
@@ -97,10 +97,13 @@ def seed_population():
         uid = f"(SELECT id FROM users WHERE username = '{name}')"
         for day in range(i % 4, 7, 2):
             score = 55 + (i * 7 + day * 3) % 40
+            level = "EXCELLENT" if score >= 80 else "GOOD" if score >= 60 else "FAIR"
+            miss = ["vitamin"] if i < 9 else ["vitamin", "mineral"] if i < 12 else ["fat"]
+            groups = json.dumps({"missing": miss, "present": [g for g in ("protein", "carb", "mineral", "vitamin", "fat") if g not in miss]})
             sql(f"""INSERT INTO eating_analysis (user_id, analysis_date, status, step, weight_kg, height_cm, age, gender,
-                    total_score, score_beneficial, score_limit, score_sweet_fat_salt, score_pattern, food_groups, created_at, finished_at)
+                    total_score, score_beneficial, score_limit, score_sweet_fat_salt, score_pattern, level, food_groups, created_at, finished_at)
                     VALUES ({uid}, (now() AT TIME ZONE 'Asia/Bangkok')::date - {day}, 'DONE', 3, 60, 165, 30, 'female',
-                    {score}, {score - 3 * (score // 4)}, {score // 4}, {score // 4}, {score // 4}, '{{"protein": 2, "carb": 1}}', now() - interval '{day} days', now() - interval '{day} days')""")
+                    {score}, {score - 3 * (score // 4)}, {score // 4}, {score // 4}, {score // 4}, '{level}', '{groups}', now() - interval '{day} days', now() - interval '{day} days')""")
         for k in range(1 + i % 3):
             rid = recipes[(i + k) % len(recipes)]
             sql(f"INSERT INTO random_spin_history (user_id, recipe_id, created_at) VALUES ({uid}, '{rid}', now() - interval '{k} days')")
@@ -292,6 +295,56 @@ with sync_playwright() as p:
         page.wait_for_timeout(500)
         check("390: ภาพรวมไม่มี scroll แนวนอน", no_hscroll(page))
         page.screenshot(path=os.path.join(SHOTS, "overview_seeded_390.png"), full_page=True)
+        ctx.close()
+
+    # ---------- ภาพรวมการวิเคราะห์ (/admin/analysis) ----------
+    if want("analysis"):
+        seed_population()
+        ctx = b.new_context(viewport={"width": 1440, "height": 900})
+        page = ctx.new_page()
+        login(page, ADMIN)
+        page.goto(f"{BASE}/admin/analysis", wait_until="domcontentloaded")
+        page.wait_for_selector(".summary .num")
+        page.click(".range-btn")
+        page.locator(".preset", has_text="7 วันล่าสุด").click()
+        page.wait_for_load_state("networkidle")
+        page.wait_for_timeout(500)
+        nums = page.locator(".summary .num").all_inner_texts()
+        check("วิเคราะห์: การ์ดสรุป 3 ใบมีตัวเลข (ผู้ใช้ ≥ 5 คน)", len(nums) == 3 and all(n.strip()[0].isdigit() for n in nums), nums)
+        areas = page.locator(".card:has-text('คะแนนเฉลี่ยแต่ละด้าน') .bars li").all_inner_texts()
+        check("วิเคราะห์: คะแนนเฉลี่ย 4 ด้าน / 25", len(areas) == 4 and all("/ 25" in a for a in areas), areas)
+        levels = page.locator(".card:has-text('สัดส่วนระดับคะแนน') .bars li").all_inner_texts()
+        check("วิเคราะห์: ระดับคะแนน 4 ระดับ (มีป้ายข้อความ)", len(levels) == 4 and any("ดี" in l for l in levels), levels)
+        missing = page.locator(".ranked li").all_inner_texts()
+        check("วิเคราะห์: หมู่อาหารที่ขาด 5 หมู่ เรียงอันดับ", len(missing) == 5 and missing[0].startswith("1"), missing[:2])
+        check("วิเคราะห์: กราฟแนวโน้มมีเส้น", (page.get_attribute(".trend path.line", "d") or "").startswith("M"))
+        body = page.inner_text("main")
+        check("วิเคราะห์: ไม่มีชื่อผู้ใช้ / อีเมล", "@" not in body and f"AdmPop00{R}" not in body)
+        page.screenshot(path=os.path.join(SHOTS, "analysis_seeded_1440.png"), full_page=True)
+
+        # ช่วงที่ไม่มีข้อมูล → น้อยกว่า 5 ทุกตัวเลข
+        page.click(".range-btn")
+        page.fill(".range-pop input[name=from]", "2025-03-01")
+        page.fill(".range-pop input[name=to]", "2025-03-07")
+        page.click(".range-pop .apply")
+        page.wait_for_load_state("networkidle")
+        page.wait_for_timeout(500)
+        nums = page.locator(".summary .num").all_inner_texts()
+        check("วิเคราะห์: ช่วงที่มีผู้ใช้ < 5 → 'น้อยกว่า 5' ทุกการ์ด", all("น้อยกว่า 5" in n for n in nums), nums)
+        check("วิเคราะห์: ระดับคะแนนเป็นแถบลายทั้งหมด", page.locator(".fill.hatched").count() >= 4)
+        page.click(".range-btn")
+        page.locator(".preset", has_text="7 วันล่าสุด").click()
+        ctx.close()
+
+        ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        page = ctx.new_page()
+        login(page, ADMIN)
+        page.goto(f"{BASE}/admin/analysis", wait_until="domcontentloaded")
+        page.wait_for_selector(".summary .num")
+        page.wait_for_load_state("networkidle")
+        page.wait_for_timeout(400)
+        check("390: วิเคราะห์ไม่มี scroll แนวนอน", no_hscroll(page))
+        page.screenshot(path=os.path.join(SHOTS, "analysis_seeded_390.png"), full_page=True)
         ctx.close()
 
     # ---------- ข้อมูลอาหาร (/admin/menus) ----------
@@ -528,7 +581,7 @@ with sync_playwright() as p:
 # ---------- API: สิทธิ์ ----------
 if want("api"):
     for path in ["/api/admin/me", "/api/admin/notifications", "/api/admin/data-status", "/api/admin/overview", "/api/admin/menus",
-                 "/api/admin/users"]:
+                 "/api/admin/users", "/api/admin/analysis"]:
         check(f"API {path}: ไม่ login 401", requests.get(API + path).status_code == 401)
         check(f"API {path}: ผู้ใช้ทั่วไป 403", requests.get(API + path, headers=hdr(USER)).status_code == 403)
         check(f"API {path}: แอดมิน 200", requests.get(API + path, headers=hdr(ADMIN)).status_code == 200)

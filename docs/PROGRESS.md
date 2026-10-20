@@ -2261,3 +2261,15 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - [tests] AdminUserTest 5 (รายชื่อไม่มีข้อมูลสุขภาพ + อีเมลปิด, ระงับ → login 403 / refresh 401 / token เดิม 401 แล้วเปิดกลับ, ห้ามระงับตัวเอง,
   role มีผลทันที, แอดมินคนสุดท้าย — ลด role แอดมินอื่นใน transaction ของเทสต์แล้ว rollback ไม่แตะบัญชีจริง); e2e ui_admin ส่วน users 13/13
 - เทสต์: backend admin + access 9/9 (ทั้งชุด 366/366 รวมโค้ดขั้นนี้แล้ว) · ng build ผ่าน · e2e ui_admin users 13/13, shots 24/24
+
+## 2026-10-21 (ระบบแอดมิน ขั้น 5: ภาพรวมการวิเคราะห์ /admin/analysis)
+- [service/admin/AdminAnalysisService + GET /api/admin/analysis?from&to] สถิติรวมไม่ระบุตัวจากผลวิเคราะห์ล่าสุดของแต่ละคนต่อวัน (DONE,
+  ไม่นับ is_demo / @example.com): จำนวนคน, จำนวนผล, คะแนนเฉลี่ยรวม + 4 ด้าน (ชื่อด้านจาก AnalysisService.CATEGORY_LABELS — ตรงกับหน้าผล),
+  สัดส่วนระดับคะแนน (ระดับจาก analysis-rules.yml), หมู่อาหารที่ขาดบ่อยที่สุด (% ของคนที่ขาดอย่างน้อย 1 วัน เรียงมากไปน้อย),
+  แนวโน้มคะแนนเฉลี่ยรายวัน. ทุกตัวเลขใช้กติกา "น้อยกว่า 5" ตามจำนวนคน — AdminPrivacy.RawSlice มี people แยกจาก count
+  + breakdown(raw, คนทั้งหมดไม่ซ้ำ)
+- [frontend pages/admin/analysis] การ์ดสรุป 3 ใบ, แถบคะแนน 4 ด้าน (/ 25), ระดับคะแนน (สี + ป้ายข้อความ, ที่ซ่อน = แถบลาย),
+  หมู่ที่ขาด, กราฟเส้น SVG (วันที่ผู้ใช้ < 5 = เว้นว่าง) + ตาราง; ตามช่วงวันที่บนหัวหน้า
+- [tests] AdminAnalysisTest 2 (ช่วง 2025-02: 4 คน = ซ่อนทุกตัวเลข, 5 คน = ค่าเฉลี่ยตรง, ระดับ/หมู่ที่มีคน < 5 ซ่อน, demo/@example.com
+  ไม่นับ, ไม่มีข้อมูลรายคน, ช่วงผิด 400); e2e ui_admin ส่วน analysis 9/9 (seed ใส่ level + food_groups.missing แล้ว)
+- เทสต์: backend admin (Analysis/Privacy/Overview) 12/12 · ng build ผ่าน · e2e ui_admin analysis 9/9

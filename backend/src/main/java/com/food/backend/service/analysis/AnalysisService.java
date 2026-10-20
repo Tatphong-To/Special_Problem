@@ -47,7 +47,8 @@ public class AnalysisService {
     private static final Map<String, String> CATEGORY_ICONS = Map.of(
             AnalysisProperties.BENEFICIAL, "🥗", AnalysisProperties.LIMIT, "🍟",
             AnalysisProperties.SWEET_FAT_SALT, "🧂", AnalysisProperties.PATTERN, "🍽️");
-    private static final Map<String, String> CATEGORY_LABELS = Map.of(
+    /** ชื่อด้านคะแนน (หน้าผลวิเคราะห์ + ภาพรวมการวิเคราะห์ของแอดมิน) */
+    public static final Map<String, String> CATEGORY_LABELS = Map.of(
             AnalysisProperties.BENEFICIAL, "การกินอาหารที่มีประโยชน์", AnalysisProperties.LIMIT, "การกินอาหารที่ควรจำกัด",
             AnalysisProperties.SWEET_FAT_SALT, "หวาน มัน เค็ม", AnalysisProperties.PATTERN, "รูปแบบการกิน");
 

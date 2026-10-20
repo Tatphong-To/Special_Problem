@@ -193,6 +193,19 @@ export interface AdminUserPage {
   counts: { all: number; active: number; suspended: number; admins: number };
 }
 
+export interface AnalysisOverview {
+  from: string;
+  to: string;
+  people: Metric;
+  analyses: Metric;
+  averageTotal: Metric;
+  areas: { key: string; label: string; average: Metric; max: number }[];
+  levels: Slice[];
+  missingGroups: { key: string; label: string; people: Metric; percent: number | null }[];
+  trend: { date: string; average: Metric; analyses: Metric }[];
+  maxPerArea: number;
+}
+
 /**
  * API ของระบบแอดมิน (/api/admin/**) — backend ตรวจ role ADMIN ทุกคำขอ (ไม่ login 401, ผู้ใช้ทั่วไป 403).
  * ข้อมูลทุกตัวมาจาก DB จริง; จำนวนคนที่น้อยกว่า 5 มาเป็น { value: null, label: 'น้อยกว่า 5' }
@@ -258,6 +271,10 @@ export class AdminService {
 
   setUserRole(id: string, role: 'USER' | 'ADMIN', reason: string) {
     return this.http.put<AdminUserRow>(`/api/admin/users/${id}/role`, { role, reason });
+  }
+
+  analysis(from: string, to: string) {
+    return this.http.get<AnalysisOverview>('/api/admin/analysis', { params: { from, to } });
   }
 
   dataStatus() {

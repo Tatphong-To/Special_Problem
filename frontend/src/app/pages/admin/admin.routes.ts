@@ -4,6 +4,7 @@ import { AdminPlaceholderComponent } from './placeholder/admin-placeholder.compo
 import { AdminOverviewComponent } from './overview/admin-overview.component';
 import { AdminMenusComponent } from './menus/admin-menus.component';
 import { AdminUsersComponent } from './users/admin-users.component';
+import { AdminAnalysisComponent } from './analysis/admin-analysis.component';
 
 /**
  * /admin/** (lazy — ผู้ใช้ทั่วไปไม่ต้องโหลด). adminGuard ใน app.routes ตรวจกับ backend ก่อนเข้า.
@@ -18,7 +19,7 @@ export const ADMIN_ROUTES: Routes = [
         data: { title: 'แดชบอร์ดผู้ดูแลระบบ', subtitle: 'ภาพรวมการใช้งานและข้อมูลของระบบ Kinrai', range: true } },
       { path: 'users', component: AdminUsersComponent, data: { title: 'ผู้ใช้', subtitle: 'รายชื่อและสถานะบัญชี' } },
       { path: 'menus', component: AdminMenusComponent, data: { title: 'ข้อมูลอาหาร', subtitle: 'เมนู รูป และการซ่อนเมนู' } },
-      { path: 'analysis', component: AdminPlaceholderComponent,
+      { path: 'analysis', component: AdminAnalysisComponent,
         data: { title: 'ภาพรวมการวิเคราะห์', subtitle: 'สถิติรวมแบบไม่ระบุตัวตน', range: true } },
       { path: 'audit', component: AdminPlaceholderComponent, data: { title: 'ประวัติการแก้ไข', subtitle: 'ทุกการแก้ไขของผู้ดูแลระบบ' } },
       { path: 'settings', component: AdminPlaceholderComponent, data: { title: 'ตั้งค่า', subtitle: 'โควตาและการแสดงเมนู' } },

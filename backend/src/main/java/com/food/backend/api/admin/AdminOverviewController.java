@@ -1,5 +1,7 @@
 package com.food.backend.api.admin;
 
+import com.food.backend.service.admin.AdminAnalysisService;
+import com.food.backend.service.admin.AdminAnalysisService.AnalysisOverview;
 import com.food.backend.service.admin.AdminDataStatusService;
 import com.food.backend.service.admin.AdminDataStatusService.DataStatus;
 import com.food.backend.service.admin.AdminDataStatusService.Notification;
@@ -14,19 +16,28 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.Clock;
 import java.util.List;
 
-/** หน้าหลักแอดมิน: สถานะข้อมูล (อ่านอย่างเดียว) + กระดิ่งเรื่องที่ต้องจัดการ */
+/** หน้าหลักแอดมิน + ภาพรวมการวิเคราะห์: สถานะข้อมูล (อ่านอย่างเดียว), กระดิ่งเรื่องที่ต้องจัดการ, สถิติรวม */
 @RestController
 @Tag(name = "Admin")
 public class AdminOverviewController {
 
     private final AdminDataStatusService dataStatus;
     private final AdminOverviewService overview;
+    private final AdminAnalysisService analysis;
     private final Clock clock;
 
-    public AdminOverviewController(AdminDataStatusService dataStatus, AdminOverviewService overview, Clock clock) {
+    public AdminOverviewController(AdminDataStatusService dataStatus, AdminOverviewService overview,
+                                   AdminAnalysisService analysis, Clock clock) {
         this.dataStatus = dataStatus;
         this.overview = overview;
+        this.analysis = analysis;
         this.clock = clock;
+    }
+
+    /** ภาพรวมการวิเคราะห์ (สถิติรวมไม่ระบุตัว) — from / to แบบเดียวกับ /overview */
+    @GetMapping("/api/admin/analysis")
+    public AnalysisOverview analysis(@RequestParam(required = false) String from, @RequestParam(required = false) String to) {
+        return analysis.overview(AdminRange.parse(from, to, clock));
     }
 
     /** from / to = YYYY-MM-DD เวลาไทย รวมทั้งสองวัน (ไม่ส่ง = 7 วันล่าสุด; ผิดรูปแบบ / เกิน 366 วัน → 400) */
