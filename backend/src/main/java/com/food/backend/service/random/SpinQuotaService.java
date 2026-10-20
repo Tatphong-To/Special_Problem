@@ -50,6 +50,22 @@ public class SpinQuotaService {
         this.clock = clock;
     }
 
+    /** โควตาที่แอดมินตั้ง (app_setting) — ไม่มี (เทสต์) = ค่าจาก application.yml */
+    private com.food.backend.service.admin.AppSettings settings;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setSettings(com.food.backend.service.admin.AppSettings settings) {
+        this.settings = settings;
+    }
+
+    private int userLimit() {
+        return settings == null ? props.userDailyLimit() : settings.randomUserLimit();
+    }
+
+    private int guestLimit() {
+        return settings == null ? props.guestDailyLimit() : settings.randomGuestLimit();
+    }
+
     /** วันที่ (ไทย) ที่ใช้นับตอนนี้ */
     public LocalDate today() {
         return ZonedDateTime.now(clock).withZoneSameInstant(props.zone()).toLocalDate();
@@ -65,10 +81,10 @@ public class SpinQuotaService {
         LocalDate day = today();
         if (subject instanceof UserSubject u) {
             int used = usage.currentCount(SubjectType.USER, u.userId().toString(), day);
-            return new Quota(Math.max(0, props.userDailyLimit() - used), props.userDailyLimit(), resetsAt());
+            return new Quota(Math.max(0, userLimit() - used), userLimit(), resetsAt());
         }
         GuestSubject g = (GuestSubject) subject;
-        return new Quota(guestRemaining(g, day), props.guestDailyLimit(), resetsAt());
+        return new Quota(guestRemaining(g, day), guestLimit(), resetsAt());
     }
 
     /**
@@ -80,21 +96,21 @@ public class SpinQuotaService {
     public Quota consume(Subject subject) {
         LocalDate day = today();
         if (subject instanceof UserSubject u) {
-            int count = usage.tryIncrement(SubjectType.USER, u.userId().toString(), day, props.userDailyLimit())
+            int count = usage.tryIncrement(SubjectType.USER, u.userId().toString(), day, userLimit())
                     .orElseThrow(() -> new DailySpinLimitException(resetsAt()));
-            return new Quota(props.userDailyLimit() - count, props.userDailyLimit(), resetsAt());
+            return new Quota(userLimit() - count, userLimit(), resetsAt());
         }
         GuestSubject g = (GuestSubject) subject;
         // ลำดับคงที่ GUEST → IP (กัน deadlock); IP ไม่ผ่าน → exception → rollback การตัด GUEST ด้วย
-        usage.tryIncrement(SubjectType.GUEST, g.anonId(), day, props.guestDailyLimit())
+        usage.tryIncrement(SubjectType.GUEST, g.anonId(), day, guestLimit())
                 .orElseThrow(() -> new DailySpinLimitException(resetsAt()));
         usage.tryIncrement(SubjectType.IP, g.ipHash(), day, props.ipDailyLimit())
                 .orElseThrow(() -> new DailySpinLimitException(resetsAt()));
-        return new Quota(guestRemaining(g, day), props.guestDailyLimit(), resetsAt());
+        return new Quota(guestRemaining(g, day), guestLimit(), resetsAt());
     }
 
     private int guestRemaining(GuestSubject g, LocalDate day) {
-        int byId = props.guestDailyLimit() - usage.currentCount(SubjectType.GUEST, g.anonId(), day);
+        int byId = guestLimit() - usage.currentCount(SubjectType.GUEST, g.anonId(), day);
         int byIp = props.ipDailyLimit() - usage.currentCount(SubjectType.IP, g.ipHash(), day);
         return Math.max(0, Math.min(byId, byIp));
     }

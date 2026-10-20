@@ -206,6 +206,31 @@ export interface AnalysisOverview {
   maxPerArea: number;
 }
 
+export interface SettingDefinition {
+  key: string;
+  group: string;
+  label: string;
+  hint: string;
+  type: 'int' | 'bool' | 'categories';
+  min: number | null;
+  max: number | null;
+  options: string[] | null;
+}
+
+export interface AppSetting {
+  definition: SettingDefinition;
+  value: number | boolean | string[];
+  defaultValue: number | boolean | string[];
+  overridden: boolean;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
+export interface SettingsView {
+  settings: AppSetting[];
+  readOnly: { name: string; description: string; content: string }[];
+}
+
 /**
  * API ของระบบแอดมิน (/api/admin/**) — backend ตรวจ role ADMIN ทุกคำขอ (ไม่ login 401, ผู้ใช้ทั่วไป 403).
  * ข้อมูลทุกตัวมาจาก DB จริง; จำนวนคนที่น้อยกว่า 5 มาเป็น { value: null, label: 'น้อยกว่า 5' }
@@ -275,6 +300,18 @@ export class AdminService {
 
   analysis(from: string, to: string) {
     return this.http.get<AnalysisOverview>('/api/admin/analysis', { params: { from, to } });
+  }
+
+  settings() {
+    return this.http.get<SettingsView>('/api/admin/settings');
+  }
+
+  updateSettings(values: Record<string, unknown>, reason: string) {
+    return this.http.put<SettingsView>('/api/admin/settings', { values, reason });
+  }
+
+  resetSettings(keys: string[], reason: string) {
+    return this.http.post<SettingsView>('/api/admin/settings/reset', { keys, reason });
   }
 
   dataStatus() {

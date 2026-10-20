@@ -92,6 +92,22 @@ public class AiChatService {
     private final PoolBuilder poolBuilder;
     private final RotationPicker picker;
     private final RecommendableRecipes recommendable;
+
+    /** โควตาที่แอดมินตั้ง (app_setting) — ไม่มี (เทสต์) = ค่าจาก ai-recommend-rules.yml */
+    private com.food.backend.service.admin.AppSettings settings;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setSettings(com.food.backend.service.admin.AppSettings settings) {
+        this.settings = settings;
+    }
+
+    private int userLimit() {
+        return settings == null ? props.userDailyLimit() : settings.aiUserLimit();
+    }
+
+    private int guestLimit() {
+        return settings == null ? props.guestDailyLimit() : settings.aiGuestLimit();
+    }
     private final ReentrantLock[] locks = new ReentrantLock[LOCK_STRIPES];
     private volatile ConditionParser parser;
 
@@ -130,14 +146,14 @@ public class AiChatService {
 
     public int remaining(Subject s) {
         LocalDate day = today();
-        if (s.userId() != null) return Math.max(0, props.userDailyLimit() - repo.currentCount(SubjectType.USER, s.userId().toString(), day));
-        int byId = props.guestDailyLimit() - repo.currentCount(SubjectType.GUEST, s.anonId(), day);
+        if (s.userId() != null) return Math.max(0, userLimit() - repo.currentCount(SubjectType.USER, s.userId().toString(), day));
+        int byId = guestLimit() - repo.currentCount(SubjectType.GUEST, s.anonId(), day);
         int byIp = props.ipDailyLimit() - repo.currentCount(SubjectType.IP, s.ipHash(), day);
         return Math.max(0, Math.min(byId, byIp));
     }
 
     public int limit(Subject s) {
-        return s.userId() != null ? props.userDailyLimit() : props.guestDailyLimit();
+        return s.userId() != null ? userLimit() : guestLimit();
     }
 
     private void consume(Subject s) {
@@ -146,9 +162,9 @@ public class AiChatService {
         tx.executeWithoutResult(st -> {
             boolean ok;
             if (s.userId() != null) {
-                ok = repo.tryIncrement(SubjectType.USER, s.userId().toString(), day, props.userDailyLimit()).isPresent();
+                ok = repo.tryIncrement(SubjectType.USER, s.userId().toString(), day, userLimit()).isPresent();
             } else {
-                ok = repo.tryIncrement(SubjectType.GUEST, s.anonId(), day, props.guestDailyLimit()).isPresent()
+                ok = repo.tryIncrement(SubjectType.GUEST, s.anonId(), day, guestLimit()).isPresent()
                         && repo.tryIncrement(SubjectType.IP, s.ipHash(), day, props.ipDailyLimit()).isPresent();
             }
             if (!ok) {

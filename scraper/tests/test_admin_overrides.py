@@ -52,5 +52,25 @@ class AdminOverridesTest(unittest.TestCase):
         self.assertIn("แอดมินเปลี่ยนรูป", check_images.render(rep, rows))
 
 
+class AdminSettingsTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.file = self.dir / "non-meal.txt"
+        self.file.write_text(f"# --- ของหวาน (1)\n{A}  # ของหวาน — ขนมชั้น\n# --- ค็อกเทล (1)\n{B}  # ค็อกเทล — โมจิโต้\n",
+                             encoding="utf-8")
+        self.yml = self.dir / "application.yml"
+        self.yml.write_text("app:\n  non-meal:\n    exclude: true\n", encoding="utf-8")
+
+    def test_categories_from_settings(self):
+        self.assertEqual(common.non_meal_categories(self.file), {A: "ของหวาน", B: "ค็อกเทล"})
+        self.assertEqual(common.non_meal_ids(self.file, self.yml, {}), {A, B})
+        self.assertEqual(common.non_meal_ids(self.file, self.yml, {"non-meal.categories": ["ค็อกเทล"]}), {B})
+        self.assertEqual(common.non_meal_ids(self.file, self.yml, {"non-meal.exclude": False}), set())
+
+    def test_no_table_means_no_settings(self):
+        with mock.patch.object(common, "psql", side_effect=RuntimeError("db down")):
+            self.assertEqual(common.admin_settings(), {})
+
+
 if __name__ == "__main__":
     unittest.main()

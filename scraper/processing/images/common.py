@@ -116,9 +116,52 @@ def non_meal_enabled(path: Path = APP_YML) -> bool:
     return False
 
 
-def non_meal_ids(path: Path = NON_MEAL, yml: Path = APP_YML) -> set[str]:
-    """menu_id ของเมนูที่ไม่ใช่มื้ออาหาร (non-meal-recipes.txt) เมื่อ backend เปิด app.non-meal.exclude; ปิด → ว่าง"""
-    return _id_list(path) if non_meal_enabled(yml) else set()
+def admin_settings() -> dict:
+    """ค่าตั้งที่แอดมินแก้ในหน้า /admin/settings (ตาราง app_setting ของ backend, V21): {key: ค่า JSON}.
+    ยังไม่มีตาราง / ต่อ DB ไม่ได้ → {} (ใช้ค่าจาก application.yml)"""
+    try:
+        if psql("SELECT to_regclass('public.app_setting') IS NOT NULL").strip() != "t":
+            return {}
+        rows = query("SELECT key, value::text AS value FROM app_setting")
+    except Exception:  # noqa: BLE001 — DB ไม่ขึ้นก็ยังใช้เครื่องมือรูปได้
+        return {}
+    import json as _json
+    return {r["key"]: _json.loads(r["value"]) for r in rows}
+
+
+def non_meal_categories(path: Path = NON_MEAL) -> dict[str, str]:
+    """{menu_id: ประเภท} จาก non-meal-recipes.txt — หัวกลุ่ม "# --- ประเภท (n)" หรือ comment ท้ายบรรทัด "# ประเภท — ชื่อ"
+    (กฎเดียวกับ backend RecipeIdList.readCategories)"""
+    out: dict[str, str] = {}
+    if not path.exists():
+        return out
+    section = None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        head = re.match(r"^#\s*---\s*(.+?)\s*\(\d+\)\s*$", line.strip())
+        if head:
+            section = head.group(1)
+            continue
+        token = line.split("#", 1)[0].strip()
+        if not token:
+            continue
+        inline = re.search(r"#\s*([^—#]+?)\s+—", line)
+        out[token.lower()] = (inline.group(1).strip() if inline else section) or "อื่น ๆ"
+    return out
+
+
+def non_meal_ids(path: Path = NON_MEAL, yml: Path = APP_YML, settings: dict | None = None) -> set[str]:
+    """menu_id ของเมนูที่ไม่ใช่มื้ออาหารที่ซ่อนอยู่ตอนนี้: สวิตช์ + ประเภทจากหน้าตั้งค่าแอดมิน (app_setting) ถ้ามี
+    ไม่งั้น app.non-meal.exclude ใน application.yml (ทุกประเภท); ปิด → ว่าง.
+    ใช้ไฟล์ค่าเริ่มต้นเท่านั้นที่อ่าน DB (เทสต์ที่ส่ง path เองไม่แตะ DB)"""
+    if settings is None:
+        settings = admin_settings() if path == NON_MEAL and yml == APP_YML else {}
+    enabled = settings.get("non-meal.exclude")
+    if not (enabled if isinstance(enabled, bool) else non_meal_enabled(yml)):
+        return set()
+    cats = settings.get("non-meal.categories")
+    if not isinstance(cats, list):
+        return _id_list(path)
+    return {mid for mid, cat in non_meal_categories(path).items() if cat in cats}
 
 
 def admin_overrides() -> dict[str, dict]:

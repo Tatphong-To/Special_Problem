@@ -5,6 +5,7 @@ import { AdminOverviewComponent } from './overview/admin-overview.component';
 import { AdminMenusComponent } from './menus/admin-menus.component';
 import { AdminUsersComponent } from './users/admin-users.component';
 import { AdminAnalysisComponent } from './analysis/admin-analysis.component';
+import { AdminSettingsComponent } from './settings/admin-settings.component';
 
 /**
  * /admin/** (lazy — ผู้ใช้ทั่วไปไม่ต้องโหลด). adminGuard ใน app.routes ตรวจกับ backend ก่อนเข้า.
@@ -22,7 +23,7 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'analysis', component: AdminAnalysisComponent,
         data: { title: 'ภาพรวมการวิเคราะห์', subtitle: 'สถิติรวมแบบไม่ระบุตัวตน', range: true } },
       { path: 'audit', component: AdminPlaceholderComponent, data: { title: 'ประวัติการแก้ไข', subtitle: 'ทุกการแก้ไขของผู้ดูแลระบบ' } },
-      { path: 'settings', component: AdminPlaceholderComponent, data: { title: 'ตั้งค่า', subtitle: 'โควตาและการแสดงเมนู' } },
+      { path: 'settings', component: AdminSettingsComponent, data: { title: 'ตั้งค่า', subtitle: 'โควตาและการแสดงเมนู' } },
       { path: '**', redirectTo: '' }
     ]
   }

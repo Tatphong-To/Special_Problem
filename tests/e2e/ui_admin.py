@@ -560,6 +560,47 @@ with sync_playwright() as p:
               "password" not in body.lower() and "weight" not in body and f"{victim.lower()}@" not in body)
         ctx.close()
 
+    # ---------- ตั้งค่า (/admin/settings) ----------
+    if want("settings"):
+        auth = hdr(ADMIN)
+        guest = requests.Session()
+        ctx = b.new_context(viewport={"width": 1440, "height": 900})
+        page = ctx.new_page()
+        try:
+            login(page, ADMIN)
+            page.goto(f"{BASE}/admin/settings", wait_until="domcontentloaded")
+            page.wait_for_selector(".row input.num")
+            check("ตั้งค่า: โควตา 4 ช่อง + สวิตช์ + ประเภท", page.locator("input.num").count() == 4
+                  and page.locator(".switch input").count() == 1 and page.locator(".cats input").count() >= 4)
+            check("ตั้งค่า: ไฟล์กฎแสดงอย่างเดียว (ไม่มีช่องแก้)", page.locator("details.file").count() == 2
+                  and page.locator("details.file textarea, details.file input").count() == 0)
+            sel = "input[id='set-random.guest-daily-limit']"
+            page.fill(sel, "0")
+            page.click(".buttons .btn.primary")
+            page.wait_for_selector(".row .err")
+            check("ตั้งค่า: ค่าผิดช่วง (0) → ข้อความใต้ช่อง + ไม่บันทึก", "1–100" in page.inner_text(".row .err")
+                  and sql("SELECT count(*) FROM app_setting WHERE key = 'random.guest-daily-limit'") == "0")
+            page.fill(sel, "3")
+            page.fill("input[name=reason]", "ทดสอบ e2e โควตา")
+            page.click(".buttons .btn.primary")
+            page.wait_for_selector(".notice")
+            q = guest.get(f"{API}/api/recommend/random/quota").json()
+            check("ตั้งค่า: โควตา guest = 3 มีผลทันที (ไม่ restart)", q.get("limit") == 3, q)
+            check("ตั้งค่า: audit SETTING_UPDATE ค่าก่อน/หลัง", sql(
+                "SELECT after->>'value' FROM admin_audit_log WHERE target_id = 'random.guest-daily-limit' "
+                "AND action = 'SETTING_UPDATE' ORDER BY id DESC LIMIT 1") == "3")
+            page.screenshot(path=os.path.join(SHOTS, "settings_changed_1440.png"), full_page=True)
+            page.click(".buttons .btn.danger")
+            page.locator("app-confirm-dialog button", has_text="คืนค่าเริ่มต้น").click()
+            page.wait_for_timeout(800)
+            q = guest.get(f"{API}/api/recommend/random/quota").json()
+            check("ตั้งค่า: คืนค่าเริ่มต้นทั้งหมด → โควตา guest กลับเป็นค่าใน application.yml", q.get("limit") == 1, q)
+        finally:
+            v = requests.get(f"{API}/api/admin/settings", headers=auth).json()
+            if any(x["overridden"] for x in v["settings"]):
+                requests.post(f"{API}/api/admin/settings/reset", headers=auth, json={"reason": "e2e cleanup"})
+            ctx.close()
+
     # ---------- ทุกหน้าแอดมิน: 1440 / 390 ----------
     if want("shots"):
         for width, height in ((1440, 900), (390, 844)):
@@ -581,7 +622,8 @@ with sync_playwright() as p:
 # ---------- API: สิทธิ์ ----------
 if want("api"):
     for path in ["/api/admin/me", "/api/admin/notifications", "/api/admin/data-status", "/api/admin/overview", "/api/admin/menus",
-                 "/api/admin/users", "/api/admin/analysis"]:
+                 "/api/admin/users", "/api/admin/analysis",
+                 "/api/admin/settings"]:
         check(f"API {path}: ไม่ login 401", requests.get(API + path).status_code == 401)
         check(f"API {path}: ผู้ใช้ทั่วไป 403", requests.get(API + path, headers=hdr(USER)).status_code == 403)
         check(f"API {path}: แอดมิน 200", requests.get(API + path, headers=hdr(ADMIN)).status_code == 200)

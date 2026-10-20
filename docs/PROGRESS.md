@@ -2273,3 +2273,20 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - [tests] AdminAnalysisTest 2 (ช่วง 2025-02: 4 คน = ซ่อนทุกตัวเลข, 5 คน = ค่าเฉลี่ยตรง, ระดับ/หมู่ที่มีคน < 5 ซ่อน, demo/@example.com
   ไม่นับ, ไม่มีข้อมูลรายคน, ช่วงผิด 400); e2e ui_admin ส่วน analysis 9/9 (seed ใส่ level + food_groups.missing แล้ว)
 - เทสต์: backend admin (Analysis/Privacy/Overview) 12/12 · ng build ผ่าน · e2e ui_admin analysis 9/9
+
+## 2026-10-21 (ระบบแอดมิน ขั้น 6: ตั้งค่า /admin/settings)
+- [V21__app_setting.sql] key → value jsonb (+ updated_by/at); ไม่มีแถว = ค่าเริ่มต้นจาก application.yml / ai-recommend-rules.yml
+- [service/admin/AppSettings] random.user/guest-daily-limit, ai.user/guest-daily-limit (จำนวนเต็ม 1–100), non-meal.exclude (เปิด/ปิด),
+  non-meal.categories (ประเภทจาก non-meal-recipes.txt). ตรวจทุกค่าก่อนบันทึก (ผิดข้อใด → 400 รายช่อง ไม่บันทึกเลย), ค่าเท่าเดิม = 400,
+  audit SETTING_UPDATE / SETTING_RESET (ค่าก่อน/หลัง); มีผลทันที: SpinQuotaService / AiChatService อ่านโควตาจาก AppSettings ทุกคำขอ
+  (setter — เทสต์เดิมยังใช้ props), AppSettings เป็น NonMealPolicy ของ RecommendableRecipes + ประกาศ RecipeOverrides.Changed (ล้างดัชนีแชต AI /
+  ตัวกรอง; ตัวเลือก "รสหวาน" ใน pop-up กลับมาเมื่อปิด)
+- [api/admin/AdminSettingsController] GET /api/admin/settings (ค่าตั้ง + ค่าเริ่มต้น + ใครแก้ + analysis-rules.yml / allergens.yml แบบอ่านอย่างเดียว),
+  PUT /api/admin/settings {values, reason}, POST /api/admin/settings/reset {keys (ว่าง = ทั้งหมด), reason}
+- [scraper/processing/images/common] admin_settings() (อ่าน app_setting), non_meal_categories() (กฎเดียวกับ backend),
+  non_meal_ids ใช้สวิตช์/ประเภทจากหน้าตั้งค่าก่อน application.yml (เฉพาะไฟล์ค่าเริ่มต้น — เทสต์ที่ส่ง path ไม่แตะ DB)
+- [frontend pages/admin/settings] ค่าตั้งแยกกลุ่ม (ช่องตัวเลข / สวิตช์ / ประเภท), คืนค่าเริ่มต้นรายค่า + ทั้งหมด (confirm-dialog), เหตุผล,
+  ไฟล์กฎแสดงใน details (อ่านอย่างเดียว)
+- [tests] AdminSettingsTest 5 (โควตาสุ่ม 2 → ครั้งที่ 3 ได้ 429 ทันที แล้วคืนค่า, โควตาแชต AI, ค่าผิด 0/101/"abc"/1.5/-3 → 400 ไม่บันทึก,
+  สวิตช์ + ประเภท ค็อกเทลอย่างเดียว → ของหวานแนะนำได้, คืนค่าเริ่มต้น); scraper test_admin_overrides + 2; e2e ui_admin ส่วน settings 6/6
+- เทสต์: backend AdminSettingsTest 5/5 · scraper 86/86 · ng build ผ่าน · e2e ui_admin settings 6/6

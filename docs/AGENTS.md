@@ -99,6 +99,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       service/{account, admin, airecommend, analysis, auth, browse, dashboard, history, like, mail, preference, profile, random, recipe}/   # account = โปรไฟล์/อีเมล/รหัสผ่าน/รูป (Cloudinary)
         # admin/ = ระบบแอดมิน: AdminAuditService (admin_audit_log ค่าก่อน/หลัง), AdminBootstrapRunner (ตั้งแอดมินคนแรก), AdminDataStatusService (สถานะข้อมูล + กระดิ่ง),
         #          AdminPrivacy (กติกา "น้อยกว่า 5" / ปิดอีเมล / ไม่นับ @example.com), AdminOverviewService, AdminMenuQueryService + AdminMenuService (ชั้นทับเมนู),
+        #          AppSettings (app_setting: โควตาสุ่ม/แชต AI, ซ่อนเมนูที่ไม่ใช่มื้ออาหาร + ประเภท — มีผลทันที, ค่าเริ่มต้นจาก yml), AdminAnalysisService, AdminUserService,
         #          CloudinaryRecipeImageStorage (รูปเมนู kinrai/recipes/recipe_{id} + สำเนา _source ไว้ย้อน), RecipeManifest (แถวใน recipe_images/manifest.csv), ImageCredits
         # recipe/RecipeOverrides = ชั้นทับของแอดมิน (recipe_override) ในหน่วยความจำ — ทุกจุดที่อ่านชื่อสั้น/tag/รูปต้องผ่านตัวนี้
         #   (entity Recipe เป็น @Immutable + RecipeOverrideListener, SQL ตรงใช้ coalesce กับ recipe_override)
@@ -115,10 +116,10 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       recipe-quality/suspect-recipes.txt   # menu_id ที่ซ่อนจากการสุ่ม/แบนเนอร์ (app.recipe-quality.*)
       recipe-quality/non-meal-recipes.txt  # เมนูที่ไม่ใช่มื้ออาหาร — ซ่อนจากการแนะนำทุกจุด (app.non-meal.exclude สวิตช์เดียว; ค้นหาเพิ่มมื้อ/หน้ารายละเอียดยังเห็น;
                                            #  เครื่องมือรูปใช้ไฟล์+สวิตช์เดียวกัน) — สร้างด้วย scraper.processing.profiling.non_meal_recipes
-      db/migration/    # V1–V20 apply แล้ว (Flyway ตอน backend start; devtools apply ทันทีที่ save) — ล่าสุด:
+      db/migration/    # V1–V21 apply แล้ว (Flyway ตอน backend start; devtools apply ทันทีที่ save) — ล่าสุด:
         # V4 users_username · V5 normalize_usernames · V6 refresh_token_remember_me · V7 password_reset_otp
         # V8 users_email_unique_lower · V9 random_spin_and_food_preferences · V10 spin_history_guest_and_like_context
-        # V11 users_avatar · V12 otp_purpose_and_email_change_ticket · V13 ingredient_food_group · V14 eating_analysis · V15 ai_recommend · V16 user_meal_log_review_edits · V17 eating_analysis_demo_flag · V18 recipe_cdn_image · V19 admin_role_and_audit (users.role / suspended_at, admin_audit_log) · V20 recipe_override (ชั้นทับเมนูของแอดมิน)
+        # V11 users_avatar · V12 otp_purpose_and_email_change_ticket · V13 ingredient_food_group · V14 eating_analysis · V15 ai_recommend · V16 user_meal_log_review_edits · V17 eating_analysis_demo_flag · V18 recipe_cdn_image · V19 admin_role_and_audit (users.role / suspended_at, admin_audit_log) · V20 recipe_override (ชั้นทับเมนูของแอดมิน) · V21 app_setting (ค่าตั้งที่แอดมินแก้ได้)
   frontend/            # Angular 19 (standalone components)
     src/environments/environment.ts   # สวิตช์ frontend: loadExternalMenuImages (false = ไม่โหลดรูปเมนูจาก aroifin.com)
     src/app/pages/
@@ -169,7 +170,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
     `wongnai.com/_api/v1.6/cooking/recipes` — ปัจจุบันแหล่งหลักคือ Aroifin แทน)
 - **Output / DB**: ข้อมูล clean+match โหลดเข้า Postgres แล้ว (Phase 3, `db_loader`); แก้รายเมนูภายหลังด้วย
   `recipe_refresh` (คง `menu_id` เพราะ likes/history ผูก ON DELETE CASCADE)
-- **Backend**: Flyway **V1–V20** — 25 ตาราง (+ email_change_ticket, ingredient_food_group, eating_analysis, eating_analysis_meal, eating_analysis_recommendation, ai_recommend_history, ai_chat_usage): `users, refresh_tokens, password_reset_otp, password_reset_token,
+- **Backend**: Flyway **V1–V21** — 25 ตาราง (+ email_change_ticket, ingredient_food_group, eating_analysis, eating_analysis_meal, eating_analysis_recommendation, ai_recommend_history, ai_chat_usage): `users, refresh_tokens, password_reset_otp, password_reset_token,
   user_preference, recipe, recipe_step, ingredient_master, recipe_ingredient, food_item, food_nutrition_serving,
   ingredient_food_mapping, product, user_activity_log, user_meal_log, user_recipe_likes, random_spin_usage,
   random_spin_history`. มี JWT auth (+ refresh/remember me, forgot password OTP), Browse/Search API, Profile API,
@@ -226,6 +227,8 @@ Special_Problem/      # working dir (branch: Natcha-Update)
      ยังใช้คัดเมนูที่มีรูป (สุ่ม/แบนเนอร์/แชต AI/เมนูแนะนำ)
    - การแก้เมนูของแอดมิน (ซ่อน/เปิด, ชื่อสั้น, tag, รูป + เครดิต) อยู่ในตาราง **recipe_override** (V20) เท่านั้น — backend ห้ามเขียนตาราง recipe
      (entity Recipe เป็น @Immutable); rescrape / recipe_refresh แก้ recipe ได้ตามเดิม ค่าของแอดมินไม่หาย (ผูก menu_id).
+     ค่าตั้งในหน้า /admin/settings อยู่ในตาราง app_setting (V21) — ไม่มีแถว = ค่าใน application.yml / ai-recommend-rules.yml;
+     เครื่องมือรูปอ่านสวิตช์/ประเภทเมนูที่ไม่ใช่มื้ออาหารจาก `common.admin_settings()` ก่อน application.yml.
      เครื่องมือรูปใน scraper อ่านชั้นทับ (`common.admin_overrides()`): ไม่หารูป/ไม่อัปโหลดเมนูที่แอดมินซ่อน และไม่อัปโหลดทับรูปที่แอดมินเปลี่ยนผ่านหน้าเว็บ;
      backend เขียนแถวของรูปที่แอดมินอัปโหลดลง recipe_images/manifest.csv (`app.recipe-images.manifest-path`) — เทสต์ต้องชี้ไฟล์ชั่วคราว
    - psycopg2 โหลดไม่ได้บนเครื่องนี้ (Windows Application Control บล็อก DLL ของ libpq, 2026-10-11) — สคริปต์ Python ทุกตัวต่อ DB
