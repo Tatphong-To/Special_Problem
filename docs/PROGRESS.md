@@ -2362,3 +2362,13 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - ตรวจก่อน commit: 8,634 เซลล์/บรรทัด ไม่พบค่าจาก backend/.env (CLOUDINARY_URL + key/secret แยกส่วน, JWT_SECRET, DB_PASSWORD, MAIL_PASSWORD,
   MAIL_USERNAME, ANON_ID_SECRET, IP_HASH_SECRET, PIXABAY_API_KEY, UNSPLASH_ACCESS_KEY) และไม่พบรูปแบบ api_key / secret / token / password /
   cloudinary:// / signature
+
+## 2026-10-21
+- [docs/testing/build_automated_test_report.py, test-descriptions.csv, automated-test-summary.csv, automated-test-cases.csv] — สรุปเทสต์อัตโนมัติเป็น CSV
+  (UTF-8 with BOM) จากผลการรันจริงเท่านั้น: surefire (backend 386), unittest ของ scraper ที่สคริปต์รันเอง (86), log e2e + meta (30 ชุด 1,210 ข้อตรวจ);
+  คำอธิบายภาษาไทยของเทสต์ backend/scraper อยู่ใน test-descriptions.csv (สคริปต์แจ้งรายการที่ขาด/เกิน); สร้างใหม่ด้วยคำสั่งเดียว — วิธีใช้ใน automated-test-summary.md.
+  รันครบทุกชุดใหม่: backend 386/386, scraper 86/86, e2e 1,210/1,210
+- [tests/e2e/run_suites.sh] — เขียน shots/suite_<ชุด>.meta.json (เวลาเริ่ม/จบ, exit code) ให้สคริปต์ CSV ใช้เป็นวันที่รัน
+- [tests/e2e/ui_spin2.py, ui_menu_image.py, stub_images.py] — แก้ 2 ชุดที่ยังคาดรูปจาก aroifin (ตั้งแต่ V18 API ให้แต่รูป Cloudinary หรือ null):
+  ui_spin2 ตัดสินจาก URL, ui_menu_image แก้คำตอบ API เป็น URL aroifin ก่อนทดสอบภาพสำรอง; stub_images ตอบ res.cloudinary.com ด้วยรูปทดสอบในเครื่องทุก context
+- [tests/e2e/README.md] — คำสั่งเปิด backend 8082 ส่ง log ไป shots/boot8082.log (api_test3 อ่านหาสาเหตุ SMTP) + ip-max-requests=100

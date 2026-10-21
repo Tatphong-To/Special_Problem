@@ -22,8 +22,9 @@ EXTERNAL_IMAGES = "loadExternalMenuImages: true" in open(os.path.join(e2e_config
 
 
 def menu_image_ok(loc, url, alt):
-    """app-menu-image: เปิดรูปภายนอก → <img src=url>; ปิด → ภาพสำรอง role=img ที่ aria-label มีชื่อเมนู และไม่มี <img>"""
-    if EXTERNAL_IMAGES:
+    """app-menu-image: รูปของเรา (Cloudinary) หรือเปิดรูปภายนอก → <img src=url>;
+    ไม่มีรูป (null) / รูป aroifin ตอนปิดสวิตช์ → ภาพสำรอง role=img ที่ aria-label มีชื่อเมนู และไม่มี <img>"""
+    if url and (EXTERNAL_IMAGES or not stub_images.AROIFIN.match(url)):
         return loc.locator("img").count() == 1 and loc.locator("img").get_attribute("src") == url
     fb = loc.locator(".fallback[role=img]")
     return fb.count() == 1 and loc.locator("img").count() == 0 and alt in (fb.get_attribute("aria-label") or "")

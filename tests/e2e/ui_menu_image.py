@@ -21,6 +21,25 @@ CAPTCHA = lambda r: r.fulfill(status=202, content_type="text/html",
                               body='<html><head><meta http-equiv="refresh" content="0;/.well-known/sgcaptcha/"></head></html>')
 
 
+def as_aroifin(ctx, first=None):
+    """ตั้งแต่ V18 API ให้แต่รูปของเรา (Cloudinary) หรือ null — ชุดนี้ทดสอบภาพสำรองของรูป aroifin จึงแก้คำตอบ /api/recipes
+    (หน้าแรก + รายละเอียด TOMYUM) ให้ทุกรูปเป็น URL aroifin; first = URL ของการ์ดใบแรก (ทดสอบรูปโดเมนอื่น)"""
+    def lst(route):
+        resp = route.fetch(); data = resp.json()
+        for i, it in enumerate(data.get("content") or []):
+            it["imageUrl"] = first if (i == 0 and first) else f"https://aroifin.com/wp-content/uploads/e2e-{i}.jpg"
+        route.fulfill(response=resp, json=data)
+
+    def detail(route):
+        resp = route.fetch(); data = resp.json()
+        data["imageUrl"] = "https://aroifin.com/wp-content/uploads/e2e-detail.jpg"
+        route.fulfill(response=resp, json=data)
+
+    ctx.route(re.compile(r".*/api/recipes\?.*"), lst)
+    ctx.route(re.compile(r".*/api/recipes/" + TOMYUM + r"(\?.*)?$"), detail)
+    return ctx
+
+
 def home(page):
     page.goto(f"{BASE}/home")
     page.wait_for_selector(".menu-card", timeout=20000)
@@ -40,7 +59,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
 
     # --- environment.loadExternalMenuImages = false: ไม่ขอรูปจาก aroifin.com เลย → ภาพสำรองทันที ---
-    ctx = b.new_context(viewport={"width": 1440, "height": 900})
+    ctx = as_aroifin(b.new_context(viewport={"width": 1440, "height": 900}))
     page = ctx.new_page()
     aroifin_reqs = []
     page.on("request", lambda r: aroifin_reqs.append(r.url) if stub_images.AROIFIN.match(r.url) else None)
@@ -60,11 +79,7 @@ with sync_playwright() as p:
     CLOUD = "https://res.cloudinary.com/kinrai-test/image/upload/v1/menu-test.png"
     ctx = b.new_context(viewport={"width": 1440, "height": 900})
     ctx.route(CLOUD, lambda r: r.fulfill(status=200, content_type="image/png", body=stub_images.PNG))
-    def swap(route):
-        resp = route.fetch(); data = resp.json()
-        if data.get("content"): data["content"][0]["imageUrl"] = CLOUD
-        route.fulfill(response=resp, json=data)
-    ctx.route(re.compile(r".*/api/recipes\?.*"), swap)
+    as_aroifin(ctx, first=CLOUD)
     page = ctx.new_page()
     cards = home(page)
     check("รูปโดเมนอื่น (Cloudinary) โหลดปกติ แม้สวิตช์ปิด", cards and cards[0]["img"] and cards[0]["loaded"] and not cards[0]["fb"]
@@ -77,7 +92,7 @@ with sync_playwright() as p:
     # --- จำลองบล็อก SG-Captcha: aroifin ตอบ 202 HTML แทนรูป ---
     for w, h in ((1440, 900), (390, 844)):
         ctx = b.new_context(viewport={"width": w, "height": h})
-        ctx.route(stub_images.AROIFIN, CAPTCHA)
+        as_aroifin(ctx).route(stub_images.AROIFIN, CAPTCHA)
         page = ctx.new_page()
         cards = home(page)
         check(f"{w}px หน้าแรก: รูปเสีย → ภาพสำรองทุกใบ, ไม่มี <img> เสีย", cards and all(c["fb"] and not c["img"] for c in cards), len(cards))

@@ -34,6 +34,8 @@ def _handle(route):
 
 def _stub(ctx):
     ctx.route(AROIFIN, _handle)
+    # รูปของเรา (V18) บน Cloudinary: ตอบรูปทดสอบในเครื่อง — ไม่พึ่งเน็ต (ชุดที่จำลองรูปเสียลง route เองทีหลัง)
+    ctx.route(CLOUDINARY, lambda r: r.fulfill(status=200, content_type="image/png", body=PNG))
     return ctx
 
 

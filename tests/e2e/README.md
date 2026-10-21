@@ -27,7 +27,7 @@ python -m playwright install chromium           # ครั้งแรกคร
 | Ollama จำลอง | 11501 | `python tests/e2e/mock_ollama.py` |
 | Cloudinary จำลอง (เฉพาะ `ui_admin menus`) | 11502 | `python tests/e2e/mock_cloudinary.py` |
 | Mailpit (SMTP / เว็บ+API) | 1025 / 8025 | `docker run -d --rm --name kinrai-mailpit-test -p 1025:1025 -p 8025:8025 axllent/mailpit` |
-| Backend เทสต์ | 8082 | `cd backend && OLLAMA_BASE_URL=http://localhost:11501 MAIL_HOST=localhost MAIL_PORT=1025 ./mvnw -B -ntp spring-boot:run -Dspring-boot.run.arguments="--server.port=8082"` |
+| Backend เทสต์ | 8082 | `cd backend && OLLAMA_BASE_URL=http://localhost:11501 MAIL_HOST=localhost MAIL_PORT=1025 ./mvnw -B -ntp spring-boot:run -Dspring-boot.run.arguments="--server.port=8082 --app.password-reset.ip-max-requests=100" > ../tests/e2e/shots/boot8082.log 2>&1` (api_test3 อ่าน log นี้) |
 | Frontend เทสต์ | 4300 | `cd frontend && npx ng serve --port 4300 --proxy-config ../tests/e2e/proxy.e2e.json` |
 
 - backend อ่านค่าเชื่อมต่อ DB / JWT / ฯลฯ จาก `backend/.env` ตามปกติ และต้องรันด้วย JDK 21

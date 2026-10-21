@@ -1,0 +1,97 @@
+﻿ชนิด,ชุดเทสต์,ฟีเจอร์ที่ทดสอบ,จำนวนข้อ,ผ่าน,ไม่ผ่าน,ข้าม,วันที่รันล่าสุด
+Backend,CredentialRulesTest,สมัคร / login / ตรวจรูปแบบข้อมูล,47,47,0,0,2026-10-21 13:08
+Backend,AuthRequestValidationTest,สมัคร / login / ตรวจรูปแบบข้อมูล,9,9,0,0,2026-10-21 13:08
+Backend,IpRateLimiterTest,สมัคร / login / ตรวจรูปแบบข้อมูล,2,2,0,0,2026-10-21 13:08
+Backend,AccountControllerTest,บัญชีของฉัน / ลืมรหัสผ่าน / เปลี่ยนอีเมล,12,12,0,0,2026-10-21 13:07
+Backend,EmailChangeControllerTest,บัญชีของฉัน / ลืมรหัสผ่าน / เปลี่ยนอีเมล,10,10,0,0,2026-10-21 13:07
+Backend,PasswordOtpControllerTest,บัญชีของฉัน / ลืมรหัสผ่าน / เปลี่ยนอีเมล,9,9,0,0,2026-10-21 13:07
+Backend,AccountUnitTest,บัญชีของฉัน / ลืมรหัสผ่าน / เปลี่ยนอีเมล,4,4,0,0,2026-10-21 13:08
+Backend,ProfileControllerTest,บัญชีของฉัน / ลืมรหัสผ่าน / เปลี่ยนอีเมล,1,1,0,0,2026-10-21 13:08
+Backend,AiAnswerWriterTest,แชตแนะนำเมนู AI,24,24,0,0,2026-10-21 13:08
+Backend,ConditionParserTest,แชตแนะนำเมนู AI,22,22,0,0,2026-10-21 13:08
+Backend,NonMealRequestTest,แชตแนะนำเมนู AI,19,19,0,0,2026-10-21 13:08
+Backend,AiRecommendControllerTest,แชตแนะนำเมนู AI,16,16,0,0,2026-10-21 13:08
+Backend,PoolBuilderTest,แชตแนะนำเมนู AI,8,8,0,0,2026-10-21 13:08
+Backend,RotationPickerTest,แชตแนะนำเมนู AI,6,6,0,0,2026-10-21 13:08
+Backend,AiChatServiceMultiMealTest,แชตแนะนำเมนู AI,5,5,0,0,2026-10-21 13:08
+Backend,PreferenceNameMatchDataTest,แชตแนะนำเมนู AI,5,5,0,0,2026-10-21 13:08
+Backend,MealTagDataTest,แชตแนะนำเมนู AI,3,3,0,0,2026-10-21 13:08
+Backend,AiRecommendPropertiesTest,แชตแนะนำเมนู AI,2,2,0,0,2026-10-21 13:08
+Backend,AdviceServiceTest,วิเคราะห์พฤติกรรมการกิน / ตรวจสอบเมนู,15,15,0,0,2026-10-21 13:08
+Backend,AdviceCheckerTest,วิเคราะห์พฤติกรรมการกิน / ตรวจสอบเมนู,10,10,0,0,2026-10-21 13:08
+Backend,AnalysisControllerTest,วิเคราะห์พฤติกรรมการกิน / ตรวจสอบเมนู,9,9,0,0,2026-10-21 13:08
+Backend,AnalysisRulesTest,วิเคราะห์พฤติกรรมการกิน / ตรวจสอบเมนู,7,7,0,0,2026-10-21 13:08
+Backend,ReviewMealsControllerTest,วิเคราะห์พฤติกรรมการกิน / ตรวจสอบเมนู,6,6,0,0,2026-10-21 13:08
+Backend,HistoryControllerTest,ประวัติ / Dashboard / แนวโน้ม,8,8,0,0,2026-10-21 13:08
+Backend,DashboardControllerTest,ประวัติ / Dashboard / แนวโน้ม,5,5,0,0,2026-10-21 13:08
+Backend,TrendsControllerTest,ประวัติ / Dashboard / แนวโน้ม,4,4,0,0,2026-10-21 13:08
+Backend,RandomMenuPickerTest,สุ่มเมนู / ความชอบ / อาหารที่แพ้,7,7,0,0,2026-10-21 13:08
+Backend,NonMealRecommendationTest,สุ่มเมนู / ความชอบ / อาหารที่แพ้,7,7,0,0,2026-10-21 13:08
+Backend,PreferenceProfileServiceTest,สุ่มเมนู / ความชอบ / อาหารที่แพ้,6,6,0,0,2026-10-21 13:08
+Backend,FoodPreferenceTest,สุ่มเมนู / ความชอบ / อาหารที่แพ้,5,5,0,0,2026-10-21 13:08
+Backend,GuestAllergyControllerTest,สุ่มเมนู / ความชอบ / อาหารที่แพ้,5,5,0,0,2026-10-21 13:08
+Backend,AllergenMatcherTest,สุ่มเมนู / ความชอบ / อาหารที่แพ้,5,5,0,0,2026-10-21 13:08
+Backend,SpinQuotaServiceTest,สุ่มเมนู / ความชอบ / อาหารที่แพ้,4,4,0,0,2026-10-21 13:08
+Backend,AnonymousIdServiceTest,สุ่มเมนู / ความชอบ / อาหารที่แพ้,2,2,0,0,2026-10-21 13:08
+Backend,RandomSpinRollbackTest,สุ่มเมนู / ความชอบ / อาหารที่แพ้,1,1,0,0,2026-10-21 13:08
+Backend,RecipeCdnImageTest,รายละเอียดเมนู / รูปเมนู / ราคาสินค้า,7,7,0,0,2026-10-21 13:08
+Backend,RecipePresentationTest,รายละเอียดเมนู / รูปเมนู / ราคาสินค้า,5,5,0,0,2026-10-21 13:08
+Backend,ProductOffersTest,รายละเอียดเมนู / รูปเมนู / ราคาสินค้า,4,4,0,0,2026-10-21 13:08
+Backend,RecipeImageTest,รายละเอียดเมนู / รูปเมนู / ราคาสินค้า,3,3,0,0,2026-10-21 13:08
+Backend,RecipeDetailProductsTest,รายละเอียดเมนู / รูปเมนู / ราคาสินค้า,3,3,0,0,2026-10-21 13:08
+Backend,RecommendableRecipesTest,รายละเอียดเมนู / รูปเมนู / ราคาสินค้า,3,3,0,0,2026-10-21 13:08
+Backend,SuspectRecipesTest,รายละเอียดเมนู / รูปเมนู / ราคาสินค้า,3,3,0,0,2026-10-21 13:08
+Backend,RecipeIdListTest,รายละเอียดเมนู / รูปเมนู / ราคาสินค้า,2,2,0,0,2026-10-21 13:08
+Backend,LicenseUrlTest,รายละเอียดเมนู / รูปเมนู / ราคาสินค้า,2,2,0,0,2026-10-21 13:08
+Backend,RecipeShortNameDataTest,รายละเอียดเมนู / รูปเมนู / ราคาสินค้า,1,1,0,0,2026-10-21 13:08
+Backend,AdminMenuTest,ระบบแอดมิน,7,7,0,0,2026-10-21 13:07
+Backend,AdminPrivacyTest,ระบบแอดมิน,6,6,0,0,2026-10-21 13:08
+Backend,AdminOverviewTest,ระบบแอดมิน,5,5,0,0,2026-10-21 13:07
+Backend,AdminSettingsTest,ระบบแอดมิน,5,5,0,0,2026-10-21 13:07
+Backend,AdminUserTest,ระบบแอดมิน,5,5,0,0,2026-10-21 13:07
+Backend,AdminAccessTest,ระบบแอดมิน,4,4,0,0,2026-10-21 13:07
+Backend,AdminBootstrapRunnerTest,ระบบแอดมิน,3,3,0,0,2026-10-21 13:08
+Backend,CloudinaryRecipeImageStorageTest,ระบบแอดมิน,3,3,0,0,2026-10-21 13:08
+Backend,AdminAnalysisTest,ระบบแอดมิน,2,2,0,0,2026-10-21 13:07
+Backend,AdminAuditTest,ระบบแอดมิน,2,2,0,0,2026-10-21 13:07
+Backend,BackendApplicationTests,เริ่มระบบ,1,1,0,0,2026-10-21 13:08
+E2E,api_test3,API สมัคร / อีเมล / login / ลืมรหัสผ่าน (OTP ผ่าน Mailpit),49,49,0,0,2026-10-21 13:01
+E2E,api_random,API ความชอบ / ถูกใจ / โควตาสุ่ม,47,47,0,0,2026-10-21 12:49
+E2E,api_spin2,API สุ่มจริง / ผลล่าสุด / ถูกใจ / รายละเอียดเมนู,27,27,0,0,2026-10-21 12:49
+E2E,ui_test3,หน้า Login / Register / ลืมรหัสผ่าน,48,48,0,0,2026-10-21 13:02
+E2E,ui_close,ปุ่มปิด (X) ของหน้า auth,20,20,0,0,2026-10-21 13:02
+E2E,ui_navbar_mobile,navbar ตามขนาดจอ / เมนู ☰ / หน้าไม่พบ,48,48,0,0,2026-10-21 13:02
+E2E,ui_usermenu,"เมนูผู้ใช้ (dropdown, keyboard, a11y)",27,27,0,0,2026-10-21 13:03
+E2E,ui_profile,หน้าโปรไฟล์ / รูปโปรไฟล์ / อาหารที่แพ้,45,45,0,0,2026-10-21 13:03
+E2E,ui_password_otp,เปลี่ยนรหัสผ่านด้วย OTP,33,33,0,0,2026-10-21 13:03
+E2E,ui_email_change,เปลี่ยนอีเมลด้วย OTP,47,47,0,0,2026-10-21 13:04
+E2E,ui_random,pop-up ความชอบ / โหมดสุ่ม / โควตา,47,47,0,0,2026-10-21 13:04
+E2E,ui_spin2,สุ่มจริง / ผลล่าสุด / ถูกใจจากผลสุ่ม / หน้ารายละเอียดเมนู,42,42,0,0,2026-10-21 13:01
+E2E,ui_guest429,โควตาสุ่มของ guest หมด,2,2,0,0,2026-10-21 13:05
+E2E,ui_pref_allergy,อาหารที่แพ้ใน pop-up ความชอบ (guest / login),35,35,0,0,2026-10-21 13:05
+E2E,ui_allergy,อาหารที่แพ้ในโปรไฟล์,16,16,0,0,2026-10-21 13:06
+E2E,ui_menu_image,ภาพสำรองเมื่อไม่โหลดรูปจาก aroifin.com,15,15,0,0,2026-10-21 12:57
+E2E,ui_menu_cdn_image,รูปเมนูจาก Cloudinary + เครดิต + ภาพสำรอง,23,23,0,0,2026-10-21 12:53
+E2E,ui_menu_shop,หน้ารายละเอียดเมนู + กล่องเปรียบเทียบสินค้า Big C / Lotus's,113,113,0,0,2026-10-21 12:54
+E2E,ui_ai_chat,แชตแนะนำเมนู AI,60,60,0,0,2026-10-21 12:55
+E2E,ui_analysis,วิเคราะห์พฤติกรรมการกิน (ตรวจสอบเมนู → ผล),68,68,0,0,2026-10-21 12:55
+E2E,ui_analysis_result,หน้าผลวิเคราะห์,50,50,0,0,2026-10-21 12:56
+E2E,ui_review_edit,แก้รายการมื้อก่อนวิเคราะห์,36,36,0,0,2026-10-21 12:56
+E2E,ui_history,ประวัติผลวิเคราะห์ + เมนูที่ถูกใจ,52,52,0,0,2026-10-21 12:56
+E2E,ui_dashboard,หน้า Dashboard,13,13,0,0,2026-10-21 12:57
+E2E,ui_dashboard_data,ตัวเลขใน Dashboard ตรงกับข้อมูล,31,31,0,0,2026-10-21 12:57
+E2E,ui_trends,แนวโน้มของคุณ 7 / 30 วัน,24,24,0,0,2026-10-21 12:57
+E2E,ui_bmi,BMI ในโปรไฟล์และ Dashboard,13,13,0,0,2026-10-21 12:57
+E2E,ui_non_meal,ซ่อนเมนูที่ไม่ใช่มื้ออาหาร,17,17,0,0,2026-10-21 12:57
+E2E,ui_admin,ระบบแอดมิน (ทุกหน้า + สิทธิ์ API),149,149,0,0,2026-10-21 12:57
+E2E,test_demo_script,สคริปต์ข้อมูลสาธิต demo_analyses,13,13,0,0,2026-10-21 12:59
+Scraper,test_recipe_images_picker,เครื่องมือเลือกรูปเมนู (Unsplash / Pixabay),17,17,0,0,2026-10-21 13:08
+Scraper,test_recipe_images_upload,"อัปโหลดรูปเมนูขึ้น Cloudinary (dry-run, manifest, เครดิต)",14,14,0,0,2026-10-21 13:08
+Scraper,test_recipe_images_check,ตรวจไฟล์รูปเมนูใน incoming/,13,13,0,0,2026-10-21 13:08
+Scraper,test_aroifin_sections,แยกวัตถุดิบ / วิธีทำจากหน้าเว็บสูตร,11,11,0,0,2026-10-21 13:08
+Scraper,test_food_groups,จัดหมู่อาหารของวัตถุดิบ,7,7,0,0,2026-10-21 13:08
+Scraper,test_non_meal,รายการเมนูที่ไม่ใช่มื้ออาหาร,7,7,0,0,2026-10-21 13:08
+Scraper,test_admin_overrides,เครื่องมือรูปอ่านชั้นทับและค่าตั้งของแอดมิน,5,5,0,0,2026-10-21 13:08
+Scraper,test_aroifin_overrides,แก้ค่าที่ต้นทางผิดด้วยไฟล์ overrides,4,4,0,0,2026-10-21 13:08
+Scraper,test_db,ตัวเชื่อม DB ผ่าน docker exec psql,4,4,0,0,2026-10-21 13:08
+Scraper,test_demo_analyses,ข้อมูลสาธิตผลวิเคราะห์,4,4,0,0,2026-10-21 13:08

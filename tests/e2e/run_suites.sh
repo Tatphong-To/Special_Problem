@@ -2,7 +2,7 @@
 # รันชุดเทสต์ API/Playwright ตามลำดับ (Git Bash) — ต้องเปิด backend 8082 + frontend 4300 + mock LLM 11501 + Mailpit ก่อน (ดู README.md)
 #   bash tests/e2e/run_suites.sh                 # ทุกชุด
 #   bash tests/e2e/run_suites.sh ui_random ui_spin2   # เฉพาะบางชุด
-# log ของแต่ละชุดอยู่ที่ tests/e2e/shots/suite_<ชื่อ>.log
+# log ของแต่ละชุดอยู่ที่ tests/e2e/shots/suite_<ชื่อ>.log (+ suite_<ชื่อ>.meta.json = เวลาเริ่ม/จบ, exit code)
 cd "$(dirname "$0")"
 ROOT="$(cd ../.. && pwd)"
 PY="${E2E_PYTHON:-$ROOT/scraper/.venv/Scripts/python}"
@@ -19,8 +19,12 @@ SUITES="${*:-$ALL}"
 echo "before: $(count)"
 for s in $SUITES; do
   echo "== $s"
+  start=$(date +%s)
   "$PY" "$s.py" > "shots/suite_$s.log" 2>&1
-  echo "exit=$? $(grep -E '[0-9]+/[0-9]+ passed|^FAIL' "shots/suite_$s.log" | tail -3 | tr '\n' ' ')"
+  code=$?
+  # เวลาเริ่ม/จบ + exit code ของชุด — docs/testing/build_automated_test_report.py อ่านไปทำวันที่รัน
+  printf '{"suite": "%s", "start": %s, "end": %s, "exit": %s}\n' "$s" "$start" "$(date +%s)" "$code" > "shots/suite_$s.meta.json"
+  echo "exit=$code $(grep -E '[0-9]+/[0-9]+ passed|^FAIL' "shots/suite_$s.log" | tail -3 | tr '\n' ' ')"
   echo "   accounts now: $(count)"
 done
 echo "after: $(count)"

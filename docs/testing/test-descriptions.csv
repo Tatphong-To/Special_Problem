@@ -1,0 +1,421 @@
+﻿key,คำอธิบาย
+Backend:BackendApplicationTests.contextLoads,ระบบ backend เริ่มทำงานได้ (โหลด Spring context และ migration ครบ)
+Backend:AccountControllerTest.allergiesSaveReadAndKeepWhenOmitted,บันทึกและอ่านอาหารที่แพ้ได้ และค่าเดิมคงอยู่เมื่อแก้ช่องอื่นโดยไม่ส่งช่องนี้
+Backend:AccountControllerTest.partialPatch_omittedFieldsKept_explicitNullClears,แก้โปรไฟล์บางช่อง: ช่องที่ไม่ส่งคงค่าเดิม ช่องที่ส่ง null ถูกล้าง
+Backend:AccountControllerTest.bmiFromProfile_sameRulesAsAnalysis_atBoundaries,BMI ในหน้าบัญชีใช้สูตรและเกณฑ์เดียวกับผลวิเคราะห์ ถูกต้องที่ค่าขอบ
+Backend:AccountControllerTest.allergiesValidation,ตรวจค่าอาหารที่แพ้: key ที่ไม่รู้จัก / ข้อความยาวเกิน / จำนวนเกิน ได้ 400
+Backend:AccountControllerTest.getAndPatchAllFields,อ่านและแก้ข้อมูลบัญชีทุกช่อง (ชื่อ อายุ เพศ น้ำหนัก ส่วนสูง) ได้
+Backend:AccountControllerTest.patchOutOfRangeGivesFieldErrors,ค่าโปรไฟล์นอกช่วง (อายุ น้ำหนัก ส่วนสูง) ได้ข้อความ error รายช่อง
+Backend:AccountControllerTest.patchDuplicateUsernameIgnoringCaseIs409,เปลี่ยน username ซ้ำกับคนอื่น (ไม่สนตัวพิมพ์) ได้ 409
+Backend:AccountControllerTest.requiresLogin,ทุก endpoint ของบัญชีต้อง login (ไม่ login ได้ 401)
+Backend:AccountControllerTest.patchIgnoresEmail,แก้โปรไฟล์เปลี่ยนอีเมลตรง ๆ ไม่ได้ (ต้องผ่าน OTP)
+Backend:AccountControllerTest.uploadValidImageStoresUrlAndDeletesOldPublicId,อัปโหลดรูปโปรไฟล์ที่ถูกต้อง เก็บ URL ใหม่และลบรูปเก่าบน Cloudinary
+Backend:AccountControllerTest.fakeImageAndOversizeAreRejected,ไฟล์ที่ไม่ใช่รูปจริงหรือใหญ่เกิน 5MB ถูกปฏิเสธ
+Backend:AccountControllerTest.cloudinaryErrorOrNotConfiguredIs503,Cloudinary ผิดพลาดหรือยังไม่ตั้งค่า ได้ 503 พร้อมข้อความ
+Backend:EmailChangeControllerTest.allEndpointsRequireLogin,ทุกขั้นของการเปลี่ยนอีเมลต้อง login
+Backend:EmailChangeControllerTest.fullFlowChangesEmailNotifiesOldAndCancelsForgotOtp,เปลี่ยนอีเมลครบขั้นตอน: อีเมลเปลี่ยน แจ้งอีเมลเดิม และยกเลิก OTP ลืมรหัสผ่านที่ค้าง
+Backend:EmailChangeControllerTest.wrongPasswordThen429,ยืนยันรหัสผ่านผิดหลายครั้งถูกจำกัด (429)
+Backend:EmailChangeControllerTest.ticketRules,ticket เปลี่ยนอีเมลหมดอายุ / ใช้ซ้ำ / ใช้ของคนอื่นไม่ได้
+Backend:EmailChangeControllerTest.emailValidation,อีเมลใหม่ผิดรูปแบบ ซ้ำกับอีเมลเดิม หรือซ้ำกับบัญชีอื่น ถูกปฏิเสธ
+Backend:EmailChangeControllerTest.takenWhileWaitingIs409AtConfirm,มีคนใช้อีเมลนั้นระหว่างรอ OTP → ยืนยันแล้วได้ 409
+Backend:EmailChangeControllerTest.otpRules,OTP เปลี่ยนอีเมล: ผิดครบ 5 ครั้ง / หมดอายุ / รหัสเก่า ใช้ไม่ได้
+Backend:EmailChangeControllerTest.cooldownAndQuotaPerUserAndPerTargetSeparateFromForgotPassword,ระยะรอส่งซ้ำและโควตา OTP นับแยกจากลืมรหัสผ่าน
+Backend:EmailChangeControllerTest.accountWithoutEmailCanAddOne,บัญชีที่ยังไม่มีอีเมลเพิ่มอีเมลได้
+Backend:EmailChangeControllerTest.smtpDownIs503WithoutCooldown,ส่งอีเมลไม่ได้ (SMTP ล่ม) ได้ 503 และไม่เริ่มนับเวลารอ
+Backend:PasswordOtpControllerTest.allEndpointsRequireLogin,ทุกขั้นของการเปลี่ยนรหัสผ่านด้วย OTP ต้อง login
+Backend:PasswordOtpControllerTest.fullFlowKeepsCurrentSessionAndRevokesOthers,เปลี่ยนรหัสผ่านครบขั้นตอน: session ปัจจุบันยังอยู่ อุปกรณ์อื่นถูกออกจากระบบ
+Backend:PasswordOtpControllerTest.accountWithoutEmailIs400,บัญชีที่ไม่มีอีเมลขอ OTP เปลี่ยนรหัสผ่านไม่ได้ (400)
+Backend:PasswordOtpControllerTest.wrongOtpFiveTimesThenMustRequestNew,กรอก OTP ผิด 5 ครั้งแล้วต้องขอรหัสใหม่
+Backend:PasswordOtpControllerTest.expiredReusedAndOldOtpAreRejected,OTP หมดอายุ / ใช้ซ้ำ / รหัสเก่า ถูกปฏิเสธ
+Backend:PasswordOtpControllerTest.cooldownAndHourlyQuotaAreSharedWithForgotPassword,ระยะรอและโควตาต่อชั่วโมงใช้ร่วมกับลืมรหัสผ่าน
+Backend:PasswordOtpControllerTest.resetTokenOfUserACannotChangeUserB,token ของผู้ใช้ A ใช้เปลี่ยนรหัสของผู้ใช้ B ไม่ได้
+Backend:PasswordOtpControllerTest.newPasswordRulesAndSameAsOld,รหัสผ่านใหม่ต้องตามกฎ และห้ามซ้ำรหัสเดิม
+Backend:PasswordOtpControllerTest.smtpDownIs503WithoutCooldown,SMTP ล่มได้ 503 และไม่เริ่มนับเวลารอ
+Backend:AdminAccessTest.everyAdminEndpointRejectsGuestAndRegularUser,ทุก endpoint ใต้ /api/admin: ไม่ login ได้ 401 ผู้ใช้ทั่วไปได้ 403
+Backend:AdminAccessTest.adminRoleIsReadFromDatabaseNotFromToken,role อ่านจาก DB ทุกคำขอ: ตั้ง/ลด role มีผลทันทีกับ token เดิม
+Backend:AdminAccessTest.loginAndRefreshReturnRole,login / refresh / บัญชีของฉัน ส่ง role กลับมา
+Backend:AdminAccessTest.suspendedAccountCannotLoginRefreshOrUseOldToken,บัญชีที่ถูกระงับ login / refresh / ใช้ token เดิมไม่ได้
+Backend:AdminAnalysisTest.aggregatesWithPrivacyRules,ภาพรวมการวิเคราะห์: ค่าเฉลี่ย ระดับ หมู่ที่ขาด แนวโน้ม ถูกต้อง และกลุ่มน้อยกว่า 5 คนถูกซ่อน
+Backend:AdminAnalysisTest.invalidRangeIs400,ช่วงวันที่ผิดในภาพรวมการวิเคราะห์ได้ 400
+Backend:AdminAuditTest.everyChangeIsLoggedAndFilterable,ทุกการแก้ของแอดมินอยู่ในประวัติ พร้อมค่าก่อน/หลัง เหตุผล และกรองได้
+Backend:AdminAuditTest.invalidFiltersAre400,ตัวกรองประวัติการแก้ไขที่ผิดได้ 400
+Backend:AdminMenuTest.hiddenMenusLeaveSpinChatRecommendationsAndSearchThenComeBack,เมนูที่แอดมินซ่อนไม่ออกในสุ่ม แชต เมนูแนะนำ ค้นหา และกลับมาเมื่อเปิด
+Backend:AdminMenuTest.visibilityNeedsReasonAndListShowsFileHiddenSources,ซ่อน/เปิดเมนูต้องมีเหตุผล และรายการแสดงแหล่งที่ซ่อนจากไฟล์
+Backend:AdminMenuTest.listFiltersSortsAndPaginates,ตารางเมนูของแอดมินค้นหา กรอง เรียง และแบ่งหน้าได้
+Backend:AdminMenuTest.displayOverrideSurvivesSimulatedRescrape,ชื่อสั้น/tag และการซ่อนของแอดมินยังอยู่หลัง rescrape จำลอง
+Backend:AdminMenuTest.displayValidation,ตรวจชื่อสั้น (≤ 60 ตัว) และ tag (≤ 30 รายการ) / ไม่มีการเปลี่ยนแปลง
+Backend:AdminMenuTest.uploadImageUpdatesOverrideAndManifestThenRevertRestores,อัปโหลดรูปเมนูแล้วชั้นทับและ manifest อัปเดต ย้อนกลับแล้วคืนรูปเดิม
+Backend:AdminMenuTest.imageAndCreditValidation,ตรวจไฟล์รูป (ชนิด / ขนาด) และเครดิตตามชนิดเว็บ (ช่างภาพ ใบอนุญาต NC เวอร์ชัน)
+Backend:AdminOverviewTest.countsOnlyRealAccountsAndHidesGroupsBelowFive,หน้าหลักแอดมินนับเฉพาะบัญชีจริง ตัวนับเป็นตัวเลขจริง คะแนนเฉลี่ยใช้กฎน้อยกว่า 5
+Backend:AdminOverviewTest.responseHasNoPersonalData,ข้อมูลหน้าหลักแอดมินไม่มีอีเมล รหัสผ่าน หรือข้อมูลสุขภาพรายคน
+Backend:AdminOverviewTest.genderAndAgeIncludeUnknownAndHideSmallGroups,เพศ/ช่วงอายุมีกลุ่มไม่ระบุ และกลุ่มน้อยกว่า 5 คนถูกซ่อน
+Backend:AdminOverviewTest.previousPeriodHasSameLength,ช่วงก่อนหน้าที่ใช้เทียบยาวเท่าช่วงที่เลือก
+Backend:AdminOverviewTest.invalidRangeIs400,ช่วงวันที่ผิดในหน้าหลักแอดมินได้ 400
+Backend:AdminSettingsTest.listsSettingsWithDefaultsAndReadOnlyRules,หน้าตั้งค่าแสดงค่าตั้งพร้อมค่าเริ่มต้น และไฟล์กฎแบบอ่านอย่างเดียว
+Backend:AdminSettingsTest.spinQuotaChangeAppliesImmediatelyAndResets,แก้โควตาสุ่มมีผลทันที และคืนค่าเริ่มต้นได้
+Backend:AdminSettingsTest.aiQuotaChangeAppliesImmediately,แก้โควตาแชต AI มีผลทันที
+Backend:AdminSettingsTest.invalidValuesAre400AndNothingIsSaved,ค่าตั้งผิดช่วงได้ 400 และไม่บันทึกค่าใดเลย
+Backend:AdminSettingsTest.nonMealSwitchAndCategoriesApplyImmediately,สวิตช์และประเภทเมนูที่ไม่ใช่มื้ออาหารมีผลทันที
+Backend:AdminUserTest.listShowsOnlyNeededFieldsWithMaskedEmail,รายชื่อผู้ใช้แสดงเท่าที่จำเป็น อีเมลปิดบางส่วน ไม่มีข้อมูลสุขภาพ
+Backend:AdminUserTest.suspendBlocksLoginRefreshAndTokenImmediatelyThenUnsuspend,ระงับบัญชีแล้ว login / refresh / token เดิมใช้ไม่ได้ทันที เปิดบัญชีแล้วใช้ได้
+Backend:AdminUserTest.cannotSuspendSelf,แอดมินระงับบัญชีตัวเองไม่ได้ (409)
+Backend:AdminUserTest.roleChangeTakesEffectImmediately,เปลี่ยน role มีผลทันที และตั้งบัญชีที่ถูกระงับเป็นแอดมินไม่ได้
+Backend:AdminUserTest.lastAdminCannotBeDemotedOrSuspended,ลด role หรือระงับแอดมินคนสุดท้ายไม่ได้
+Backend:AiRecommendControllerTest.multipleMealsOneCardPerMealNoSweetNoDuplicatesOneQuota,ขอหลายมื้อได้การ์ดแยกตามมื้อ ไม่มีของหวาน ไม่ซ้ำ และนับโควตาครั้งเดียว
+Backend:AiRecommendControllerTest.singleMealAndNoMealKeepOldShape,ขอมื้อเดียว / ไม่ระบุมื้อ ได้รูปแบบคำตอบเดิม
+Backend:AiRecommendControllerTest.mealCombinationsCountsAndCap,จำนวนเมนูต่อมื้อและเพดานจำนวนเมื่อขอหลายมื้อ
+Backend:AiRecommendControllerTest.mealsWithoutMatchesAreNotFoundAndNeverFilled,มื้อที่ไม่มีเมนูตรงเงื่อนไขแจ้งว่าไม่พบ ไม่เติมเมนูมั่ว
+Backend:AiRecommendControllerTest.allergyBlocksExactMatch_reasonThenSafeAlternative,ขอเมนูที่มีของที่แพ้ได้เหตุผลและเมนูทางเลือกที่ปลอดภัย
+Backend:AiRecommendControllerTest.foreignScriptReplyFallsBackAndReasonIsLogged,คำตอบ LLM เป็นอักษรต่างประเทศ → ใช้ template และบันทึกเหตุผล
+Backend:AiRecommendControllerTest.realDataCategoriesAndStrongMatches,หมวดเมนูจากข้อมูลจริงและเมนูที่ตรงชัด
+Backend:AiRecommendControllerTest.noRepeatUntilTopicExhaustedAcrossRefreshAndDaysThenRotate,ไม่แนะนำซ้ำจนกว่าจะครบทุกเมนูในหัวข้อ แม้รีเฟรช/ข้ามวัน แล้วค่อยวน
+Backend:AiRecommendControllerTest.exclusionsAndAllergiesAreNeverBroken,ข้อห้ามและอาหารที่แพ้ไม่ถูกละเมิดเลย
+Backend:AiRecommendControllerTest.concurrentRequestsNeverShowSameMenuBackToBack,ส่งคำขอพร้อมกันไม่ได้เมนูเดียวกันติดกัน
+Backend:AiRecommendControllerTest.sameQuestionDifferentUsersIsRandom,คำถามเดียวกันต่างผู้ใช้ได้เมนูสุ่มต่างกัน
+Backend:AiRecommendControllerTest.moreModeUsesSignedConditionsAndDoesNotCountQuota,ขอเมนูอื่นใช้เงื่อนไขเดิม (ลงลายเซ็น) และไม่นับโควตา
+Backend:AiRecommendControllerTest.quotaForUsersAndGuests,โควตาแชตของผู้ใช้และ guest
+Backend:AiRecommendControllerTest.offTopicLlmDownAndNoUserTextInLogs,คำถามนอกเรื่อง / LLM ล่ม ยังตอบได้ และไม่บันทึกข้อความผู้ใช้ลง log
+Backend:AiRecommendControllerTest.likeFromAiIsSavedWithSourceAi,ถูกใจจากแชตบันทึกแหล่งที่มาเป็น AI
+Backend:AiRecommendControllerTest.cleanupRemovesGuestHistoryOlderThan30Days,งานล้างข้อมูลลบประวัติแชตของ guest ที่เก่ากว่า 30 วัน
+Backend:AnalysisControllerTest.requiresLogin,ทุก endpoint วิเคราะห์ต้อง login
+Backend:AnalysisControllerTest.fullFlowReviewAnalyseResultHistoryAndProfile,วิเคราะห์ครบขั้นตอน: ตรวจสอบเมนู → วิเคราะห์ → ผล → ประวัติ → โปรไฟล์
+Backend:AnalysisControllerTest.otherUsersResultIsNotFound,ดูผลวิเคราะห์ของคนอื่นไม่ได้ (404)
+Backend:AnalysisControllerTest.dailyLimitGives429,วิเคราะห์เกินจำนวนต่อวันได้ 429
+Backend:AnalysisControllerTest.invalidRequestsAre400,คำขอวิเคราะห์ที่ไม่ครบ / ผิดรูปแบบได้ 400
+Backend:AnalysisControllerTest.llmDownStillFinishesWithTemplate,LLM ล่มยังวิเคราะห์เสร็จด้วยคำแนะนำจาก template
+Backend:AnalysisControllerTest.latestSummaryShowsDeltaFromPreviousAnalysis,สรุปล่าสุดแสดงคะแนนเปลี่ยนจากครั้งก่อน
+Backend:AnalysisControllerTest.failedAnalysisCanBeRetried,ผลวิเคราะห์ที่ล้มเหลวลองใหม่ได้
+Backend:AnalysisControllerTest.configListsGroupsAndQuestions,ค่าตั้งของหน้าวิเคราะห์มีหมู่อาหารและแบบสอบถาม
+Backend:ReviewMealsControllerTest.requiresLogin,หน้าตรวจสอบเมนูต้อง login
+Backend:ReviewMealsControllerTest.removeUndoChangeSlotAndAdd_areSaved_andLikeStays,ลบ / ยกเลิกลบ / เปลี่ยนมื้อ / เพิ่มเมนู ถูกบันทึก และการถูกใจเดิมยังอยู่
+Backend:ReviewMealsControllerTest.userCannotEditAnotherUsersMeals,แก้รายการมื้อของคนอื่นไม่ได้
+Backend:ReviewMealsControllerTest.moreThanTenManualMealsPerDay_is400,เพิ่มมื้อเองเกิน 10 รายการต่อวันได้ 400
+Backend:ReviewMealsControllerTest.searchHidesSuspectAndAllergenMenus,ค้นหาเพิ่มมื้อไม่แสดงเมนูข้อมูลไม่ตรงและเมนูที่มีของที่แพ้
+Backend:ReviewMealsControllerTest.analysisUsesEditedList,การวิเคราะห์ใช้รายการมื้อที่แก้แล้ว
+Backend:AuthRequestValidationTest.registerValid,ข้อมูลสมัครที่ถูกต้องผ่านการตรวจ
+Backend:AuthRequestValidationTest.registerTrimsUsernameAndEmailButNotPassword,ตัดช่องว่างหัวท้าย username/อีเมล แต่ไม่ตัดรหัสผ่าน
+Backend:AuthRequestValidationTest.registerBlankReportsEveryField,สมัครด้วยช่องว่างทุกช่องได้ error ครบทุกช่อง
+Backend:AuthRequestValidationTest.registerEmailFormat,ตรวจรูปแบบอีเมลตอนสมัคร
+Backend:AuthRequestValidationTest.registerMismatchIsOnConfirmField,รหัสผ่านไม่ตรงกันแจ้งที่ช่องยืนยันรหัสผ่าน
+Backend:AuthRequestValidationTest.loginDoesNotEnforcePasswordRule,ตอน login ไม่ตรวจกฎรหัสผ่าน (บัญชีเก่ายังเข้าได้)
+Backend:AuthRequestValidationTest.resetPasswordRules,ตั้งรหัสผ่านใหม่ต้องตามกฎและยืนยันให้ตรง
+Backend:AuthRequestValidationTest.verifyOtpNeedsSixDigits,OTP ต้องเป็นตัวเลข 6 หลัก
+Backend:AuthRequestValidationTest.toStringNeverLeaksSecrets,การพิมพ์ข้อมูลคำขอไม่เผยรหัสผ่าน / OTP / token
+Backend:CredentialRulesTest.usernameValid,username ที่ถูกกฎ (a-z A-Z 0-9 ยาว 4-20) ผ่าน
+Backend:CredentialRulesTest.usernameMessages,username ผิดกฎได้ข้อความภาษาไทยตรงกฎที่ผิด
+Backend:CredentialRulesTest.emptyIsLeftToNotBlank,ค่าว่างไม่ตรวจกฎ (ให้ช่องบังคับกรอกรายงานเอง)
+Backend:CredentialRulesTest.loginIdentifierValid,ช่อง login รับ username หรืออีเมลที่ถูกต้อง
+Backend:CredentialRulesTest.loginIdentifierInvalid,ช่อง login ที่ผิดรูปแบบถูกปฏิเสธ
+Backend:CredentialRulesTest.emailRules,กฎรูปแบบอีเมล
+Backend:CredentialRulesTest.passwordValid,รหัสผ่านที่ถูกกฎ (9 ตัว: เล็ก ใหญ่ อักขระพิเศษ ตัวเลข 6) ผ่าน
+Backend:CredentialRulesTest.everyListedSpecialCharIsAccepted,อักขระพิเศษทุกตัวในรายการใช้ได้
+Backend:CredentialRulesTest.passwordMessagesNameTheBrokenRule,รหัสผ่านผิดกฎได้ข้อความบอกกฎที่ผิด
+Backend:RecipeCdnImageTest.detail_returnsCdnImageSizedForDetail_withCredit_andSourceUrl,หน้ารายละเอียดเมนูใช้รูป Cloudinary ขนาดหน้ารายละเอียด พร้อมเครดิตและลิงก์ต้นทาง
+Backend:RecipeCdnImageTest.detail_aiImage_creditIsToolOnly,รูปที่สร้างด้วย AI เครดิตมีแค่ชื่อเครื่องมือ
+Backend:RecipeCdnImageTest.detail_otherSite_licenseAndOptionalPhotographer,รูปจากเว็บอื่นมีใบอนุญาตและชื่อช่างภาพ (ถ้ามี)
+Backend:RecipeCdnImageTest.detail_ccBySa_licenseUrlByVersion,ใบอนุญาต CC BY-SA ลิงก์หน้าใบอนุญาตตามเวอร์ชัน
+Backend:RecipeCdnImageTest.detail_magnific_designedByStyle_linksHomePage,รูป Magnific แสดงเครดิตแบบ designed by และลิงก์หน้าแรกของเว็บ
+Backend:RecipeCdnImageTest.detail_withoutOwnImage_isNull_neverAroifin,เมนูที่ยังไม่มีรูปของเราได้ null ไม่ใช้รูปจาก aroifin
+Backend:RecipeCdnImageTest.searchAndList_useCardSize,ค้นหาและรายการใช้รูปขนาดการ์ด
+Backend:RecipeDetailProductsTest.products_onePerStore_cheapest_bigcFirst_httpOnly_oldFieldsKept,สินค้าของวัตถุดิบ: ร้านละ 1 ชิ้นที่ถูกสุด Big C ก่อน ลิงก์ http(s) เท่านั้น
+Backend:RecipeDetailProductsTest.list_hasShortDisplayName_andNullCalories,รายการเมนูมีชื่อสั้นและแคลอรี่เป็น null
+Backend:RecipeDetailProductsTest.ingredientWithoutProducts_hasEmptyList,วัตถุดิบที่ไม่มีสินค้าได้รายการว่าง
+Backend:DashboardControllerTest.requiresLoginAndValidRange,Dashboard ต้อง login และช่วงต้องเป็น 1d หรือ 7d
+Backend:DashboardControllerTest.oneDayUsesLatestAnalysisOfToday,ช่วง 1 วันใช้ผลวิเคราะห์ล่าสุดของวันนี้
+Backend:DashboardControllerTest.sevenDaysAveragesLatestPerDayAndMatchesHistory,ช่วง 7 วันเฉลี่ยผลล่าสุดของแต่ละวันและตรงกับหน้าประวัติ
+Backend:DashboardControllerTest.noDataGivesNullsAndUsersAreIsolated,ไม่มีข้อมูลได้ค่าว่าง และไม่เห็นข้อมูลของผู้ใช้อื่น
+Backend:DashboardControllerTest.oneDayCutsAtBangkokMidnight,วันตัดที่เที่ยงคืนเวลาไทย
+Backend:TrendsControllerTest.requiresLoginAndValidDays,แนวโน้มต้อง login และช่วงต้องเป็น 7 หรือ 30 วัน
+Backend:TrendsControllerTest.pointsAverageAndChange_useLatestAnalysisPerDay,จุดกราฟ ค่าเฉลี่ย และค่าเปลี่ยน ใช้ผลล่าสุดของแต่ละวัน
+Backend:TrendsControllerTest.mostMissedGroupAndSafeRecommendations,หมู่ที่ขาดบ่อยที่สุดและเมนูแนะนำที่ปลอดภัย
+Backend:TrendsControllerTest.fewerThanTwoDays_notEnough_andNothingMissing_hasNoRecommendations,ข้อมูลไม่ถึง 2 วันแจ้งว่าไม่พอ และไม่ขาดหมู่ใดไม่มีเมนูแนะนำ
+Backend:HistoryControllerTest.requiresLogin,หน้าประวัติต้อง login
+Backend:HistoryControllerTest.summaryUsesLatestAnalysisPerDayInBangkokDaysAndOnlyOwnData,สรุปประวัติใช้ผลล่าสุดต่อวันตามเวลาไทย และเฉพาะข้อมูลของตัวเอง
+Backend:HistoryControllerTest.todayCutsAtBangkokMidnight,วันนี้ตัดที่เที่ยงคืนเวลาไทย
+Backend:HistoryControllerTest.analysesListEveryDoneAnalysisNewestFirstWithGroupsAndStatus,รายการผลวิเคราะห์ใหม่สุดก่อน พร้อมหมู่อาหารและสถานะ
+Backend:HistoryControllerTest.noDataGivesNullsAndEmptyPage,ไม่มีข้อมูลได้ค่าว่างและหน้าว่าง
+Backend:HistoryControllerTest.pagesOfTen,ประวัติแบ่งหน้าละ 10 รายการ
+Backend:HistoryControllerTest.invalidRangeIs400,ช่วงประวัติที่ผิดได้ 400
+Backend:HistoryControllerTest.likedRecipesAddsDisplayNameAndCaloriesWithoutBreakingShape,เมนูที่ถูกใจมีชื่อสั้นโดยรูปแบบคำตอบเดิมไม่เสีย
+Backend:ProfileControllerTest.bmi_sameAsAccountAndAnalysisRules,BMI ในโปรไฟล์ตรงกับหน้าบัญชีและผลวิเคราะห์
+Backend:GuestAllergyControllerTest.guestSpin_filtersAllergiesFromBody,guest สุ่มเมนูตัดอาหารที่แพ้ที่ส่งมา
+Backend:GuestAllergyControllerTest.guestSpin_invalidAllergies_is400_andQuotaKept,guest ส่งอาหารที่แพ้ผิดได้ 400 และโควตาไม่ลด
+Backend:GuestAllergyControllerTest.loginSpin_ignoresBodyAllergies_usesDb,ผู้ใช้ login ใช้อาหารที่แพ้จาก DB ไม่ใช้ค่าที่ส่งมา
+Backend:GuestAllergyControllerTest.banner_postBody_guestFiltersAllergies_loginUsesDb,แบนเนอร์ตัดอาหารที่แพ้ (guest จากค่าที่ส่ง / login จาก DB)
+Backend:GuestAllergyControllerTest.guestChat_usesAllergiesFromBody_loginUsesDb,แชต AI ตัดอาหารที่แพ้ (guest จากค่าที่ส่ง / login จาก DB)
+Backend:NonMealRecommendationTest.switchIsOnWithGeneratedList,สวิตช์ซ่อนเมนูที่ไม่ใช่มื้ออาหารเปิดอยู่และใช้รายการที่สร้างไว้
+Backend:NonMealRecommendationTest.fiftySpinsAndBannersNeverShowHiddenMenus,สุ่ม 50 ครั้งและแบนเนอร์ไม่มีเมนูที่ซ่อน
+Backend:NonMealRecommendationTest.homeCardsExcludeHiddenMenus,การ์ดหน้าแรกไม่มีเมนูที่ซ่อน
+Backend:NonMealRecommendationTest.searchAndDetailStillShowHiddenMenus,ค้นหาเพิ่มมื้อและหน้ารายละเอียดยังเห็นเมนูที่ซ่อน
+Backend:NonMealRecommendationTest.aiChatRefusesDessertAndDrinkRequestsWithoutQuota,แชต AI ปฏิเสธการขอของหวาน/เครื่องดื่มโดยไม่นับโควตา
+Backend:NonMealRecommendationTest.analysisRecommendationsExcludeHiddenMenus,เมนูแนะนำในผลวิเคราะห์ไม่มีเมนูที่ซ่อน
+Backend:NonMealRecommendationTest.sweetOptionHiddenButSavedValueKeptAndIgnored,ตัวเลือกรสหวานถูกซ่อน ค่าที่บันทึกไว้ยังอยู่แต่ไม่มีผล
+Backend:AiRecommendPropertiesTest.invalidPatternFailsWhenConfigIsLoaded,รูปแบบคำผิดในไฟล์กฎแชตทำให้เริ่มระบบไม่ได้ (เจอตั้งแต่ต้น)
+Backend:AiRecommendPropertiesTest.patternsAreOptionalAndMatchTogetherWithWords,รูปแบบคำในไฟล์กฎแชตไม่บังคับ และใช้ร่วมกับรายการคำได้
+Backend:FoodPreferenceTest.allNineKeysExist,ตัวเลือกความชอบครบ 9 รายการ
+Backend:FoodPreferenceTest.mappingFollowsOwnerDecision,ความชอบแต่ละตัวผูกกับ tag ตามที่เจ้าของกำหนด
+Backend:FoodPreferenceTest.tagsForDedupesAndSkipsUnknown,รวม tag ของหลายความชอบไม่ซ้ำ และข้าม key ที่ไม่รู้จัก
+Backend:FoodPreferenceTest.problemRules,กฎตรวจรายการความชอบที่ส่งมา
+Backend:FoodPreferenceTest.requestAnnotationUsesSameRules,การตรวจคำขอใช้กฎเดียวกัน
+Backend:AccountUnitTest.invalidCloudinaryUrlDoesNotCrashOrLeakSecret,CLOUDINARY_URL ผิดไม่ทำให้ระบบล่มและไม่เผย secret
+Backend:AccountUnitTest.detectsRealImageTypesFromMagicBytes,ตรวจชนิดรูปจากเนื้อไฟล์จริง (magic bytes)
+Backend:AccountUnitTest.limiterBlocksAfterFiveFailuresUntilWindowPasses,ยืนยันรหัสผ่านผิด 5 ครั้งถูกจำกัดจนพ้นช่วงเวลา
+Backend:AccountUnitTest.notConfiguredCloudinaryRejectsUploadButDeleteIsSilent,ยังไม่ตั้ง Cloudinary: อัปโหลดถูกปฏิเสธ แต่การลบไม่ error
+Backend:AdminBootstrapRunnerTest.grantsExistingUsernameCaseInsensitiveAndAudits,ตั้งแอดมินคนแรกจาก username ที่มีอยู่ (ไม่สนตัวพิมพ์) และบันทึกประวัติ
+Backend:AdminBootstrapRunnerTest.unknownOrSuspendedUsernameFails,username ที่ไม่มีหรือถูกระงับตั้งเป็นแอดมินไม่ได้
+Backend:AdminBootstrapRunnerTest.requestedOnlyWithNonEmptyArgument,คำสั่งตั้งแอดมินทำงานเฉพาะเมื่อระบุ username
+Backend:AdminPrivacyTest.groupsBelowFiveAreHiddenIncludingZero,กลุ่มน้อยกว่า 5 คน (รวม 0) แสดงเป็นน้อยกว่า 5
+Backend:AdminPrivacyTest.usageCountsAreAlwaysReal,ตัวนับการใช้งานแสดงตัวเลขจริงเสมอ
+Backend:AdminPrivacyTest.changeNeedsBothPeriodsVisibleAndMarksNewWhenPreviousIsZero,% เทียบช่วงก่อนต้องเห็นทั้งสองช่วง และช่วงก่อนเป็น 0 แสดงใหม่
+Backend:AdminPrivacyTest.breakdownHidesSmallSlicesAndOneMoreWhenOnlyOneIsHidden,สัดส่วนซ่อนกลุ่มเล็ก และซ่อนเพิ่มอีกช่องเมื่อถูกซ่อนช่องเดียว
+Backend:AdminPrivacyTest.masksEmail,ปิดอีเมลบางส่วน เช่น na***@gmail.com
+Backend:AdminPrivacyTest.realUserExcludesExampleComOnly,ไม่นับเฉพาะบัญชีทดสอบ @example.com
+Backend:CloudinaryRecipeImageStorageTest.notConfiguredRejectsEveryChange,ยังไม่ตั้ง Cloudinary: เปลี่ยนรูปเมนูไม่ได้ทุกกรณี
+Backend:CloudinaryRecipeImageStorageTest.publicIdUsesRecipeFolder,public_id ของรูปเมนูอยู่ใต้ kinrai/recipes และสำเนาต้องอยู่โฟลเดอร์เดียวกัน
+Backend:CloudinaryRecipeImageStorageTest.uploadIsComparedByContent,ไฟล์อัปโหลดเทียบกันตามเนื้อไฟล์
+Backend:AiAnswerWriterTest.validAnswerIsUsed,คำตอบ LLM ที่ถูกต้องถูกใช้
+Backend:AiAnswerWriterTest.optionNumbersAreRemovedFromReply,ลบเลขตัวเลือกออกจากข้อความตอบ
+Backend:AiAnswerWriterTest.idsOutsideListDuplicatesAndShortAreFixedWithTemplate,LLM เลือกเมนูนอกรายการ / ซ้ำ / ไม่ครบ → แก้ด้วย template
+Backend:AiAnswerWriterTest.tooManyIdsAreCutAndMandatoryKept,LLM เลือกเมนูเกินจำนวนถูกตัด และเมนูที่บังคับยังอยู่
+Backend:AiAnswerWriterTest.replyMentioningOtherCandidateOrPriceUsesTemplate,คำตอบพูดถึงเมนูอื่นหรือราคา → ใช้ template
+Backend:AiAnswerWriterTest.replyClaimingExcludedIngredientUsesTemplate,คำตอบอ้างวัตถุดิบที่ผู้ใช้ไม่เอา → ใช้ template
+Backend:AiAnswerWriterTest.replyEchoingBoredOfIsNotMentioningExcluded,คำตอบที่ทวนคำว่าเบื่อไม่นับเป็นการพูดถึงของที่ห้าม
+Backend:AiAnswerWriterTest.invalidJsonRetriesOnceThenFallback,JSON ผิดลองใหม่ 1 ครั้งแล้วใช้ template
+Backend:AiAnswerWriterTest.llmDownStillAnswers,LLM ล่มยังตอบได้
+Backend:AiAnswerWriterTest.offTopicHandling,คำถามนอกเรื่องตอบตามรูปแบบ
+Backend:AiAnswerWriterTest.unsupportedIsAlwaysToldAndPromptHasGuard,เงื่อนไขที่ระบบไม่รองรับถูกบอกเสมอ และ prompt มีข้อกันไว้
+Backend:AiAnswerWriterTest.withUnsupportedUsesTheSameMatchingAsTheParser,ตรวจเงื่อนไขที่ไม่รองรับด้วยวิธีเดียวกับตัวแปลงข้อความ
+Backend:AiAnswerWriterTest.multiValidReplyIsUsed,คำตอบหลายมื้อที่ถูกต้องถูกใช้
+Backend:AiAnswerWriterTest.multiReplyWithUnchosenMenuPriceOrExcludedFallsBackToTemplate,คำตอบหลายมื้อพูดถึงเมนูที่ไม่ได้เลือก ราคา หรือของที่ห้าม → template
+Backend:AiAnswerWriterTest.multiLlmDownOrDisabledUsesTemplate,หลายมื้อ + LLM ล่ม/ปิด ใช้ template
+Backend:AiAnswerWriterTest.missingMealIsAlwaysToldAndAllMissingSkipsLlm,มื้อที่ไม่พบถูกบอกเสมอ และไม่พบทุกมื้อไม่เรียก LLM
+Backend:AiAnswerWriterTest.multiPromptHasOnlyChosenNamesAndGuard,prompt หลายมื้อมีเฉพาะชื่อเมนูที่เลือกพร้อมข้อกัน
+Backend:AiAnswerWriterTest.foreignScriptInReplyFallsBackToTemplate,คำตอบมีอักษรต่างประเทศ → template
+Backend:AiAnswerWriterTest.cjkFromChosenMenuNameOrUserMessageIsAllowed,อักษรจีน/ญี่ปุ่น/เกาหลีที่มาจากชื่อเมนูหรือข้อความผู้ใช้อนุญาต
+Backend:AiAnswerWriterTest.templatesNeverContainCjk,template ไม่มีอักษรจีน/ญี่ปุ่น/เกาหลี
+Backend:AiAnswerWriterTest.nutritionClaimFallsBackToTemplate,คำตอบอ้างข้อมูลโภชนาการ → template
+Backend:AiAnswerWriterTest.nutritionWordFromChosenMenuNameOrIngredientOrDisclaimerIsAllowed,คำโภชนาการที่มาจากชื่อเมนู วัตถุดิบ หรือข้อความแจ้งเตือนอนุญาต
+Backend:AiAnswerWriterTest.analysisFeatureStillAcceptsProteinAsFoodGroupWord,ส่วนวิเคราะห์ยังใช้คำว่าโปรตีนเป็นชื่อหมู่อาหารได้
+Backend:AiAnswerWriterTest.promptsForbidNutritionTalk,prompt ห้าม LLM พูดเรื่องโภชนาการ
+Backend:AiChatServiceMultiMealTest.mealWithoutMatchesIsNotFoundOthersStillAnswered,มื้อที่ไม่พบเมนูแจ้งว่าไม่พบ มื้ออื่นยังตอบ
+Backend:AiChatServiceMultiMealTest.noMenuRepeatsAcrossMealsEvenWhenTagsOverlap,ไม่มีเมนูซ้ำข้ามมื้อแม้ tag ทับกัน
+Backend:AiChatServiceMultiMealTest.allMealsNotFoundIsPolite,ไม่พบทุกมื้อตอบอย่างสุภาพ
+Backend:AiChatServiceMultiMealTest.moreForOneMealSkipsMenusShownAndCountsNoQuota,ขอเมนูอื่นของมื้อเดียวข้ามเมนูที่แสดงแล้ว ไม่นับโควตา
+Backend:AiChatServiceMultiMealTest.singleMealStillUsesOldPath,ขอมื้อเดียวยังใช้ขั้นตอนเดิม
+Backend:ConditionParserTest.counts,แยกจำนวนเมนูที่ขอจากข้อความ
+Backend:ConditionParserTest.numbersThatAreNotCounts,ตัวเลขที่ไม่ใช่จำนวนเมนูไม่ถูกนับ
+Backend:ConditionParserTest.preferencesAndSynonyms,ความชอบและคำพ้องความหมาย
+Backend:ConditionParserTest.negations,คำปฏิเสธ (ไม่เอา ไม่กิน)
+Backend:ConditionParserTest.mealTimesIncludesAndFood,มื้ออาหาร วัตถุดิบที่ต้องการ และชนิดอาหาร
+Backend:ConditionParserTest.unsupported,เงื่อนไขที่ระบบไม่รองรับ (เช่น ราคา แคลอรี่)
+Backend:ConditionParserTest.budgetWordInsideOtherWordsIsNotBudget,คำว่างบที่อยู่ในคำอื่นไม่นับเป็นงบประมาณ
+Backend:ConditionParserTest.calciumIsNotCalories,แคลเซียมไม่ใช่แคลอรี่
+Backend:ConditionParserTest.afterOrBeforeMealIsTimingNotRice,ก่อน/หลังข้าวหมายถึงเวลา ไม่ใช่ข้าว
+Backend:ConditionParserTest.riceIsStillRiceOutsideTimingPhrases,คำว่าข้าวนอกวลีเวลายังหมายถึงข้าว
+Backend:ConditionParserTest.boredOfIsAnExclusionLikeNotWant,เบื่อ... นับเป็นข้อห้ามเหมือนไม่เอา
+Backend:ConditionParserTest.nutrientsAreUnsupported,คำขอตามสารอาหารไม่รองรับ
+Backend:ConditionParserTest.historyFollowUps,คำถามต่อเนื่องจากคำตอบก่อนหน้า
+Backend:ConditionParserTest.menuCategoriesAreUnlockedOnlyWhenMentioned,หมวดเมนูพิเศษเปิดเฉพาะเมื่อพูดถึง
+Backend:ConditionParserTest.multipleMealsInOrderWithExclusions,หลายมื้อตามลำดับพร้อมข้อห้าม
+Backend:ConditionParserTest.singleMealUnchanged,มื้อเดียวทำงานแบบเดิม
+Backend:ConditionParserTest.allDayWords,คำที่หมายถึงทั้งวัน
+Backend:ConditionParserTest.countPerMealIsCapped,จำนวนต่อมื้อมีเพดาน
+Backend:ConditionParserTest.standaloneLunchWordOnly,คำว่ากลางวันที่อยู่เดี่ยว ๆ เท่านั้นนับเป็นมื้อ
+Backend:ConditionParserTest.mealWordFollowedByRepeatMarkIsNotAMeal,คำมื้อที่ตามด้วยไม้ยมก (เย็นๆ) ไม่นับเป็นมื้อ
+Backend:ConditionParserTest.typosAndColloquial,คำสะกดผิดและภาษาพูด
+Backend:ConditionParserTest.multiMealHistoryAndOldTokens,หลายมื้อกับคำถามต่อเนื่องและ token รุ่นเก่า
+Backend:MealTagDataTest.mealPoolsWithStackedExclusionsAreLargeEnough,กลุ่มเมนูแต่ละมื้อยังมีพอหลังตัดหลายเงื่อนไข (ข้อมูลจริง)
+Backend:MealTagDataTest.breakfastRules,กฎมื้อเช้า (tag ที่นับ ตัดออก และยกเว้น)
+Backend:MealTagDataTest.keepRulesNeverOverrideUserExclusions,กฎเก็บเมนูไม่ชนะข้อห้ามของผู้ใช้
+Backend:PoolBuilderTest.exclusionsAreAbsoluteAndPoolIsCloseEnough,ข้อห้ามเป็นเงื่อนไขบังคับ และกลุ่มเมนูใกล้เคียงพอ
+Backend:PoolBuilderTest.seasoningOnlyDoesNotTriggerFoodExclusionButAllergyDoes,เครื่องปรุงอย่างเดียวไม่ทำให้ตัดเมนูตามไม่กิน แต่ตัดตามอาหารที่แพ้
+Backend:PoolBuilderTest.notSpicyExcludesSpicyTags,ไม่เผ็ดตัดเมนูที่มี tag เผ็ด
+Backend:PoolBuilderTest.relaxesNonForbiddenConditionsButNeverExclusions,ผ่อนเงื่อนไขที่ไม่ใช่ข้อห้ามได้ แต่ไม่ผ่อนข้อห้าม
+Backend:PoolBuilderTest.strongMatchesOnlyWhenThereAreEnough,ใช้เฉพาะเมนูที่ตรงชัดเมื่อมีพอ
+Backend:PoolBuilderTest.compoundIngredientWordsDoNotCount,คำวัตถุดิบที่เป็นส่วนของคำอื่นไม่นับ
+Backend:PoolBuilderTest.nonMealCategoriesAreExcludedUnlessAsked,เมนูที่ไม่ใช่มื้ออาหารถูกตัดออกถ้าไม่ได้ขอ
+Backend:PoolBuilderTest.strictMealKeepsOnlyThatMealAndNeverRelaxesIt,มื้อที่ระบุเป็นเงื่อนไขบังคับ ไม่ถูกผ่อน
+Backend:PreferenceNameMatchDataTest.beforeAfterPerPreference,ผลก่อน/หลังการจับความชอบจากชื่อเมนูของแต่ละความชอบ (ข้อมูลจริง)
+Backend:PreferenceNameMatchDataTest.notSweetSavouryDishesStayButSweetTagsStillExcluded,ไม่หวาน: อาหารคาวยังอยู่ แต่เมนูที่มี tag หวานถูกตัด
+Backend:PreferenceNameMatchDataTest.notSpicyDoesNotExcludeByBlurbWords,ไม่เผ็ดไม่ตัดเมนูจากคำโปรยในชื่อบทความ
+Backend:PreferenceNameMatchDataTest.notSpicyAndNotSourNeverReturnThoseDishesSingleOrMultiMeal,ไม่เผ็ด/ไม่เปรี้ยวไม่ได้เมนูเหล่านั้นทั้งมื้อเดียวและหลายมื้อ
+Backend:PreferenceNameMatchDataTest.sweetCravingStillParsedAsSweet,อยากกินหวานยังแปลเป็นรสหวาน
+Backend:RotationPickerTest.noRepeatUntilAllSeenThenRotateWithoutBackToBack,ไม่ซ้ำจนกว่าจะเห็นครบ แล้ววนโดยไม่ซ้ำติดกัน
+Backend:RotationPickerTest.smallPoolRotatesButNeverBackToBack,กลุ่มเมนูเล็กวนได้แต่ไม่ซ้ำติดกัน
+Backend:RotationPickerTest.poolSmallerThanCountShowsAllWithNotice,เมนูน้อยกว่าที่ขอแสดงทั้งหมดพร้อมแจ้ง
+Backend:RotationPickerTest.multiCountAnswersHaveNoDuplicatesAndUnseenFirst,ขอหลายเมนูไม่ซ้ำ และเมนูที่ยังไม่เห็นมาก่อน
+Backend:RotationPickerTest.randomNotAlwaysSameOrder,ลำดับสุ่มไม่เหมือนเดิมทุกครั้ง
+Backend:RotationPickerTest.biasedChooserCannotStarveOldMenusDuringRotation,การเลือกแบบถ่วงน้ำหนักไม่ทำให้เมนูเก่าไม่ได้ออกเลย
+Backend:AllergenMatcherTest.keysIncludeHiddenIngredients_andExceptionsAreNotMatched,ตัวเลือกอาหารที่แพ้รวมวัตถุดิบแฝง และคำยกเว้นไม่ถูกนับ
+Backend:AllergenMatcherTest.customWords_matchIngredientsAndShortName,คำที่ผู้ใช้พิมพ์เองจับทั้งวัตถุดิบและชื่อเมนู
+Backend:AllergenMatcherTest.causes_areLabelsOrCustomWordsThatBlockTheMenu,สาเหตุที่ตัดเมนูเป็นชื่อตัวเลือกหรือคำที่พิมพ์เอง
+Backend:AllergenMatcherTest.legacyArrayFormat_isRead,อ่านรูปแบบอาหารที่แพ้แบบเก่า (array) ได้
+Backend:AllergenMatcherTest.everyKeyBlocksSomeButNotAllMenus,ทุกตัวเลือกตัดเมนูบางส่วนแต่ไม่ทั้งหมด (ข้อมูลจริง)
+Backend:AdviceCheckerTest.correctAdvicePasses,คำแนะนำที่ถูกต้องผ่าน
+Backend:AdviceCheckerTest.ignoresLookalikesAndOtherClauses,ไม่สับสนคำที่คล้ายกันหรือข้อความประโยคอื่น
+Backend:AdviceCheckerTest.claimsCompleteWhileMissingIsRejected,บอกว่าครบทุกหมู่ทั้งที่ขาด → ปฏิเสธ
+Backend:AdviceCheckerTest.claimsIncompleteWhileCompleteIsRejected,บอกว่าขาดทั้งที่ครบ → ปฏิเสธ
+Backend:AdviceCheckerTest.claimsMissingAPresentGroupIsRetried,บอกว่าขาดหมู่ที่มีอยู่ → ลองใหม่
+Backend:AdviceCheckerTest.notMentioningMissingGroupsIsRetried,ไม่พูดถึงหมู่ที่ขาด → ลองใหม่
+Backend:AdviceCheckerTest.foreignScriptIsRejected,คำแนะนำมีอักษรต่างประเทศ → ปฏิเสธ
+Backend:AdviceCheckerTest.thaiAdvicePassesForeignScriptCheck,คำแนะนำภาษาไทยผ่านการตรวจอักษร
+Backend:AdviceCheckerTest.cjkFromTheEatenMenuNamesIsAllowed,อักษร CJK ที่มาจากชื่อเมนูที่กินอนุญาต
+Backend:AdviceCheckerTest.allAdviceTemplatesAreFreeOfCjk,template คำแนะนำทุกอันไม่มีอักษร CJK
+Backend:AdviceServiceTest.validJsonIsUsed,คำแนะนำ JSON ที่ถูกต้องถูกใช้
+Backend:AdviceServiceTest.invalidThenValidRetriesOnce,ผิดครั้งแรกแล้วลองใหม่ 1 ครั้งได้ผล
+Backend:AdviceServiceTest.badJsonTwiceFallsBackToTemplate,JSON ผิด 2 ครั้ง → template
+Backend:AdviceServiceTest.emptyOrDownOrTimeoutFallsBackToTemplate,คำตอบว่าง / LLM ล่ม / หมดเวลา → template
+Backend:AdviceServiceTest.nonThaiAnswerIsRejected,คำแนะนำที่ไม่ใช่ภาษาไทยถูกปฏิเสธ
+Backend:AdviceServiceTest.timeBudgetCoversTheRetry,เวลารวมครอบคลุมการลองใหม่
+Backend:AdviceServiceTest.providerNoneNeverCallsLlm,ตั้ง provider = none ไม่เรียก LLM เลย
+Backend:AdviceServiceTest.promptHasNoIdentityAndTemplatePicksLowCategories,prompt ไม่มีข้อมูลระบุตัว และ template เลือกด้านที่คะแนนต่ำ
+Backend:AdviceServiceTest.claimingCompleteWhileMissingUsesTemplateWithoutRetry,อ้างว่าครบทั้งที่ขาด → template ทันที
+Backend:AdviceServiceTest.claimingMissingAPresentGroupIsRetriedOnce,อ้างว่าขาดหมู่ที่มี → ลองใหม่ 1 ครั้ง
+Backend:AdviceServiceTest.notMentioningMissingGroupsTwiceUsesTemplate,ไม่พูดถึงหมู่ที่ขาด 2 ครั้ง → template
+Backend:AdviceServiceTest.correctAdviceIsNotRejected,คำแนะนำที่ถูกต้องไม่ถูกปฏิเสธ
+Backend:AdviceServiceTest.promptListsPresentAndMissingGroupsExplicitly,prompt ระบุหมู่ที่มีและที่ขาดชัดเจน
+Backend:AdviceServiceTest.foreignScriptUsesTemplateWithoutRetryAndLogsReason,อักษรต่างประเทศ → template ทันทีและบันทึกเหตุผล
+Backend:AdviceServiceTest.cjkFromEatenMenuNameIsUsed,คำแนะนำที่มี CJK จากชื่อเมนูที่กินถูกใช้
+Backend:AnalysisRulesTest.bmiValueAndAsianCategoriesAtBoundaries,ค่า BMI และระดับตามเกณฑ์เอเชียที่ค่าขอบ
+Backend:AnalysisRulesTest.scoresFollowRules,คะแนน 4 ด้านคิดตามกฎ
+Backend:AnalysisRulesTest.scoresAreClampedBetweenZeroAndMax,คะแนนไม่ต่ำกว่า 0 และไม่เกินค่าสูงสุด
+Backend:AnalysisRulesTest.levelBoundaries,ระดับคะแนนรวมที่ค่าขอบ
+Backend:AnalysisRulesTest.mealSlotsByThaiTime,มื้ออาหารตามเวลาไทยที่กดถูกใจ
+Backend:AnalysisRulesTest.answersMustBeCompleteAndKnown,คำตอบแบบสอบถามต้องครบและเป็นตัวเลือกที่มี
+Backend:AnalysisRulesTest.missingGroupsInConfigOrder,หมู่ที่ขาดเรียงตามลำดับในไฟล์กฎ
+Backend:IpRateLimiterTest.allowsUpToLimitThenBlocksUntilWindowSlides,ขอได้ถึงเพดานแล้วถูกจำกัดจนพ้นช่วงเวลา
+Backend:IpRateLimiterTest.ipsAreIndependentAndRejectedCallsAreNotCounted,แต่ละ IP นับแยกกัน และคำขอที่ถูกปฏิเสธไม่นับ
+Backend:LicenseUrlTest.ccBy_andBySa_linkToVersionedLicensePage,CC BY / BY-SA ลิงก์หน้าใบอนุญาตตามเวอร์ชัน
+Backend:LicenseUrlTest.noLink_forPublicDomain_missingVersion_orOtherLicenses,Public Domain / ไม่มีเวอร์ชัน / ใบอนุญาตอื่น ไม่มีลิงก์
+Backend:ProductOffersTest.bigcBeforeLotus_onePerStore_andCollectedAtInBangkokDate,สินค้า Big C มาก่อน Lotus's ร้านละ 1 ชิ้น วันที่ตามเวลาไทย
+Backend:ProductOffersTest.unsafeUrlOrImageOrUnknownStore_dropped,ลิงก์/รูปไม่ปลอดภัยหรือร้านที่ไม่รู้จักถูกตัดทิ้ง
+Backend:ProductOffersTest.lotusOnly_singleOffer_priceMayBeNull,มีแค่ Lotus's ได้ 1 รายการ ราคาเป็น null ได้
+Backend:ProductOffersTest.splitSize_fromProductName,แยกขนาดบรรจุจากชื่อสินค้า
+Backend:PreferenceProfileServiceTest.popupOnlyGivesBaseWeightPerTag,ความชอบจาก pop-up ให้น้ำหนักตั้งต้นต่อ tag
+Backend:PreferenceProfileServiceTest.tagSharedByTwoKeysIsNotDoubled,tag ที่อยู่ในสองความชอบไม่ถูกนับซ้ำ
+Backend:PreferenceProfileServiceTest.likesOfSameTagPullItAhead,ถูกใจเมนู tag เดียวกันทำให้ tag นั้นนำ
+Backend:PreferenceProfileServiceTest.likeThirtyDaysOldHasHalfWeight,การถูกใจที่เก่า 30 วันมีน้ำหนักครึ่งหนึ่ง
+Backend:PreferenceProfileServiceTest.changingPopupKeepsLikeContribution,เปลี่ยนความชอบใน pop-up ผลของการถูกใจยังอยู่
+Backend:PreferenceProfileServiceTest.rankOrdersByScoreAndDropsZero,เรียงตามคะแนนและตัด tag ที่เป็น 0
+Backend:AnonymousIdServiceTest.signedIdVerifies,Anonymous ID ที่ลงลายเซ็นตรวจผ่าน
+Backend:AnonymousIdServiceTest.tamperedOrForeignSignaturesAreRejected,ID ที่ถูกแก้หรือลายเซ็นจากที่อื่นถูกปฏิเสธ
+Backend:RandomMenuPickerTest.sameSeedSameResult,seed เดียวกันได้ผลเดียวกัน
+Backend:RandomMenuPickerTest.neverPicksRecipesWithoutImage,ไม่สุ่มได้เมนูที่ไม่มีรูป
+Backend:RandomMenuPickerTest.likedTagIsPickedMoreOften,tag ที่ถูกใจถูกสุ่มได้บ่อยกว่า
+Backend:RandomMenuPickerTest.noMatchingTagFallsBackToUniform,ไม่มี tag ที่ตรงสุ่มแบบเท่ากันทุกเมนู
+Backend:RandomMenuPickerTest.recentAreExcludedAndRuleRelaxesWhenNothingLeft,ไม่ได้เมนูที่เพิ่งสุ่ม และผ่อนกฎเมื่อไม่เหลือเมนู
+Backend:RandomMenuPickerTest.dessertsOnlyWhenSweetChosen,ของหวานออกเฉพาะเมื่อเลือกรสหวาน
+Backend:RandomMenuPickerTest.emptyWhenNothingToPick,ไม่มีเมนูให้สุ่มได้ผลว่าง
+Backend:RandomSpinRollbackTest.failedPickDoesNotConsumeQuota,สุ่มไม่สำเร็จไม่ตัดโควตา
+Backend:SpinQuotaServiceTest.dayRollsOverAtBangkokMidnightNotUtc,โควตารีเซ็ตเที่ยงคืนเวลาไทย ไม่ใช่ UTC
+Backend:SpinQuotaServiceTest.userGetsFiveThenLimitedAndResetsAfterMidnight,ผู้ใช้สุ่มได้ 5 ครั้งแล้วถูกจำกัด และรีเซ็ตหลังเที่ยงคืน
+Backend:SpinQuotaServiceTest.guestGetsOneAndIsCappedPerIp,guest สุ่มได้ 1 ครั้ง และมีเพดานต่อ IP
+Backend:SpinQuotaServiceTest.guestAndAccountQuotasAreSeparate,โควตา guest และบัญชีนับแยกกัน
+Backend:RecipeIdListTest.sectionHeader,อ่านหัวกลุ่มในไฟล์เมนูที่ไม่ใช่มื้ออาหาร (เช่น # --- ค็อกเทล (14))
+Backend:RecipeIdListTest.inlineCategory,อ่านประเภทท้ายบรรทัด (เช่น # ค็อกเทล — ชื่อเมนู)
+Backend:RecipeImageTest.noOwnImageGivesNull,ไม่มีรูปของเราได้ null
+Backend:RecipeImageTest.insertsSizeAndAutoFormatAfterUpload,ใส่ขนาดและรูปแบบอัตโนมัติใน URL Cloudinary
+Backend:RecipeImageTest.nonCloudinaryHttpsUrlIsPassedThroughUnchanged,URL https ที่ไม่ใช่ Cloudinary ส่งต่อตามเดิม
+Backend:RecipePresentationTest.shortNames,ทำชื่อสั้นจากชื่อบทความ (ตัดคำนำหน้า)
+Backend:RecipePresentationTest.descriptionDropsLeadingHowTo,คำอธิบายตัดคำว่าวิธีทำที่ขึ้นต้น
+Backend:RecipePresentationTest.highlightsFollowConfigOrderAndLimit,ป้ายจุดเด่นเรียงตามค่าตั้งและจำกัดจำนวน
+Backend:RecipePresentationTest.stepTextDropsDuplicatedNumber,ขั้นตอนตัดเลขข้อที่ซ้ำ
+Backend:RecipePresentationTest.onlyHttpLinksAreAllowed,ลิงก์ต้องเป็น http(s) เท่านั้น
+Backend:RecipeShortNameDataTest.noShortNameStartsWithAPrefixWord,ไม่มีชื่อสั้นของเมนูจริงที่ขึ้นต้นด้วยคำนำหน้า
+Backend:RecommendableRecipesTest.onHidesSuspectsAndNonMealAndSweetPreference,สวิตช์เปิด: ซ่อนเมนูข้อมูลไม่ตรง เมนูที่ไม่ใช่มื้ออาหาร และตัวเลือกรสหวาน
+Backend:RecommendableRecipesTest.offKeepsOnlySuspects,สวิตช์ปิด: ซ่อนเฉพาะเมนูข้อมูลไม่ตรง
+Backend:RecommendableRecipesTest.generatedListLoadsFromClasspath,โหลดรายการเมนูที่ไม่ใช่มื้ออาหารที่สร้างไว้ได้
+Backend:SuspectRecipesTest.loadsIdsIgnoringCommentsAndJunk,อ่านรายการเมนูข้อมูลไม่ตรงโดยข้าม comment และค่าเสีย
+Backend:SuspectRecipesTest.disabledExcludesNothing,ปิดการซ่อนแล้วไม่ซ่อนเมนูใด
+Backend:SuspectRecipesTest.shippedListHidesOnlyTheRecipeWithoutContent,รายการจริงซ่อนเฉพาะเมนูที่ไม่มีเนื้อหา
+Scraper:test_admin_overrides.test_hidden_ids_adds_admin_hidden_and_removes_admin_shown,เครื่องมือรูปนับเมนูที่แอดมินซ่อนว่าไม่ต้องหารูป และเมนูที่แอดมินเปิดทับว่าต้องหารูป
+Scraper:test_admin_overrides.test_no_table_or_db_means_no_overrides,ยังไม่มีตาราง / ต่อ DB ไม่ได้ ใช้รายการจากไฟล์อย่างเดียว
+Scraper:test_admin_overrides.test_check_images_skips_admin_hidden_and_admin_image_but_counts_shown,ตรวจรูปข้ามเมนูที่แอดมินซ่อนและที่แอดมินเปลี่ยนรูปแล้ว แต่นับเมนูที่เปิดทับ
+Scraper:test_admin_overrides.test_categories_from_settings,ประเภทเมนูที่ไม่ใช่มื้ออาหารใช้ค่าจากหน้าตั้งค่าแอดมิน
+Scraper:test_admin_overrides.test_no_table_means_no_settings,ยังไม่มีตารางค่าตั้งใช้ค่าจาก application.yml
+Scraper:test_aroifin_overrides.test_replaces_only_matching_recipe,แก้ค่าเฉพาะเมนูที่ตรงกับไฟล์แก้ค่า
+Scraper:test_aroifin_overrides.test_unknown_url_changes_nothing,URL ที่ไม่มีในข้อมูลไม่เปลี่ยนอะไร
+Scraper:test_aroifin_overrides.test_only_whitelisted_fields,แก้ได้เฉพาะช่องที่อนุญาต
+Scraper:test_aroifin_overrides.test_missing_file_means_no_overrides,ไม่มีไฟล์แก้ค่าไม่แก้อะไร
+Scraper:test_aroifin_sections.test_collects_every_ingredient_group,เก็บวัตถุดิบครบทุกกลุ่มในหน้าสูตร
+Scraper:test_aroifin_sections.test_steps_stop_before_tips_and_related_articles,วิธีทำหยุดก่อนส่วนเคล็ดลับและบทความที่เกี่ยวข้อง
+Scraper:test_aroifin_sections.test_multi_group_steps,วิธีทำที่แบ่งหลายกลุ่ม
+Scraper:test_aroifin_sections.test_no_matching_heading,หน้าที่ไม่มีหัวข้อที่รู้จัก
+Scraper:test_aroifin_sections.test_nested_list_items_are_not_duplicated,รายการซ้อนกันไม่ถูกเก็บซ้ำ
+Scraper:test_aroifin_sections.test_numbered_method_under_ingredient_heading_moves_to_steps,วิธีทำแบบมีเลขข้อที่อยู่ใต้หัวข้อวัตถุดิบย้ายไปเป็นขั้นตอน
+Scraper:test_aroifin_sections.test_quantities_starting_with_digits_stay_ingredients,ปริมาณที่ขึ้นต้นด้วยตัวเลขยังเป็นวัตถุดิบ
+Scraper:test_aroifin_sections.test_step_heading_variants,หัวข้อวิธีทำหลายแบบ
+Scraper:test_aroifin_sections.test_normal_page_unchanged,หน้าปกติไม่ถูกเปลี่ยน
+Scraper:test_aroifin_sections.test_skips_empty_article,ข้ามบทความที่ว่าง
+Scraper:test_aroifin_sections.test_prefers_article_with_headings,เลือกบทความที่มีหัวข้อก่อน
+Scraper:test_db.test_values,แปลงค่า Python เป็นค่า SQL ถูกต้อง
+Scraper:test_db.test_mogrify_positional_named_and_percent,แทนค่าพารามิเตอร์แบบตำแหน่ง แบบชื่อ และเครื่องหมาย %
+Scraper:test_db.test_statements_with_results_are_wrapped,คำสั่ง SQL ที่คืนผลถูกห่อให้อ่านผลได้
+Scraper:test_db.test_row_types_and_duplicate_column_names,ชนิดของแถวและชื่อคอลัมน์ซ้ำ
+Scraper:test_demo_analyses.test_levels_come_from_rules_file,ระดับคะแนนของข้อมูลสาธิตมาจากไฟล์กฎ
+Scraper:test_demo_analyses.test_split_stays_in_bounds_and_sums,แบ่งคะแนน 4 ด้านอยู่ในช่วงและรวมเท่าคะแนนรวม
+Scraper:test_demo_analyses.test_plan_has_gaps_varied_scores_and_skips_real_days,ข้อมูลสาธิตมีวันเว้น คะแนนหลากหลาย และข้ามวันที่มีข้อมูลจริง
+Scraper:test_demo_analyses.test_same_seed_same_data,seed เดียวกันได้ข้อมูลสาธิตเดียวกัน
+Scraper:test_food_groups.test_main_groups,จัดวัตถุดิบเข้าหมู่อาหารหลัก
+Scraper:test_food_groups.test_multiple_groups,วัตถุดิบที่อยู่หลายหมู่
+Scraper:test_food_groups.test_seasonings_and_herbs_have_no_group,เครื่องปรุงและสมุนไพรไม่มีหมู่อาหาร
+Scraper:test_food_groups.test_words_inside_other_words,คำที่อยู่ในคำอื่นไม่จับผิด
+Scraper:test_food_groups.test_food_word_before_seasoning_word_wins,คำอาหารที่อยู่ก่อนคำเครื่องปรุงชนะ
+Scraper:test_food_groups.test_thai_spelling_variant,ตัวสะกดไทยหลายแบบ
+Scraper:test_food_groups.test_unknown_returns_none,วัตถุดิบที่ไม่รู้จักได้ค่าว่าง
+Scraper:test_non_meal.test_category_by_tag_then_name,ประเภทเมนูที่ไม่ใช่มื้ออาหารดูจาก tag ก่อนแล้วจากชื่อ
+Scraper:test_non_meal.test_keep_list_wins,รายการเก็บไว้ชนะกฎซ่อน
+Scraper:test_non_meal.test_generated_file_matches_backend_resource,ไฟล์ที่สร้างตรงกับไฟล์ที่ backend ใช้
+Scraper:test_non_meal.test_reads_exclude_under_non_meal_only,อ่านสวิตช์ exclude เฉพาะใต้หัวข้อ non-meal
+Scraper:test_non_meal.test_backend_switch_is_on,สวิตช์ของ backend เปิดอยู่
+Scraper:test_non_meal.test_non_meal_images_kept_but_not_counted_or_ready,รูปของเมนูที่ไม่ใช่มื้ออาหารเก็บไว้แต่ไม่นับและไม่อัปโหลด
+Scraper:test_non_meal.test_checklist_second_sheet_keeps_values,ชีตที่สองของ checklist คงค่าที่กรอกไว้
+Scraper:test_recipe_images_check.test_good_image_is_ready_and_counted_by_type,รูปที่ใช้ได้พร้อมอัปโหลดและนับตามประเภท
+Scraper:test_recipe_images_check.test_wrong_name_and_extension,ชื่อไฟล์หรือนามสกุลผิดถูกแจ้ง
+Scraper:test_recipe_images_check.test_duplicate_id,เมนูเดียวมีหลายไฟล์ถูกแจ้ง
+Scraper:test_recipe_images_check.test_not_an_image_too_small_too_big,ไฟล์ที่ไม่ใช่รูป / เล็กเกิน / ใหญ่เกิน ถูกแจ้ง
+Scraper:test_recipe_images_check.test_missing_source,ไม่กรอกแหล่งที่มาไม่พร้อมอัปโหลด
+Scraper:test_recipe_images_check.test_ai_tool_needs_only_the_tool_name,รูป AI กรอกแค่ชื่อเครื่องมือก็พอ
+Scraper:test_recipe_images_check.test_other_image_sites_need_link_and_license,เว็บรูปอื่นต้องมีลิงก์และใบอนุญาต
+Scraper:test_recipe_images_check.test_magnific_freepik_designed_by_credit,Magnific / Freepik ใช้เครดิตแบบ designed by
+Scraper:test_recipe_images_check.test_cc_by_without_version_warned,CC BY ที่ไม่มีเวอร์ชันถูกเตือน
+Scraper:test_recipe_images_check.test_nd_license_warned,ใบอนุญาต ND ถูกเตือน
+Scraper:test_recipe_images_check.test_old_checklist_headers_still_read,อ่านหัวตาราง checklist รุ่นเก่าได้
+Scraper:test_recipe_images_check.test_hidden_menu_not_counted_and_not_ready,เมนูที่ซ่อนไม่นับและไม่อัปโหลด
+Scraper:test_recipe_images_check.test_same_pixels_on_two_menus_is_only_a_warning,รูปเหมือนกันทุกพิกเซลสองเมนูเป็นแค่คำเตือน
+Scraper:test_recipe_images_picker.test_shows_pending_menus_in_order_skipping_done_and_skipped,เครื่องมือเลือกรูปแสดงเมนูที่ยังไม่มีรูปตามลำดับ ข้ามที่ทำแล้ว/ข้ามไว้
+Scraper:test_recipe_images_picker.test_search_mixes_9_photos_drops_paid_and_caches,ค้นรูปรวม 9 รูป ตัดรูปเสียเงิน และเก็บ cache
+Scraper:test_recipe_images_picker.test_missing_key_skips_that_site,ไม่มี API key ของเว็บใดข้ามเว็บนั้น
+Scraper:test_recipe_images_picker.test_near_unsplash_limit_falls_back_to_pixabay,ใกล้โควตา Unsplash เปลี่ยนไปใช้ Pixabay
+Scraper:test_recipe_images_picker.test_select_unsplash_calls_download_endpoint_saves_jpg_and_fills_checklist,เลือกรูป Unsplash เรียก endpoint ดาวน์โหลด บันทึก jpg และกรอก checklist
+Scraper:test_recipe_images_picker.test_select_pixabay_converts_png_and_shrinks,เลือกรูป Pixabay แปลง png และย่อขนาด
+Scraper:test_recipe_images_picker.test_skip_appends_note_without_erasing_owner_text,ข้ามเมนูต่อท้ายหมายเหตุโดยไม่ลบข้อความเดิม
+Scraper:test_recipe_images_picker.test_back_then_reselect_replaces_only_what_the_tool_wrote,ย้อนแล้วเลือกใหม่แทนเฉพาะค่าที่เครื่องมือเขียน
+Scraper:test_recipe_images_picker.test_never_overwrites_owner_values_or_images,ไม่เขียนทับค่าหรือรูปที่เจ้าของใส่เอง
+Scraper:test_recipe_images_picker.test_excel_lock_reported_and_nothing_written,checklist เปิดอยู่ใน Excel แจ้งและไม่เขียนอะไร
+Scraper:test_recipe_images_picker.test_too_small_image_rejected,รูปเล็กเกินถูกปฏิเสธ
+Scraper:test_recipe_images_picker.test_hidden_menus_are_not_shown,เมนูที่ซ่อนไม่แสดงในเครื่องมือเลือกรูป
+Scraper:test_recipe_images_picker.test_photo_used_by_other_menu_is_labelled,รูปที่เมนูอื่นใช้แล้วมีป้ายบอก
+Scraper:test_recipe_images_picker.test_use_photo_for_same_short_name_menus,ใช้รูปเดียวกับเมนูที่ชื่อสั้นเหมือนกันได้
+Scraper:test_recipe_images_picker.test_without_toggle_only_current_menu,ไม่เปิดตัวเลือกใช้กับเมนูปัจจุบันเท่านั้น
+Scraper:test_recipe_images_picker.test_separate_groups_have_no_siblings,กลุ่มต่างกันไม่ถือเป็นเมนูชื่อเดียวกัน
+Scraper:test_recipe_images_picker.test_http_endpoints_and_locked_message,endpoint ของเครื่องมือและข้อความเมื่อไฟล์ถูกล็อก
+Scraper:test_recipe_images_upload.test_dry_run_touches_nothing,dry-run ไม่แตะ Cloudinary / DB / manifest
+Scraper:test_recipe_images_upload.test_commit_then_rerun_does_not_upload_again,อัปโหลดแล้วรันซ้ำไม่อัปโหลดซ้ำ
+Scraper:test_recipe_images_upload.test_changed_image_is_uploaded_again_over_the_same_public_id,รูปที่เปลี่ยนอัปโหลดทับ public_id เดิม
+Scraper:test_recipe_images_upload.test_credit_only_change_updates_db_without_upload,เปลี่ยนเฉพาะเครดิตแก้ DB โดยไม่อัปโหลด
+Scraper:test_recipe_images_upload.test_ai_image_credit_stored_without_link_or_photographer,เครดิตรูป AI เก็บโดยไม่มีลิงก์และช่างภาพ
+Scraper:test_recipe_images_upload.test_other_site_credit_stored_with_license,เครดิตเว็บอื่นเก็บพร้อมใบอนุญาต
+Scraper:test_recipe_images_upload.test_magnific_credit_links_home_page,เครดิต Magnific ลิงก์หน้าแรกของเว็บ
+Scraper:test_recipe_images_upload.test_stops_when_usage_would_pass_limit,หยุดเมื่อการใช้ Cloudinary จะเกินเพดาน
+Scraper:test_recipe_images_upload.test_limit_uploads_in_batches,จำกัดจำนวนอัปโหลดต่อรอบ
+Scraper:test_recipe_images_upload.test_prepare_crops_center_square_max_1200_webp,เตรียมรูป: ครอปกลาง 1:1 ด้านยาวไม่เกิน 1200px เป็น WebP
+Scraper:test_recipe_images_upload.test_usage_after,คำนวณ % การใช้ Cloudinary หลังอัปโหลด
+Scraper:test_recipe_images_upload.test_remove_dry_run_then_commit,ลบรูป: dry-run ก่อนแล้ว commit
+Scraper:test_recipe_images_upload.test_real_client_never_destroys_outside_recipes_folder,ไม่ลบรูปนอกโฟลเดอร์ kinrai/recipes
+Scraper:test_recipe_images_upload.test_signature_matches_cloudinary_docs_example,ลายเซ็นคำขอตรงกับตัวอย่างในเอกสาร Cloudinary
+Backend:CredentialRulesTest.usernameInvalid,username ผิดกฎ (มีขีดล่าง ช่องว่าง ภาษาไทย สั้น/ยาวเกิน) ถูกปฏิเสธ
+Backend:CredentialRulesTest.passwordInvalid,รหัสผ่านผิดกฎ (ขาดตัวพิมพ์ใหญ่/เล็ก/อักขระพิเศษ/ตัวเลข มีช่องว่างหรือภาษาไทย) ถูกปฏิเสธ
+Backend:NonMealRequestTest.refused,ข้อความขอของหวาน / เครื่องดื่ม / ค็อกเทล / ขนมขบเคี้ยว ถูกจับว่าขอเมนูที่ไม่ใช่มื้ออาหาร
+Backend:NonMealRequestTest.normal,ข้อความขออาหารปกติหรือปฏิเสธของหวาน ไม่ถูกจับว่าขอเมนูที่ไม่ใช่มื้ออาหาร
+Backend:NonMealRequestTest.replyFromConfig,ข้อความตอบเมื่อขอเมนูที่ไม่ใช่มื้ออาหารมาจากไฟล์กฎ
