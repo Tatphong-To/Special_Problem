@@ -8,7 +8,7 @@
 | `accepted-issues.csv` | issue ที่ยอมรับโดยไม่แก้ พร้อมเหตุผล (ใช้เป็น comment ตอนกด Accept บน SonarQube และแสดงในรายงาน) — แก้มือได้ บันทึกเป็น **UTF-8 with BOM** (Excel: Save As → "CSV UTF-8") ไม่งั้นภาษาไทยเพี้ยนใน Excel; สคริปต์อ่านได้ทั้งมี/ไม่มี BOM |
 | `sonar_report.py` | ส่งออกรายงาน PDF ผ่าน Web API (Community Edition ไม่มีปุ่ม Export PDF) |
 | `rounds.json` | ค่าตัวชี้วัดของแต่ละรอบ (token แบบ Global Analysis อ่านประวัติจาก API ไม่ได้ จึงเก็บเอง) |
-| `report-round{1,2,3}-*.pdf` | รายงานแต่ละรอบ — รอบ 3 มีตารางเทียบ 3 รอบ + ขอบเขตการวัด coverage |
+| `report-round{1,2,3,4}-*.pdf` | รายงานแต่ละรอบ — รอบ 4 มีตารางเทียบ 4 รอบ + ขอบเขตการวัด coverage |
 
 ## รัน
 
@@ -34,7 +34,7 @@ SONAR_TOKEN=<token> %TEMP%\sonar-venv\Scripts\python docs/sonarqube/sonar_report
 
 ## ขอบเขตการวัด coverage
 
-วัดเฉพาะ **backend** (JUnit 342 เทสต์ + JaCoCo). `sonar.coverage.exclusions=frontend/**,scraper/**` — ยังวิเคราะห์ bug /
+วัดเฉพาะ **backend** (JUnit 386 เทสต์ + JaCoCo). `sonar.coverage.exclusions=frontend/**,scraper/**` — ยังวิเคราะห์ bug /
 vulnerability / code smell ตามปกติ แค่ไม่นับ coverage:
 
 - **frontend** ไม่มี unit test — ทดสอบด้วย e2e Playwright (`tests/e2e/`) ซึ่ง coverage ส่งให้ SonarQube ไม่ได้
@@ -47,3 +47,4 @@ vulnerability / code smell ตามปกติ แค่ไม่นับ cov
 | 1 | 7967bd3 | ผ่าน (ไม่มีเงื่อนไขให้วัด) | 44 | 7 | 13 | 0% (ยังไม่ส่ง) | 64 |
 | 2 | 6bf17c2 | ไม่ผ่าน (new_coverage 0%) | 1 | 0 | 11 | 0% (ยังไม่ส่ง) | 12 (+ false positive 17) |
 | 3 | 5d39b77 | ผ่าน (new_coverage 100%) | 0 | 0 | 0 | 85.9% | 0 (Accept 12 ข้อตาม `accepted-issues.csv`, false positive 17) |
+| 4 | 62680e4 | ผ่าน (new_coverage 86.0%, new issues 0) | 0 | 0 | 0 | 86.0% | 0 — หลังเพิ่มระบบแอดมิน: สแกนแรกพบ issue ใหม่ 9 ข้อ (Bugs 2, Code Smells 7) แก้ครบ ไม่ Accept เพิ่ม |

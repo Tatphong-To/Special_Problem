@@ -2318,3 +2318,19 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   วันที่ไม่มีข้อมูล = 0); ui_admin: แนวโน้มไม่มีแถบ/จุดกลวง, % จริง, ช่วง 2026-08-20..วันนี้ (ช่วงก่อนไม่มีข้อมูลในระบบ) → "ใหม่",
   ช่วง 2025-03 → ผู้ใช้/วิเคราะห์/แนะนำ = 0 จริง แต่คะแนน + เพศ = น้อยกว่า 5
 - เทสต์: backend admin 39/39 · ng build ผ่าน · e2e ui_admin 149/149. DB หลังเทสต์: users 4, recipe_override 0, app_setting 0
+
+## 2026-10-21 (SonarQube รอบ 4 — หลังเพิ่มระบบแอดมิน)
+- push Natcha-Update (b4d29b0..bc87506) ก่อนสแกน
+- สแกนแรก (bc87506): Quality Gate ไม่ผ่านเพราะ new_violations 9 (new_coverage 84.9% ผ่านเกณฑ์ 80% แล้ว) — Bugs 2, Code Smells 7:
+  java/python S8786 regex backtracking 5 ข้อ (RecipeIdList 2, RecipeManifest 1, scraper common.py 2), java S6218 record มี byte[]
+  (AdminMenuService.Upload), typescript S2871 sort ไม่มี compare, S7773 isNaN, Web S6845 tabindex บน <pre> — แก้ทุกข้อ ไม่ Accept เพิ่ม
+- [RecipeIdList.section/inlineCategory + scraper common._section_name/_inline_category] แยกหัวกลุ่ม/ประเภทของ non-meal-recipes.txt
+  ด้วยสตริงแทน regex (ผลเท่าเดิม 122/26/14/8 ทั้ง Java และ Python), [RecipeManifest] เช็กอักขระที่ต้องใส่ quote ด้วย indexOf,
+  [AdminMenuService.Upload] เป็น class เทียบ byte[] ตามเนื้อไฟล์ (+ คืนสำเนา), [admin-settings] localeCompare ('th') + เทียบรายการประเภท
+  แบบไม่สนลำดับ (backend เรียงตาม code point), Number.isNaN, เอา tabindex ออกจาก <pre>
+- [tests] RecipeIdListTest 2, CloudinaryRecipeImageStorageTest 3 (ไม่ตั้ง/ตั้ง CLOUDINARY_URL ผิด → 503, folder, Upload equals)
+- สแกนซ้ำ (62680e4): Quality Gate ผ่าน — new_coverage 86.0% (backend, new lines 10,465), new issues 0, duplicated 0.21%;
+  Bugs 0, Vulnerabilities 0, Code Smells 0, Technical Debt 0, ทุก rating A, coverage รวม 86.0%, LOC 36,682
+- [docs/sonarqube] report-round4-2026-10-21.pdf (ตารางเทียบ 4 รอบ), rounds.json + รอบ 4, README ตารางสรุปรอบ 4, sonar_report.py
+  ตัวเลขในหัวข้อขอบเขต coverage เป็นปัจจุบัน (JUnit 386, e2e 30 ชุด, scraper 86)
+- เทสต์: backend 386/386 · scraper 86/86 · ng build ผ่าน · e2e ui_admin settings/layout/api 48/48

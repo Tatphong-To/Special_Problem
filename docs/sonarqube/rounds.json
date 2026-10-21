@@ -76,5 +76,32 @@
   },
   "open_issues": 0,
   "false_positive": 17
+ },
+ {
+  "round": 4,
+  "label": "หลังเพิ่มระบบแอดมิน + แก้ issue ใหม่ 9 ข้อ",
+  "date": "2026-10-21",
+  "commit": "62680e4",
+  "gate": "OK",
+  "gate_note": "new_coverage 86.0 (OK), new_duplicated_lines_density 0.21022 (OK), new_violations 0 (OK)",
+  "measures": {
+   "coverage": "86.0",
+   "reliability_rating": "1.0",
+   "code_smells": "0",
+   "duplicated_lines_density": "0.7",
+   "new_lines": "10465",
+   "security_rating": "1.0",
+   "new_coverage": "86.0",
+   "security_hotspots": "0",
+   "security_review_rating": "1.0",
+   "sqale_index": "0",
+   "sqale_rating": "1.0",
+   "bugs": "0",
+   "new_violations": "0",
+   "ncloc": "36682",
+   "vulnerabilities": "0"
+  },
+  "open_issues": 0,
+  "false_positive": 17
  }
 ]

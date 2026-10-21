@@ -47,12 +47,12 @@ RATING_COLOR = {"A": "#00aa00", "B": "#b0d513", "C": "#eabe06", "D": "#ed7d20", 
 
 # หัวข้อ "ขอบเขตการวัด coverage" — ตรงกับ sonar.coverage.exclusions ใน sonar-project.properties
 COVERAGE_SCOPE = [
-    ("backend (Java / Spring Boot)", "วัด", "JUnit 342 เทสต์ (unit + integration กับ PostgreSQL จริง) — JaCoCo ส่ง "
+    ("backend (Java / Spring Boot)", "วัด", "JUnit 386 เทสต์ (unit + integration กับ PostgreSQL จริง) — JaCoCo ส่ง "
      "backend/target/site/jacoco/jacoco.xml ให้ SonarQube (./mvnw test)"),
-    ("frontend (Angular)", "ยกเว้น", "ไม่มี unit test — ทดสอบหน้าเว็บจริงด้วย e2e Playwright (tests/e2e/, 29 ชุดใน run_suites.sh) "
-     "กับ backend เทสต์ 8082 + frontend 4300; coverage ของ e2e ส่งให้ SonarQube ไม่ได้"),
+    ("frontend (Angular)", "ยกเว้น", "ไม่มี unit test — ทดสอบหน้าเว็บจริงด้วย e2e Playwright (tests/e2e/, 30 ชุดใน run_suites.sh รวม ui_admin) "
+     "กับ backend เทสต์ 8082 + frontend 4300 / 4310; coverage ของ e2e ส่งให้ SonarQube ไม่ได้"),
     ("scraper (Python)", "ยกเว้น", "สคริปต์ประมวลผลข้อมูล offline (scrape → clean → match → load) ทดสอบด้วย unittest แยก "
-     "(scraper/tests/, 81 เทสต์) ไม่ได้เป็นส่วนของระบบที่ผู้ใช้เรียก"),
+     "(scraper/tests/, 86 เทสต์) ไม่ได้เป็นส่วนของระบบที่ผู้ใช้เรียก"),
 ]
 
 BODY = ParagraphStyle("body", fontName="Tahoma", fontSize=8.5, leading=11)
