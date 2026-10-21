@@ -2354,3 +2354,11 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   ทดสอบ 5 กรณีกับไฟล์ชั่วคราว: สร้างใหม่ / ไม่กรอก = สำรอง+เขียน / กรอกผล = ไม่เขียน ไฟล์ไม่เปลี่ยน ไม่สำรอง / แก้หมายเหตุ = จับได้ /
   --force = สำรอง (ผลเดิมยังอยู่ในสำเนา) แล้วเขียนทับ
 - [docs/testing/automated-test-summary.md] e2e ผ่านทุกชุด, ผล api_random / api_spin2 ใหม่, วิธีสร้างไฟล์ manual อย่างปลอดภัย
+
+## 2026-10-21 (commit recipe_images/checklist.xlsx + manifest.csv ของเจ้าของ)
+- [recipe_images/manifest.csv] +5 แถว (อัปโหลดรอบ 2026-10-20 20:32 UTC): id, ชื่อไฟล์, public_id, secure_url (res.cloudinary.com — URL สาธารณะ),
+  sha256, เวลา. 2 เมนู (e707fc94, f7168a99) ใช้ไฟล์รูปเดียวกัน (sha256 ตรงกัน)
+- [recipe_images/checklist.xlsx] ชีต เมนู / เมนูที่ไม่แนะนำ
+- ตรวจก่อน commit: 8,634 เซลล์/บรรทัด ไม่พบค่าจาก backend/.env (CLOUDINARY_URL + key/secret แยกส่วน, JWT_SECRET, DB_PASSWORD, MAIL_PASSWORD,
+  MAIL_USERNAME, ANON_ID_SECRET, IP_HASH_SECRET, PIXABAY_API_KEY, UNSPLASH_ACCESS_KEY) และไม่พบรูปแบบ api_key / secret / token / password /
+  cloudinary:// / signature
