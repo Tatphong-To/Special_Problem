@@ -52,9 +52,9 @@ export class AdminTrendChartComponent implements OnDestroy {
   get plotW(): number { return this.width - PAD.left - PAD.right; }
   get plotH(): number { return H - PAD.top - PAD.bottom; }
 
-  /** ค่าสูงสุดของแกน: ปัดขึ้นเป็นตัวเลขสวย อย่างน้อย 10 (ให้เห็นแถบ "น้อยกว่า 5") */
+  /** ค่าสูงสุดของแกน: ปัดขึ้นเป็นตัวเลขสวย อย่างน้อย 5 */
   get yMax(): number {
-    let max = 10;
+    let max = 5;
     for (const p of this.points) for (const s of this.series) max = Math.max(max, p[s.key].value ?? 0);
     const mag = Math.pow(10, Math.floor(Math.log10(max)));
     for (const m of [1, 2, 2.5, 5, 10]) if (m * mag >= max) return m * mag;

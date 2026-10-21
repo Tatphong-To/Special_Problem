@@ -7,9 +7,11 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * กติกาความเป็นส่วนตัวของหน้าแอดมิน (ใช้กับทุกตัวเลข):
+ * กติกาความเป็นส่วนตัวของหน้าแอดมิน:
  * <ul>
- *   <li>กลุ่ม/ตัวเลขที่มาจากผู้ใช้น้อยกว่า {@link #MIN_GROUP} คน (รวม 0) → value = null, label = "น้อยกว่า 5" (ไม่ส่งตัวเลขจริง)</li>
+ *   <li>ตัวนับการใช้งาน (ผู้ใช้ทั้งหมด / ใหม่, จำนวนวิเคราะห์, จำนวนครั้งที่แนะนำ, ความนิยมของเมนู) ไม่ระบุตัวบุคคล → ตัวเลขจริงเสมอ ({@link #count})</li>
+ *   <li>ข้อมูลที่บอกลักษณะของคน (คะแนน Behavior Score, เพศ, ช่วงอายุ, ภาพรวมการวิเคราะห์) จากผู้ใช้น้อยกว่า {@link #MIN_GROUP} คน
+ *       (รวม 0) → value = null, label = "น้อยกว่า 5" (ไม่ส่งตัวเลขจริง)</li>
  *   <li>สัดส่วน (เพศ / ช่วงอายุ): ถ้าถูกซ่อนแค่ช่องเดียว ซ่อนช่องที่เล็กที่สุดที่เหลือด้วย — กันคำนวณย้อนจากยอดรวม</li>
  *   <li>อีเมลแสดงแบบปิดบางส่วน: natcha@gmail.com → na***@gmail.com</li>
  * </ul>
@@ -39,6 +41,11 @@ public final class AdminPrivacy {
         return "(" + alias + ".email IS NULL OR lower(" + alias + ".email) NOT LIKE '%@example.com')";
     }
 
+    /** ตัวนับการใช้งาน — แสดงจริงเสมอ */
+    public static Metric count(long n) {
+        return new Metric(n, format(n));
+    }
+
     /** จำนวนคน: น้อยกว่า 5 (รวม 0) → ซ่อน */
     public static Metric people(long n) {
         return n < MIN_GROUP ? hidden() : new Metric(n, format(n));
@@ -56,13 +63,19 @@ public final class AdminPrivacy {
         return new Metric(v, String.format(Locale.ROOT, "%.1f", v));
     }
 
-    /** % เปลี่ยนจากช่วงก่อน (ทศนิยม 1 ตำแหน่ง) — ช่วงใดช่วงหนึ่งถูกซ่อน หรือช่วงก่อนเป็น 0 → null */
+    /** % เปลี่ยนจากช่วงก่อน (ทศนิยม 1 ตำแหน่ง) — ช่วงใดช่วงหนึ่งถูกซ่อน หรือช่วงก่อนเป็น 0 → null (ดู {@link #isNew}) */
     public static Double change(Metric current, Metric previous) {
         if (current.hidden() || previous.hidden()) return null;
         double prev = previous.value().doubleValue();
-        if (prev == 0) return null;
+        if (prev == 0) return current.value().doubleValue() == 0 ? 0.0 : null;
         double pct = (current.value().doubleValue() - prev) / prev * 100;
         return BigDecimal.valueOf(pct).setScale(1, RoundingMode.HALF_UP).doubleValue();
+    }
+
+    /** ช่วงก่อนเป็น 0 แต่ช่วงนี้มีค่า → หน้าเว็บแสดง "ใหม่" แทน % (หารด้วย 0 ไม่ได้) */
+    public static boolean isNew(Metric current, Metric previous) {
+        return !current.hidden() && !previous.hidden() && previous.value().doubleValue() == 0
+                && current.value().doubleValue() != 0;
     }
 
     /**

@@ -18,13 +18,18 @@ import static com.food.backend.service.admin.AdminPrivacy.realUser;
 
 /**
  * หน้าหลักแอดมิน (/api/admin/overview): การ์ด 4 ใบ (+ % เทียบช่วงก่อนหน้าที่ยาวเท่ากัน), แนวโน้มรายวัน, เพศ, ช่วงอายุ,
- * อาหารยอดนิยม, กิจกรรมล่าสุด (ไม่ระบุตัว + การแก้ของแอดมิน), สถานะข้อมูล. ทุกตัวเลขผ่าน {@link AdminPrivacy};
+ * อาหารยอดนิยม, กิจกรรมล่าสุด (ไม่ระบุตัว + การแก้ของแอดมิน), สถานะข้อมูล. ตัวนับการใช้งานแสดงจริง; คะแนนเฉลี่ย / เพศ / อายุ
+ * ใช้กติกา "น้อยกว่า 5" ({@link AdminPrivacy});
  * ไม่นับบัญชี @example.com และผลวิเคราะห์สาธิต (is_demo). "แนะนำ" = เมนูที่สุ่มได้ + เมนูที่แชต AI แนะนำ (นับรายเมนู).
  */
 @Service
 public class AdminOverviewService {
 
-    public record Card(Metric value, Double changePercent, Metric previous) {
+    /** isNew = ช่วงก่อนเป็น 0 แต่ช่วงนี้มีค่า (แสดง "ใหม่" แทน %) */
+    public record Card(Metric value, Double changePercent, Metric previous, boolean isNew) {
+        static Card of(Metric value, Metric previous) {
+            return new Card(value, AdminPrivacy.change(value, previous), previous, AdminPrivacy.isNew(value, previous));
+        }
     }
 
     public record Cards(Card users, Card analyses, Card recommendations, Card averageScore) {
@@ -74,25 +79,22 @@ public class AdminOverviewService {
         Daily newUsers = newUsers(range), analyses = analyses(range), recs = recommendations(range);
         Daily prevAnalyses = analyses(prev), prevRecs = recommendations(prev);
 
-        Metric users = AdminPrivacy.people(totalUsersBefore(range.end()));
-        Metric usersPrev = AdminPrivacy.people(totalUsersBefore(prev.end()));
-        Metric an = AdminPrivacy.events(analyses.total(), analyses.contributors());
-        Metric anPrev = AdminPrivacy.events(prevAnalyses.total(), prevAnalyses.contributors());
-        Metric rc = AdminPrivacy.events(recs.total(), recs.contributors());
-        Metric rcPrev = AdminPrivacy.events(prevRecs.total(), prevRecs.contributors());
+        // ตัวนับการใช้งาน = ตัวเลขจริงเสมอ; คะแนนเฉลี่ย = กติกา "น้อยกว่า 5"
+        Metric users = AdminPrivacy.count(totalUsersBefore(range.end()));
+        Metric usersPrev = AdminPrivacy.count(totalUsersBefore(prev.end()));
+        Metric an = AdminPrivacy.count(analyses.total());
+        Metric anPrev = AdminPrivacy.count(prevAnalyses.total());
+        Metric rc = AdminPrivacy.count(recs.total());
+        Metric rcPrev = AdminPrivacy.count(prevRecs.total());
         Metric score = averageScore(range);
         Metric scorePrev = averageScore(prev);
         Cards cards = new Cards(
-                new Card(users, AdminPrivacy.change(users, usersPrev), usersPrev),
-                new Card(an, AdminPrivacy.change(an, anPrev), anPrev),
-                new Card(rc, AdminPrivacy.change(rc, rcPrev), rcPrev),
-                new Card(score, AdminPrivacy.change(score, scorePrev), scorePrev));
+                Card.of(users, usersPrev), Card.of(an, anPrev), Card.of(rc, rcPrev), Card.of(score, scorePrev));
 
         List<TrendPoint> trend = new ArrayList<>();
         for (LocalDate d = range.from(); !d.isAfter(range.to()); d = d.plusDays(1)) {
             long[] nu = newUsers.on(d), a = analyses.on(d), r = recs.on(d);
-            trend.add(new TrendPoint(d, AdminPrivacy.people(nu[0]), AdminPrivacy.events(a[0], a[1]),
-                    AdminPrivacy.events(r[0], r[1])));
+            trend.add(new TrendPoint(d, AdminPrivacy.count(nu[0]), AdminPrivacy.count(a[0]), AdminPrivacy.count(r[0])));
         }
 
         return new Overview(range.from(), range.to(), prev.from(), prev.to(), cards, trend,
@@ -199,7 +201,7 @@ public class AdminOverviewService {
 
     // ---------- อาหารยอดนิยม ----------
 
-    /** ถูกใจ + สุ่มได้ ในช่วง — จำนวนครั้งแสดงเมื่อมาจากอย่างน้อย 5 คน (อันดับยังเรียงตามจำนวนจริง) */
+    /** ถูกใจ + สุ่มได้ ในช่วง (ตัวนับการใช้งาน — ตัวเลขจริง) */
     List<TopMenu> topMenus(AdminRange r) {
         record Row(UUID id, long n, long who) {
         }
@@ -227,7 +229,7 @@ public class AdminOverviewService {
             String[] rec = recipes.get(row.id());
             if (rec == null) continue;
             out.add(new TopMenu(out.size() + 1, row.id(), presentation.shortName(row.id(), rec[0]),
-                    RecipeImage.card(rec[1]), AdminPrivacy.events(row.n(), row.who())));
+                    RecipeImage.card(rec[1]), AdminPrivacy.count(row.n())));
         }
         return out;
     }
@@ -240,12 +242,12 @@ public class AdminOverviewService {
         LocalDate stop = r.to().minusDays(ACTIVITY_DAYS - 1L).isBefore(r.from()) ? r.from() : r.to().minusDays(ACTIVITY_DAYS - 1L);
         for (LocalDate d = r.to(); !d.isBefore(stop); d = d.minusDays(1)) {
             long[] nu = newUsers.on(d), a = analyses.on(d), rc = recs.on(d);
-            if (nu[0] > 0) out.add(system("user", "ผู้ใช้สมัครใหม่", "ผู้ใช้ใหม่ " + AdminPrivacy.people(nu[0]).label()
+            if (nu[0] > 0) out.add(system("user", "ผู้ใช้สมัครใหม่", "ผู้ใช้ใหม่ " + AdminPrivacy.count(nu[0]).label()
                     + " คน", d));
             if (a[0] > 0) out.add(system("analysis", "มีการวิเคราะห์พฤติกรรมการกิน", "การวิเคราะห์ "
-                    + AdminPrivacy.events(a[0], a[1]).label() + " ครั้ง", d));
+                    + AdminPrivacy.count(a[0]).label() + " ครั้ง", d));
             if (rc[0] > 0) out.add(system("recommend", "มีการแนะนำเมนู", "แนะนำเมนู "
-                    + AdminPrivacy.events(rc[0], rc[1]).label() + " ครั้ง (สุ่ม + แชต AI)", d));
+                    + AdminPrivacy.count(rc[0]).label() + " ครั้ง (สุ่ม + แชต AI)", d));
         }
         for (AdminAuditService.Entry e : audit.recent(r.start(), r.end(), ACTIVITY_LIMIT)) {
             out.add(new Activity("admin", "admin", e.summary(), e.adminName() == null ? "โดยสคริปต์ของระบบ" : "โดย " + e.adminName(),

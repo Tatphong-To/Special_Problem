@@ -54,14 +54,15 @@ export class AdminOverviewComponent {
   }
 
   changeText(c: OverviewCard): string {
-    if (c.changePercent == null) {
-      return c.value.value == null || c.previous.value == null ? 'เทียบช่วงก่อนไม่ได้ (ผู้ใช้น้อยกว่า 5 คน)' : 'ช่วงก่อนไม่มีข้อมูล';
-    }
+    if (c.isNew) return 'ช่วงก่อนหน้าไม่มีข้อมูล';
+    if (c.changePercent == null) return 'เทียบช่วงก่อนไม่ได้ (ผู้ใช้น้อยกว่า 5 คน)';
+    if (c.changePercent === 0) return 'เท่ากับช่วงก่อนหน้า';
     const v = Math.abs(c.changePercent).toLocaleString('th-TH', { maximumFractionDigits: 1 });
     return `${v}% จากช่วงก่อนหน้า`;
   }
 
-  direction(c: OverviewCard): 'up' | 'down' | 'flat' | null {
+  direction(c: OverviewCard): 'up' | 'down' | 'flat' | 'new' | null {
+    if (c.isNew) return 'new';
     if (c.changePercent == null) return null;
     return c.changePercent > 0 ? 'up' : c.changePercent < 0 ? 'down' : 'flat';
   }

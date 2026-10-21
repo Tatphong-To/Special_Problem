@@ -14,9 +14,11 @@
   <p class="sr-only">{{ summary }}</p>
   <div class="plot" #plot (mouseleave)="active = null">
     <svg [attr.width]="width" [attr.height]="height" role="img" [attr.aria-label]="summary">
-      <!-- แถบค่าที่ซ่อน (0–5) -->
-      <rect class="band" [attr.x]="pad.left" [attr.y]="bandTop" [attr.width]="plotW" [attr.height]="bandH"></rect>
-      <text class="band-label" [attr.x]="pad.left + 6" [attr.y]="bandTop + 12">น้อยกว่า 5</text>
+      <!-- แถบค่าที่ซ่อน (0–5) — ตัวนับการใช้งานแสดงจริงทุกจุด จึงมีเฉพาะเมื่อมีค่าที่ถูกซ่อน -->
+      @if (anyHidden) {
+        <rect class="band" [attr.x]="pad.left" [attr.y]="bandTop" [attr.width]="plotW" [attr.height]="bandH"></rect>
+        <text class="band-label" [attr.x]="pad.left + 6" [attr.y]="bandTop + 12">น้อยกว่า 5</text>
+      }
       @for (t of ticks; track t) {
         <line class="grid" [attr.x1]="pad.left" [attr.x2]="width - pad.right" [attr.y1]="y(t)" [attr.y2]="y(t)"></line>
         <text class="tick" [attr.x]="pad.left - 8" [attr.y]="y(t) + 4">{{ t.toLocaleString('th-TH') }}</text>

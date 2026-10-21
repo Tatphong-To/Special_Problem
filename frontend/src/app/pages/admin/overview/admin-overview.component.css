@@ -35,6 +35,7 @@
 .stat-change[data-dir="up"] .arrow{ color:#1f7a4a; }
 .stat-change[data-dir="down"] .arrow{ color:#b3261e; }
 .arrow{ font-weight:700; margin-right:2px; }
+.new-badge{ display:inline-block; margin-right:4px; padding:0 8px; border-radius:999px; background:var(--adm-red-800); color:#fff; font-size:12px; font-weight:600; }
 /* ภาพประกอบมุมขวา (ตกแต่ง) */
 .stat-art{
   position:absolute;

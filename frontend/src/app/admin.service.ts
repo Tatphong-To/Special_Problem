@@ -59,6 +59,8 @@ export interface OverviewCard {
   value: Metric;
   changePercent: number | null;
   previous: Metric;
+  /** ช่วงก่อนเป็น 0 แต่ช่วงนี้มีค่า → แสดง "ใหม่" แทน % */
+  isNew: boolean;
 }
 
 export interface OverviewTrendPoint {

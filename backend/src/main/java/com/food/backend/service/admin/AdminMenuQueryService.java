@@ -21,7 +21,7 @@ import static com.food.backend.service.admin.AdminPrivacy.realUser;
 /**
  * หน้า /admin/menus (อ่านอย่างเดียว): ตารางเมนู + ตัวกรอง + รายละเอียด (ค่าต้นทาง / ค่าที่ทับ / ค่าที่ใช้จริง / แหล่งที่ซ่อน / ประวัติ).
  * เมนูมีไม่กี่ร้อย → โหลดทั้งหมดครั้งเดียวต่อคำขอ แล้วกรอง/เรียง/แบ่งหน้าในหน่วยความจำ.
- * ความนิยม = ถูกใจ + สุ่มได้ ตลอดเวลา (บัญชีจริง + guest) — ผ่านกติกา "น้อยกว่า 5"
+ * ความนิยม = ถูกใจ + สุ่มได้ ตลอดเวลา (บัญชีจริง + guest) — ตัวนับการใช้งาน แสดงตัวเลขจริง
  */
 @Service
 public class AdminMenuQueryService {
@@ -181,7 +181,7 @@ public class AdminMenuQueryService {
                 DishType.of(new HashSet<>(it.tags()), shortName), RecipeImage.card(cdn), cdn != null,
                 it.hasSourceImage() && !hidden, hidden, recommendable.hiddenSources(it.id()), it.visibility(),
                 it.overrideName() != null || it.overrideTags() != null || it.overrideCdn() != null || it.visibility() != null,
-                AdminPrivacy.events(it.popularity(), it.contributors()), it.updatedAt());
+                AdminPrivacy.count(it.popularity()), it.updatedAt());
     }
 
     /** ทุกเมนู (id = null) หรือเมนูเดียว */

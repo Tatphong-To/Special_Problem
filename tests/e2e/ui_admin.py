@@ -270,7 +270,43 @@ with sync_playwright() as p:
         check("หน้าภาพรวม: ไม่มีอีเมล / username ของผู้ใช้ / คะแนนรายคน", "@" not in body and f"AdmPop00{R}" not in body)
         check("สถานะข้อมูล: อ่านอย่างเดียว (ไม่มีปุ่ม/ช่องกรอก)", page.locator("#data-status button, #data-status input").count() == 0
               and page.locator("#data-status .tile").count() >= 5)
+        check("แนวโน้มการใช้งาน: ตัวเลขจริงทุกจุด (ไม่มีแถบ 'น้อยกว่า 5' / จุดกลวง)",
+              page.locator(".trend .band").count() == 0 and page.locator(".trend circle.hollow").count() == 0)
+        changes = page.locator(".stat .stat-change").all_inner_texts()
+        check("% เทียบช่วงก่อน: แสดง % จริง (ไม่มี Infinity / NaN)",
+              all("Infinity" not in c and "NaN" not in c for c in changes) and "%" in changes[1], changes)
         page.screenshot(path=os.path.join(SHOTS, "overview_seeded_1440.png"), full_page=True)
+
+        # ช่วงก่อนหน้าอยู่ก่อนระบบมีข้อมูล (มิ.ย.–ส.ค. 2026) → ช่วงก่อนเป็น 0 → "ใหม่" แทนการหารด้วย 0
+        today = sql("SELECT (now() AT TIME ZONE 'Asia/Bangkok')::date")
+        page.click(".range-btn")
+        page.fill(".range-pop input[name=from]", "2026-08-20")
+        page.fill(".range-pop input[name=to]", today)
+        page.click(".range-pop .apply")
+        page.wait_for_load_state("networkidle")
+        page.wait_for_timeout(500)
+        changes = page.locator(".stat .stat-change").all_inner_texts()
+        check("% เทียบช่วงก่อน: ช่วงก่อนเป็น 0 → 'ใหม่' (ไม่หารด้วย 0)",
+              all("ใหม่" in c for c in changes[:3]) and all("%" not in c for c in changes[:3]), changes)
+        page.click(".range-btn")
+        page.locator(".preset", has_text="7 วันล่าสุด").click()
+        page.wait_for_load_state("networkidle")
+
+        # ช่วงที่มีข้อมูลน้อย (2025-03): ตัวนับการใช้งานยังเป็นตัวเลขจริง, คะแนนเฉลี่ย = น้อยกว่า 5
+        page.click(".range-btn")
+        page.fill(".range-pop input[name=from]", "2025-03-01")
+        page.fill(".range-pop input[name=to]", "2025-03-07")
+        page.click(".range-pop .apply")
+        page.wait_for_load_state("networkidle")
+        page.wait_for_timeout(500)
+        vals = {k: page.inner_text(f".stat[data-key={k}] .stat-value").strip() for k in ("users", "analyses", "recommendations", "score")}
+        check("ข้อมูลน้อย: ผู้ใช้ / วิเคราะห์ / แนะนำ = ตัวเลขจริง (0)", vals["users"] == "0" and vals["analyses"] == "0"
+              and vals["recommendations"] == "0", vals)
+        check("ข้อมูลน้อย: คะแนนเฉลี่ย = 'น้อยกว่า 5'", "น้อยกว่า 5" in vals["score"], vals["score"])
+        check("ข้อมูลน้อย: สัดส่วนเพศยังใช้กติกา 'น้อยกว่า 5'", any("น้อยกว่า 5" in t for t in page.locator(".slices li").all_inner_texts()))
+        page.click(".range-btn")
+        page.locator(".preset", has_text="7 วันล่าสุด").click()
+        page.wait_for_load_state("networkidle")
         page.locator(".popular .link-all").click()
         page.wait_for_url("**/admin/menus?sort=popular")
         check("อาหารยอดนิยม 'ดูทั้งหมด' → /admin/menus?sort=popular", "sort=popular" in page.url)
@@ -281,7 +317,8 @@ with sync_playwright() as p:
         if price.count():
             price.click()
             page.wait_for_url("**/admin?focus=data-status")
-            page.wait_for_timeout(800)
+            page.wait_for_load_state("networkidle")
+            page.wait_for_timeout(1500)
             top = page.locator("#data-status").bounding_box()["y"]
             check("กระดิ่ง: ราคาสินค้า → เลื่อนไปการ์ดสถานะข้อมูล", 0 <= top < 400, top)
         ctx.close()

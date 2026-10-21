@@ -80,11 +80,16 @@ class AdminOverviewTest {
         for (Session s : test) { analysis(s.id(), 0, false); spin(s.id()); }
 
         JsonNode o = overview(RANGE);
-        // 4 คน → ซ่อนทั้งจำนวนวิเคราะห์, จำนวนแนะนำ, คะแนนเฉลี่ย
-        assertThat(o.at("/cards/analyses/value/value").isNull()).isTrue();
-        assertThat(o.at("/cards/analyses/value/label").asText()).isEqualTo("น้อยกว่า 5");
-        assertThat(o.at("/cards/recommendations/value/value").isNull()).isTrue();
+        // ตัวนับการใช้งาน = ตัวเลขจริงแม้มีแค่ 4 คน (ไม่นับ @example.com); คะแนนเฉลี่ยยังใช้กติกา "น้อยกว่า 5"
+        assertThat(o.at("/cards/analyses/value/value").asLong()).isEqualTo(4);
+        assertThat(o.at("/cards/recommendations/value/value").asLong()).isEqualTo(4);
         assertThat(o.at("/cards/averageScore/value/value").isNull()).isTrue();
+        assertThat(o.at("/cards/averageScore/value/label").asText()).isEqualTo("น้อยกว่า 5");
+        // ช่วงก่อน (2024-12-25..31) เป็น 0 → "ใหม่" แทน %
+        assertThat(o.at("/cards/analyses/previous/value").asLong()).isZero();
+        assertThat(o.at("/cards/analyses/changePercent").isNull()).isTrue();
+        assertThat(o.at("/cards/analyses/isNew").asBoolean()).isTrue();
+        assertThat(o.at("/cards/averageScore/isNew").asBoolean()).isFalse();
 
         Session fifth = fx.register("example.org");
         analysis(fifth.id(), 70, false);
@@ -96,18 +101,17 @@ class AdminOverviewTest {
         assertThat(o.at("/cards/averageScore/value/value").asDouble()).isEqualTo(78.0);   // (80*4 + 70) / 5
         assertThat(o.get("trend")).hasSize(7);
         assertThat(o.at("/trend/2/analyses/value").asLong()).isEqualTo(5);                 // 2025-01-03
-        assertThat(o.at("/trend/0/analyses/value").isNull()).isTrue();                     // วันที่ไม่มี = น้อยกว่า 5
+        assertThat(o.at("/trend/3/recommendations/value").asLong()).isEqualTo(5);          // 2025-01-04
+        assertThat(o.at("/trend/0/analyses/value").asLong()).isZero();                     // วันที่ไม่มี = 0 (ไม่ซ่อน)
+        assertThat(o.at("/trend/2/newUsers/value").asLong()).isZero();
 
-        // ผู้ใช้ทั้งหมด = บัญชีจริงทั้งระบบ (ไม่นับ @example.com) ณ สิ้นช่วง; ช่วงนี้ยังไม่มีใครสมัคร
-        assertThat(o.at("/cards/users/value/value").isNull()).isTrue();
+        // ผู้ใช้ทั้งหมด = บัญชีจริงทั้งระบบ (ไม่นับ @example.com) ณ สิ้นช่วง — ตัวเลขจริงเสมอ; ช่วงนี้ยังไม่มีใครสมัคร
+        assertThat(o.at("/cards/users/value/value").asLong()).isZero();
+        assertThat(o.at("/cards/users/changePercent").asDouble()).isZero();               // 0 → 0 = 0%
         JsonNode now = overview("");
         Long realNow = jdbc.queryForObject(
                 "SELECT count(*) FROM users WHERE email IS NULL OR lower(email) NOT LIKE '%@example.com'", Long.class);
-        if (realNow != null && realNow >= 5) {
-            assertThat(now.at("/cards/users/value/value").asLong()).isEqualTo(realNow);
-        } else {
-            assertThat(now.at("/cards/users/value/label").asText()).isEqualTo("น้อยกว่า 5");
-        }
+        assertThat(now.at("/cards/users/value/value").asLong()).isEqualTo(realNow);
     }
 
     @Test

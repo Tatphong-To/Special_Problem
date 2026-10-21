@@ -26,10 +26,23 @@ class AdminPrivacyTest {
     }
 
     @Test
-    void changeNeedsBothPeriodsVisible() {
-        assertThat(AdminPrivacy.change(AdminPrivacy.people(12), AdminPrivacy.people(10))).isEqualTo(20.0);
+    void usageCountsAreAlwaysReal() {
+        for (long n : new long[]{0, 1, 4, 1234}) assertThat(AdminPrivacy.count(n).value()).isEqualTo(n);
+        assertThat(AdminPrivacy.count(3).label()).isEqualTo("3");
+    }
+
+    @Test
+    void changeNeedsBothPeriodsVisibleAndMarksNewWhenPreviousIsZero() {
+        assertThat(AdminPrivacy.change(AdminPrivacy.count(12), AdminPrivacy.count(10))).isEqualTo(20.0);
+        assertThat(AdminPrivacy.change(AdminPrivacy.count(3), AdminPrivacy.count(4))).isEqualTo(-25.0);
         assertThat(AdminPrivacy.change(AdminPrivacy.people(12), AdminPrivacy.people(3))).isNull();
-        assertThat(AdminPrivacy.change(AdminPrivacy.people(3), AdminPrivacy.people(12))).isNull();
+        // ช่วงก่อนเป็น 0 → ไม่หาร: มีค่า = "ใหม่", 0 ทั้งคู่ = 0%
+        assertThat(AdminPrivacy.change(AdminPrivacy.count(3), AdminPrivacy.count(0))).isNull();
+        assertThat(AdminPrivacy.isNew(AdminPrivacy.count(3), AdminPrivacy.count(0))).isTrue();
+        assertThat(AdminPrivacy.change(AdminPrivacy.count(0), AdminPrivacy.count(0))).isEqualTo(0.0);
+        assertThat(AdminPrivacy.isNew(AdminPrivacy.count(0), AdminPrivacy.count(0))).isFalse();
+        assertThat(AdminPrivacy.isNew(AdminPrivacy.count(5), AdminPrivacy.count(2))).isFalse();
+        assertThat(AdminPrivacy.isNew(AdminPrivacy.people(7), AdminPrivacy.people(0))).isFalse();   // ช่วงก่อนถูกซ่อน
     }
 
     @Test
