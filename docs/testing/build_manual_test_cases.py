@@ -1,19 +1,28 @@
 """สร้าง docs/testing/manual-test-cases.xlsx — กรณีทดสอบแบบ manual ของ KinRaiDee (ผู้ทดสอบกรอก "ผลจริง" / "ผ่าน/ไม่ผ่าน" เอง)
 
-    scraper/.venv/Scripts/python docs/testing/build_manual_test_cases.py
+    scraper/.venv/Scripts/python docs/testing/build_manual_test_cases.py            # ไม่เขียนทับไฟล์ที่กรอกผลแล้ว
+    scraper/.venv/Scripts/python docs/testing/build_manual_test_cases.py --force    # เขียนทับแม้กรอกผลแล้ว
 
-แก้กรณีทดสอบในรายการ CASES ด้านล่างแล้วรันใหม่ — ไฟล์เดิมจะถูกเขียนทับ (ผลที่กรอกไว้หาย: คัดลอกเก็บก่อน)
+แก้กรณีทดสอบในรายการ CASES ด้านล่างแล้วรันใหม่. กันผลที่กรอกไว้หาย:
+- ไฟล์เดิมมีผลที่กรอกแล้ว (ช่อง "ผลจริง" / "ผ่าน/ไม่ผ่าน" มีค่า หรือ "หมายเหตุ" ต่างจากที่สคริปต์ใส่) → ไม่เขียนทับ ออกด้วย exit 1
+  จนกว่าจะใส่ --force
+- มีไฟล์เดิมอยู่ → สำรองไว้ที่ docs/testing/backup/manual-test-cases_<วันเวลา>.xlsx ก่อนเขียนทุกครั้ง (โฟลเดอร์นี้ไม่เข้า git)
 ฟอนต์ Tahoma (แสดงภาษาไทยใน Excel บน Windows ได้ไม่เพี้ยน)
 """
+import argparse
+import shutil
+import sys
+from datetime import datetime
 from pathlib import Path
 
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
 from openpyxl.formatting.rule import CellIsRule
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
 OUT = Path(__file__).with_name("manual-test-cases.xlsx")
+BACKUP_DIR = Path(__file__).with_name("backup")
 FONT = "Tahoma"
 HEAD_FILL = PatternFill("solid", fgColor="6F1E20")
 FILL_IN = PatternFill("solid", fgColor="FFF2CC")     # ช่องที่ผู้ทดสอบกรอก
@@ -427,7 +436,37 @@ def summary_sheet(wb, last):
         ws.column_dimensions[col].width = 14
 
 
-def main():
+def filled_results(path: Path) -> list[str]:
+    """รหัสของข้อที่ผู้ทดสอบกรอกแล้ว: "ผลจริง" / "ผ่าน/ไม่ผ่าน" มีค่า หรือ "หมายเหตุ" ไม่ตรงกับที่สคริปต์ใส่ (อ่านตามหัวตาราง)"""
+    wb = load_workbook(path, read_only=True, data_only=True)
+    if "กรณีทดสอบ" not in wb.sheetnames:
+        return []
+    rows = wb["กรณีทดสอบ"].iter_rows(values_only=True)
+    header = [str(h).strip() if h is not None else "" for h in next(rows, ())]
+    col = {h: i for i, h in enumerate(header)}
+    notes = {code: (note or "") for code, _, _, _, _, note in CASES}
+    out = []
+    for r in rows:
+        get = lambda name: r[col[name]] if name in col and col[name] < len(r) else None   # noqa: E731
+        code = str(get("รหัส") or "").strip()
+        if not code:
+            continue
+        actual, result, note = get("ผลจริง"), get("ผ่าน/ไม่ผ่าน"), get("หมายเหตุ")
+        if (actual not in (None, "") or result not in (None, "")
+                or str(note or "").strip() != notes.get(code, "").strip()):
+            out.append(code)
+    wb.close()
+    return out
+
+
+def backup(path: Path) -> Path:
+    BACKUP_DIR.mkdir(exist_ok=True)
+    dst = BACKUP_DIR / f"{path.stem}_{datetime.now():%Y%m%d_%H%M%S}{path.suffix}"
+    shutil.copy2(path, dst)
+    return dst
+
+
+def build(path: Path) -> None:
     codes = [c[0] for c in CASES]
     assert len(codes) == len(set(codes)), "รหัสซ้ำ"
     wb = Workbook()
@@ -436,9 +475,38 @@ def main():
     summary_sheet(wb, last)
     wb.active = 1
     wb.calculation.fullCalcOnLoad = True
-    wb.save(OUT)
-    print(f"{OUT} — {len(CASES)} กรณีทดสอบ")
+    wb.save(path)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="สร้าง manual-test-cases.xlsx (ไม่เขียนทับไฟล์ที่กรอกผลแล้ว เว้นแต่ --force)")
+    ap.add_argument("--force", action="store_true", help="เขียนทับแม้ไฟล์เดิมมีผลที่กรอกแล้ว (ยังสำรองไฟล์เดิมก่อนเสมอ)")
+    ap.add_argument("--output", type=Path, default=OUT, help="ไฟล์ปลายทาง (ค่าเริ่มต้น docs/testing/manual-test-cases.xlsx)")
+    args = ap.parse_args(argv)
+    out: Path = args.output
+    if out.exists():
+        try:
+            filled = filled_results(out)
+        except Exception as e:  # noqa: BLE001 — อ่านไม่ได้ (ไฟล์เสีย/ไม่ใช่ xlsx) ถือว่าอาจมีข้อมูล ต้องใช้ --force
+            filled = [f"อ่านไฟล์เดิมไม่ได้ ({type(e).__name__})"]
+        if filled and not args.force:
+            shown = ", ".join(filled[:10]) + (f" … อีก {len(filled) - 10} ข้อ" if len(filled) > 10 else "")
+            print(f"ไม่เขียนทับ: {out} มีผลที่กรอกแล้ว {len(filled)} ข้อ ({shown})\n"
+                  f"ใส่ --force เพื่อเขียนทับ (ไฟล์เดิมจะถูกสำรองไว้ใน {BACKUP_DIR} ก่อน)", file=sys.stderr)
+            return 1
+        try:
+            print(f"สำรองไฟล์เดิม → {backup(out)}")
+        except PermissionError:
+            print(f"สำรอง {out} ไม่ได้ — ไฟล์เปิดอยู่ใน Excel? ปิดไฟล์แล้วรันใหม่", file=sys.stderr)
+            return 1
+    try:
+        build(out)
+    except PermissionError:
+        print(f"เขียน {out} ไม่ได้ — ไฟล์เปิดอยู่ใน Excel? ปิดไฟล์แล้วรันใหม่", file=sys.stderr)
+        return 1
+    print(f"{out} — {len(CASES)} กรณีทดสอบ")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

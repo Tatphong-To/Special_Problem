@@ -57,6 +57,12 @@ def backend_env() -> dict:
     return out
 
 
+def is_cdn_detail_image(url) -> bool:
+    """รูปเมนูของเรา (Cloudinary) ขนาดหน้ารายละเอียด/ผลสุ่ม — ไม่ใช่รูปจาก aroifin.com (backend RecipeImage.detail)"""
+    return (isinstance(url, str) and url.startswith("https://res.cloudinary.com/")
+            and "/image/upload/c_limit,w_1200,f_auto,q_auto/" in url and "aroifin" not in url)
+
+
 def shots(name: str) -> str:
     """โฟลเดอร์ภาพหน้าจอของชุดนั้น: tests/e2e/shots/<name>"""
     path = os.path.join(OUT, name)

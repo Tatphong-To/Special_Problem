@@ -2343,3 +2343,14 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   สร้างใหม่ด้วยสคริปต์ (เขียนทับ — ผลที่กรอกไว้หาย)
 - [docs/testing/automated-test-summary.md] backend 386 (56 คลาส แยกตามฟีเจอร์), e2e 30 ชุด 1,213 ข้อตรวจ (ผลล่าสุด + วันที่ + ขอบเขต),
   scraper 86, วิธีรัน, SonarQube รอบ 4 (เทียบ 4 รอบ)
+
+## 2026-10-21 (e2e api_random / api_spin2 คาดรูป Cloudinary + กันเขียนทับผลทดสอบ manual)
+- [tests/e2e/e2e_config.is_cdn_detail_image + api_random + api_spin2] ข้อตรวจรูปผลสุ่มเดิมคาดว่ามี imageUrl (สมัยรูป aroifin) — เปลี่ยนเป็นต้องเป็น
+  รูปของเราบน Cloudinary ขนาดหน้ารายละเอียด (https://res.cloudinary.com/.../image/upload/c_limit,w_1200,f_auto,q_auto/..., ไม่มี aroifin);
+  ผล api_random 47/47, api_spin2 27/27 (เดิม 46/47, 26/27)
+- [docs/testing/build_manual_test_cases.py] ไฟล์เดิมมีผลที่กรอกแล้ว (ผลจริง / ผ่าน/ไม่ผ่าน มีค่า หรือหมายเหตุต่างจากที่สคริปต์ใส่) → ไม่เขียนทับ
+  exit 1 พร้อมรายการรหัสที่กรอกแล้ว จนกว่าจะใส่ --force; มีไฟล์เดิม → สำรองไป docs/testing/backup/<ชื่อ>_<วันเวลา>.xlsx ก่อนเขียนทุกครั้ง
+  (.gitignore — มีผลทดสอบส่วนตัว); ไฟล์เปิดอยู่ใน Excel → แจ้งให้ปิดแทน traceback; --output เลือกไฟล์ปลายทาง.
+  ทดสอบ 5 กรณีกับไฟล์ชั่วคราว: สร้างใหม่ / ไม่กรอก = สำรอง+เขียน / กรอกผล = ไม่เขียน ไฟล์ไม่เปลี่ยน ไม่สำรอง / แก้หมายเหตุ = จับได้ /
+  --force = สำรอง (ผลเดิมยังอยู่ในสำเนา) แล้วเขียนทับ
+- [docs/testing/automated-test-summary.md] e2e ผ่านทุกชุด, ผล api_random / api_spin2 ใหม่, วิธีสร้างไฟล์ manual อย่างปลอดภัย

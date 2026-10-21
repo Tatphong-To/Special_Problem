@@ -49,8 +49,9 @@ def spin(tok=None, session=None, prefs=None):
 U = f"Sp{R}"; tok = user(U, ["noodle", "fried"])
 r = spin(tok); b = r.json()
 rc = b.get("recipe") or {}
-check("login spin → 200 with real recipe + spinId", r.status_code == 200 and b.get("spinId") and rc.get("id")
-      and rc.get("imageUrl"), r.status_code)
+check("login spin → 200 with real recipe + spinId + รูปของเราบน Cloudinary (ไม่ใช่ aroifin)",
+      r.status_code == 200 and b.get("spinId") and rc.get("id") and e2e_config.is_cdn_detail_image(rc.get("imageUrl")),
+      (r.status_code, rc.get("imageUrl")))
 check("recipe card shape: short name, title, description, calories null, ≤3 highlights",
       rc.get("name") and len(rc["name"]) <= len(rc["title"]) and rc.get("calories") is None
       and isinstance(rc.get("highlights"), list) and len(rc["highlights"]) <= 3, (rc.get("name"), rc.get("highlights")))

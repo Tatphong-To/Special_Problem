@@ -127,8 +127,9 @@ r = requests.post(f"{BASE}/api/recommend/random/spin", headers=H(tok), json={})
 check("user: 5 spins (4..0) then 6th → 429 DAILY_SPIN_LIMIT", rem == [4, 3, 2, 1, 0] and r.status_code == 429
       and r.json()["code"] == "DAILY_SPIN_LIMIT" and r.json()["remaining"] == 0 and r.json()["resetsAt"], (rem, r.status_code))
 picked = [(s.get("recipe") or {}).get("id") for s in spins]
-check("each spin returns spinId + recipe card (id, name, imageUrl)",
-      all(s.get("spinId") and (s.get("recipe") or {}).get("name") and s["recipe"].get("imageUrl") for s in spins), picked)
+check("each spin returns spinId + recipe card (id, name, imageUrl = รูปของเราบน Cloudinary ไม่ใช่ aroifin)",
+      all(s.get("spinId") and (s.get("recipe") or {}).get("name") and e2e_config.is_cdn_detail_image(s["recipe"].get("imageUrl"))
+          for s in spins), [(s.get("recipe") or {}).get("imageUrl") for s in spins if not e2e_config.is_cdn_detail_image((s.get("recipe") or {}).get("imageUrl"))])
 check("5 spins → 5 different recipes (7-day no repeat)", len(set(picked)) == 5, picked)
 SUSPECTS = {l.split("#")[0].strip() for l in open(os.path.join(e2e_config.ROOT, "backend", "src", "main", "resources", "recipe-quality", "suspect-recipes.txt"),
                                                    encoding="utf-8") if l.split("#")[0].strip()}
