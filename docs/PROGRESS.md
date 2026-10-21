@@ -2334,3 +2334,12 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - [docs/sonarqube] report-round4-2026-10-21.pdf (ตารางเทียบ 4 รอบ), rounds.json + รอบ 4, README ตารางสรุปรอบ 4, sonar_report.py
   ตัวเลขในหัวข้อขอบเขต coverage เป็นปัจจุบัน (JUnit 386, e2e 30 ชุด, scraper 86)
 - เทสต์: backend 386/386 · scraper 86/86 · ng build ผ่าน · e2e ui_admin settings/layout/api 48/48
+
+## 2026-10-21 (เอกสารทดสอบ docs/testing/)
+- [docs/testing/manual-test-cases.xlsx + build_manual_test_cases.py] กรณีทดสอบ manual 122 ข้อ 22 ฟีเจอร์ (สมัคร, login/logout, ลืมรหัสผ่าน,
+  โปรไฟล์, อาหารที่แพ้, สุ่มเมนู, แชต AI, รายละเอียดเมนู, วิเคราะห์/ตรวจสอบเมนู/ผลวิเคราะห์, ประวัติ, Dashboard, แอดมินทุกหน้า).
+  ชีต วิธีใช้ (ช่องที่ต้องกรอก + ตัวอย่าง 1 แถว), กรณีทดสอบ (คอลัมน์ รหัส / ฟีเจอร์ / เงื่อนไขก่อนทดสอบ / ขั้นตอน / ผลที่คาดหวัง / ผลจริง (ว่าง) /
+  ผ่าน/ไม่ผ่าน (ว่าง, dropdown) / หมายเหตุ), สรุป (COUNTIFS ต่อฟีเจอร์ + อัตราผ่าน); ฟอนต์ Tahoma ภาษาไทยไม่เพี้ยนใน Excel.
+  สร้างใหม่ด้วยสคริปต์ (เขียนทับ — ผลที่กรอกไว้หาย)
+- [docs/testing/automated-test-summary.md] backend 386 (56 คลาส แยกตามฟีเจอร์), e2e 30 ชุด 1,213 ข้อตรวจ (ผลล่าสุด + วันที่ + ขอบเขต),
+  scraper 86, วิธีรัน, SonarQube รอบ 4 (เทียบ 4 รอบ)
