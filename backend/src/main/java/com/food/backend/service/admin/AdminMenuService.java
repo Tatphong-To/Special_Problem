@@ -60,8 +60,45 @@ public class AdminMenuService {
         }
     }
 
-    /** ไฟล์รูปที่อัปโหลด */
-    public record Upload(byte[] bytes, String filename, String contentType) {
+    /** ไฟล์รูปที่อัปโหลด (record ที่มี byte[] เทียบ equals ตามที่อยู่ของ array — ใช้ class ที่เทียบตามเนื้อไฟล์แทน) */
+    public static final class Upload {
+        private final byte[] bytes;
+        private final String filename;
+        private final String contentType;
+
+        public Upload(byte[] bytes, String filename, String contentType) {
+            this.bytes = bytes == null ? new byte[0] : bytes.clone();
+            this.filename = filename;
+            this.contentType = contentType;
+        }
+
+        public byte[] bytes() {
+            return bytes.clone();
+        }
+
+        public String filename() {
+            return filename;
+        }
+
+        public String contentType() {
+            return contentType;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Upload u && Arrays.equals(bytes, u.bytes) && Objects.equals(filename, u.filename)
+                    && Objects.equals(contentType, u.contentType);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * Objects.hash(filename, contentType) + Arrays.hashCode(bytes);
+        }
+
+        @Override
+        public String toString() {
+            return "Upload[" + filename + ", " + contentType + ", " + bytes.length + " bytes]";
+        }
     }
 
     private final JdbcTemplate jdbc;

@@ -137,16 +137,41 @@ def non_meal_categories(path: Path = NON_MEAL) -> dict[str, str]:
         return out
     section = None
     for line in path.read_text(encoding="utf-8").splitlines():
-        head = re.match(r"^#\s*---\s*(.+?)\s*\(\d+\)\s*$", line.strip())
+        head = _section_name(line)
         if head:
-            section = head.group(1)
+            section = head
             continue
         token = line.split("#", 1)[0].strip()
         if not token:
             continue
-        inline = re.search(r"#\s*([^—#]+?)\s+—", line)
-        out[token.lower()] = (inline.group(1).strip() if inline else section) or "อื่น ๆ"
+        out[token.lower()] = _inline_category(line) or section or "อื่น ๆ"
     return out
+
+
+def _section_name(line: str) -> str | None:
+    """หัวกลุ่ม "# --- ค็อกเทล (14)" → "ค็อกเทล" (แยกด้วยสตริง ไม่ใช้ regex — เหมือน RecipeIdList.section)"""
+    t = line.strip()
+    if not t.startswith("#"):
+        return None
+    t = t[1:].strip()
+    if not t.startswith("---"):
+        return None
+    t = t[3:].strip()
+    open_at = t.rfind("(")
+    if not t.endswith(")") or open_at < 0 or not t[open_at + 1:-1].isdigit():
+        return None
+    return t[:open_at].strip() or None
+
+
+def _inline_category(line: str) -> str | None:
+    """comment ท้าย id "# ค็อกเทล — วิธีทำ ..." → "ค็อกเทล"; ไม่มี → None"""
+    if "#" not in line:
+        return None
+    comment = line.split("#", 1)[1]
+    if "—" not in comment:
+        return None
+    name = comment.split("—", 1)[0].strip()
+    return None if not name or "#" in name else name
 
 
 def non_meal_ids(path: Path = NON_MEAL, yml: Path = APP_YML, settings: dict | None = None) -> set[str]:

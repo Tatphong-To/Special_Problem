@@ -118,7 +118,8 @@ public class RecipeManifest {
         for (String f : FIELDS) {
             String v = row.getOrDefault(f, "");
             v = v == null ? "" : v;
-            cells.add(v.matches(".*[\",\r\n].*") ? '"' + v.replace("\"", "\"\"") + '"' : v);
+            boolean quote = v.indexOf('"') >= 0 || v.indexOf(',') >= 0 || v.indexOf('\r') >= 0 || v.indexOf('\n') >= 0;
+            cells.add(quote ? '"' + v.replace("\"", "\"\"") + '"' : v);
         }
         return String.join(",", cells);
     }

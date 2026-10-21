@@ -69,7 +69,7 @@ export class AdminSettingsComponent implements OnInit {
   toggleCategory(key: string, c: string, on: boolean): void {
     const cur = new Set(this.draft[key] as string[]);
     if (on) cur.add(c); else cur.delete(c);
-    this.draft[key] = [...cur].sort();
+    this.draft[key] = [...cur].sort((a, b) => a.localeCompare(b, 'th'));
   }
 
   display(v: AppSetting['value']): string {
@@ -130,7 +130,9 @@ export class AdminSettingsComponent implements OnInit {
     this.fieldErrors = {};
   }
 
+  /** เทียบค่าก่อน/หลัง: รายการประเภทเทียบแบบไม่สนลำดับ (backend เรียงตาม code point, หน้าเว็บเรียงแบบไทย) */
   private norm(v: unknown): unknown {
-    return typeof v === 'string' && v.trim() !== '' && !isNaN(Number(v)) ? Number(v) : v;
+    if (Array.isArray(v)) return [...v].sort((a, b) => String(a).localeCompare(String(b), 'th'));
+    return typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v)) ? Number(v) : v;
   }
 }

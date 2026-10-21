@@ -14,18 +14,11 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /** อ่านไฟล์รายการ menu_id (บรรทัดละ 1 id, # = comment) — suspect-recipes.txt / non-meal-recipes.txt */
 final class RecipeIdList {
 
     private static final Logger log = LoggerFactory.getLogger(RecipeIdList.class);
-    /** หัวกลุ่มใน non-meal-recipes.txt: "# --- ค็อกเทล (14)" */
-    private static final Pattern SECTION = Pattern.compile("^#\\s*---\\s*(.+?)\\s*\\(\\d+\\)\\s*$");
-    /** comment ท้าย id: "# ค็อกเทล — วิธีทำ ..." */
-    private static final Pattern INLINE = Pattern.compile("#\\s*([^—#]+?)\\s+—");
-
     private RecipeIdList() {
     }
 
@@ -66,16 +59,16 @@ final class RecipeIdList {
             String line;
             String section = null;
             while ((line = in.readLine()) != null) {
-                Matcher sec = SECTION.matcher(line.strip());
-                if (sec.matches()) {
-                    section = sec.group(1);
+                String head = section(line);
+                if (head != null) {
+                    section = head;
                     continue;
                 }
                 String id = line.replaceFirst("#.*$", "").strip();
                 if (id.isEmpty()) continue;
                 try {
-                    Matcher inline = INLINE.matcher(line);
-                    String cat = inline.find() ? inline.group(1).strip() : section;
+                    String inline = inlineCategory(line);
+                    String cat = inline != null ? inline : section;
                     out.put(UUID.fromString(id), cat == null || cat.isBlank() ? "อื่น ๆ" : cat);
                 } catch (IllegalArgumentException e) {
                     log.warn("{}: skip invalid id '{}'", label, id);
@@ -85,5 +78,31 @@ final class RecipeIdList {
             throw new IllegalStateException("cannot read " + label + " list", e);
         }
         return Collections.unmodifiableMap(out);
+    }
+
+    /** หัวกลุ่ม "# --- ค็อกเทล (14)" → "ค็อกเทล"; ไม่ใช่หัวกลุ่ม → null (แยกด้วยสตริง ไม่ใช้ regex) */
+    static String section(String line) {
+        String t = line.strip();
+        if (!t.startsWith("#")) return null;
+        t = t.substring(1).strip();
+        if (!t.startsWith("---")) return null;
+        t = t.substring(3).strip();
+        int open = t.lastIndexOf('(');
+        if (!t.endsWith(")") || open < 0) return null;
+        String count = t.substring(open + 1, t.length() - 1);
+        if (count.isEmpty() || !count.chars().allMatch(Character::isDigit)) return null;
+        String name = t.substring(0, open).strip();
+        return name.isEmpty() ? null : name;
+    }
+
+    /** comment ท้าย id "# ค็อกเทล — วิธีทำ ..." → "ค็อกเทล"; ไม่มี → null */
+    static String inlineCategory(String line) {
+        int hash = line.indexOf('#');
+        if (hash < 0) return null;
+        String comment = line.substring(hash + 1);
+        int dash = comment.indexOf('—');
+        if (dash < 0) return null;
+        String name = comment.substring(0, dash).strip();
+        return name.isEmpty() || name.contains("#") ? null : name;
     }
 }
