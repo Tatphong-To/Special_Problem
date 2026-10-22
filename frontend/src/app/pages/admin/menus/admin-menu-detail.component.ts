@@ -15,6 +15,12 @@ const DESIGNED_BY = ['Magnific', 'Freepik'];
 const AI_TOOLS = ['Microsoft Designer', 'Canva', 'Gemini', 'ChatGPT', 'Adobe Firefly', 'DALL-E', 'Midjourney', 'Copilot',
   'Bing Image Creator', 'Ideogram', 'Leonardo', 'Stable Diffusion', 'Imagen', 'Flux', 'Grok'];
 const MAX_BYTES = 5 * 1024 * 1024;
+/** รูปใหญ่กว่านี้ (ด้านยาว) ย่อในเบราว์เซอร์ก่อนส่ง — รูปที่ใช้จริง 1200px; Cloudinary แผนฟรีไม่รับเกิน 25 ล้านพิกเซล */
+const MAX_SIDE = 2400;
+/** กติกาเดียวกับ backend AdminMenuService (MAX_NAME / MAX_TAG / MAX_TAGS) — นับแบบ code point เหมือน backend */
+const MAX_NAME = 60;
+const MAX_TAG = 50;
+const MAX_TAGS = 30;
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const TH_DT = new Intl.DateTimeFormat('th-TH-u-ca-gregory', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
 
@@ -42,6 +48,8 @@ export class AdminMenuDetailComponent implements OnChanges {
   readonly stock = STOCK;
   readonly designedBy = DESIGNED_BY;
   readonly aiTools = AI_TOOLS;
+  readonly maxName = MAX_NAME;
+  readonly maxTags = MAX_TAGS;
 
   data = signal<MenuDetail | null>(null);
   error = signal<string | null>(null);
@@ -60,6 +68,7 @@ export class AdminMenuDetailComponent implements OnChanges {
   // รูป
   file: File | null = null;
   preview: string | null = null;
+  fileNote = '';
   siteChoice = '';
   siteOther = '';
   credit: CreditInput = { site: '', url: '', photographer: '', license: '' };
@@ -125,10 +134,31 @@ export class AdminMenuDetailComponent implements OnChanges {
 
   // ---------- ชื่อ / tag ----------
 
-  addTag(): void {
+  get nameLength(): number {
+    return [...this.shortName.trim()].length;
+  }
+
+  /** false = เพิ่มไม่ได้ (ยาวเกิน / ครบจำนวนแล้ว) — คงข้อความในช่องไว้ให้แก้ และแสดงข้อความใต้ช่อง */
+  addTag(): boolean {
     const t = this.newTag.replace(/,/g, ' ').trim().replace(/\s+/g, ' ');
-    if (t && !this.tags.includes(t)) this.tags = [...this.tags, t];
+    if (!t || this.tags.includes(t)) {
+      this.newTag = '';
+      return true;
+    }
+    const rest = { ...this.fieldErrors };
+    delete rest['tags'];
+    if (t.length > MAX_TAG) {
+      this.fieldErrors = { ...rest, tags: `tag ยาวได้ไม่เกิน ${MAX_TAG} ตัวอักษร` };
+      return false;
+    }
+    if (this.tags.length >= MAX_TAGS) {
+      this.fieldErrors = { ...rest, tags: `tag ได้ไม่เกิน ${MAX_TAGS} รายการ` };
+      return false;
+    }
+    this.fieldErrors = rest;
+    this.tags = [...this.tags, t];
     this.newTag = '';
+    return true;
   }
 
   onTagKey(e: KeyboardEvent): void {
@@ -154,7 +184,14 @@ export class AdminMenuDetailComponent implements OnChanges {
   saveDisplay(): void {
     const d = this.data();
     if (!d) return;
-    this.addTag();
+    const errors: Record<string, string> = {};
+    if (!this.addTag()) errors['tags'] = this.fieldErrors['tags'];
+    if (this.nameLength > MAX_NAME) errors['shortName'] = `ชื่อสั้นยาวได้ไม่เกิน ${MAX_NAME} ตัวอักษร (ตอนนี้ ${this.nameLength})`;
+    if (this.tags.length > MAX_TAGS) errors['tags'] = `tag ได้ไม่เกิน ${MAX_TAGS} รายการ (ตอนนี้ ${this.tags.length})`;
+    if (Object.keys(errors).length) {
+      this.fieldErrors = errors;
+      return;
+    }
     const name = this.shortName.trim();
     const sameTags = JSON.stringify(this.tags) === JSON.stringify(d.source.tags);
     this.run('display', this.admin.updateMenuDisplay(d.id, name === d.source.shortName ? null : name,
@@ -181,15 +218,18 @@ export class AdminMenuDetailComponent implements OnChanges {
     return k === 'stock' || k === 'designed-by' || (k === 'web' && /\bBY\b/i.test(this.credit.license.replace(/-/g, ' ')));
   }
 
-  onFile(input: HTMLInputElement): void {
-    const f = input.files?.[0] ?? null;
+  async onFile(input: HTMLInputElement): Promise<void> {
+    const picked = input.files?.[0] ?? null;
     this.fieldErrors = {};
-    if (!f) return;
-    if (!TYPES.includes(f.type)) {
+    this.fileNote = '';
+    if (!picked) return;
+    if (!TYPES.includes(picked.type)) {
       this.fieldErrors = { file: 'รองรับเฉพาะไฟล์ JPEG, PNG หรือ WebP' };
       input.value = '';
       return;
     }
+    const shrunk = await shrinkImage(picked);
+    const f = shrunk?.file ?? picked;
     if (f.size > MAX_BYTES) {
       this.fieldErrors = { file: 'ไฟล์ใหญ่เกิน 5MB' };
       input.value = '';
@@ -198,12 +238,14 @@ export class AdminMenuDetailComponent implements OnChanges {
     this.clearFile();
     this.file = f;
     this.preview = URL.createObjectURL(f);
+    if (shrunk) this.fileNote = `ย่อรูปจาก ${shrunk.from} เป็น ${shrunk.to} พิกเซลก่อนอัปโหลด`;
   }
 
   clearFile(): void {
     if (this.preview) URL.revokeObjectURL(this.preview);
     this.preview = null;
     this.file = null;
+    this.fileNote = '';
   }
 
   saveImage(): void {
@@ -286,5 +328,39 @@ export class AdminMenuDetailComponent implements OnChanges {
         this.fieldErrors = Object.keys(f.fields).length ? f.fields : { general: f.message };
       }
     });
+  }
+}
+
+/**
+ * ย่อรูปที่ด้านยาวเกิน MAX_SIDE เป็น JPEG (หมุนตาม EXIF — imageOrientation 'from-image'; พื้นโปร่งใสเป็นสีขาว).
+ * ไม่ต้องย่อ / เบราว์เซอร์ถอดรูปไม่ได้ → null (ส่งไฟล์เดิม ให้ backend ตรวจ)
+ */
+async function shrinkImage(file: File): Promise<{ file: File; from: string; to: string } | null> {
+  let bmp: ImageBitmap;
+  try {
+    bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch {
+    return null;
+  }
+  try {
+    const long = Math.max(bmp.width, bmp.height);
+    if (long <= MAX_SIDE) return null;
+    const scale = MAX_SIDE / long;
+    const w = Math.round(bmp.width * scale);
+    const h = Math.round(bmp.height * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(bmp, 0, 0, w, h);
+    const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, 'image/jpeg', 0.9));
+    if (!blob) return null;
+    const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+    return { file: new File([blob], name, { type: 'image/jpeg' }), from: `${bmp.width}×${bmp.height}`, to: `${w}×${h}` };
+  } finally {
+    bmp.close();
   }
 }

@@ -13,6 +13,7 @@ S = e2e_config.OUT
 SHOTS = os.path.join(S, "shots_pref_allergy"); os.makedirs(SHOTS, exist_ok=True)
 R = random.randint(1000, 9999)
 import test_cleanup; test_cleanup.track(R)
+import settings_guard; settings_guard.use_defaults(R)   # คาดค่าตั้งเริ่มต้น — คืนค่าเดิมตอนจบ
 PW = e2e_config.PW
 results = []
 ALLERGEN_SQL = "(m.name like '%กุ้ง%' or m.name like '%กะปิ%' or m.name like '%น้ำพริกเผา%' or m.name like '%ผักชี%')"

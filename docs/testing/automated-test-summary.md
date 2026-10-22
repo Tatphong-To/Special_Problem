@@ -11,12 +11,12 @@ Playwright) และ **scraper** (unittest ของสคริปต์ปร
 
 | ชุด | จำนวนเทสต์ | ผลล่าสุด | วันที่รัน |
 |---|---|---|---|
-| Backend (JUnit 5 + Spring Boot Test, 56 คลาส) | 386 | 386/386 ผ่าน | 2026-10-21 |
-| e2e (`tests/e2e/`, 30 ชุดใน `run_suites.sh`) | 1,210 ข้อตรวจ | 1,210/1,210 ผ่าน | 2026-10-21 |
+| Backend (JUnit 5 + Spring Boot Test, 57 คลาส) | 391 | 391/391 ผ่าน | 2026-10-22 |
+| e2e (`tests/e2e/`, 31 ชุดใน `run_suites.sh`) | 1,258 ข้อตรวจ | 1,258/1,258 ผ่าน | 2026-10-21 – 2026-10-22 |
 | Scraper (unittest, 10 ไฟล์) | 86 | 86/86 ผ่าน | 2026-10-21 |
 | Frontend build (`ng build`) | — | ผ่าน | 2026-10-21 |
 
-## Backend — 386 เทสต์ (ผ่านทั้งหมด)
+## Backend — 391 เทสต์ (ผ่านทั้งหมด)
 
 รันด้วย JDK 21 (Lombok ยังไม่รองรับ JDK 24+) ต้องเปิด `mealrec-postgres` ก่อน — เทสต์ใช้ DB จริง สร้างบัญชีทดสอบ (`@example.com` / `@example.org`)
 แล้วลบเองใน `@AfterEach` (`support/TestUsers`, `AdminFixtures`); เทสต์ที่ต้องใช้ข้อมูลช่วงเวลาเฉพาะใส่ข้อมูลในอดีต (ปี 2025) แล้วลบทิ้ง
@@ -27,10 +27,10 @@ Playwright) และ **scraper** (unittest ของสคริปต์ปร
 | บัญชีของฉัน / ลืมรหัสผ่าน / เปลี่ยนอีเมล | AccountControllerTest (12), EmailChangeControllerTest (10), PasswordOtpControllerTest (9), AccountUnitTest (4), ProfileControllerTest (1) | 36 |
 | แชตแนะนำเมนู AI | AiAnswerWriterTest (24), ConditionParserTest (22), NonMealRequestTest (19), AiRecommendControllerTest (16), PoolBuilderTest (8), RotationPickerTest (6), AiChatServiceMultiMealTest (5), PreferenceNameMatchDataTest (5), MealTagDataTest (3), AiRecommendPropertiesTest (2) | 110 |
 | วิเคราะห์พฤติกรรมการกิน / ตรวจสอบเมนู | AdviceServiceTest (15), AdviceCheckerTest (10), AnalysisControllerTest (9), AnalysisRulesTest (7), ReviewMealsControllerTest (6) | 47 |
-| ประวัติ / Dashboard / แนวโน้ม | HistoryControllerTest (8), DashboardControllerTest (5), TrendsControllerTest (4) | 17 |
+| ประวัติ / Dashboard / แนวโน้ม / ถูกใจ | HistoryControllerTest (9), DashboardControllerTest (5), TrendsControllerTest (4) | 18 |
 | สุ่มเมนู / ความชอบ / อาหารที่แพ้ | RandomMenuPickerTest (7), NonMealRecommendationTest (7), PreferenceProfileServiceTest (6), FoodPreferenceTest (5), GuestAllergyControllerTest (5), AllergenMatcherTest (5), SpinQuotaServiceTest (4), AnonymousIdServiceTest (2), RandomSpinRollbackTest (1) | 42 |
-| รายละเอียดเมนู / รูปเมนู / ราคาสินค้า | RecipeCdnImageTest (7), RecipePresentationTest (5), ProductOffersTest (4), RecipeImageTest (3), RecipeDetailProductsTest (3), RecommendableRecipesTest (3), SuspectRecipesTest (3), RecipeIdListTest (2), LicenseUrlTest (2), RecipeShortNameDataTest (1) | 33 |
-| ระบบแอดมิน | AdminMenuTest (7), AdminPrivacyTest (6), AdminOverviewTest (5), AdminSettingsTest (5), AdminUserTest (5), AdminAccessTest (4), AdminBootstrapRunnerTest (3), CloudinaryRecipeImageStorageTest (3), AdminAnalysisTest (2), AdminAuditTest (2) | 42 |
+| รายละเอียดเมนู / รูปเมนู / ราคาสินค้า | RecipeCdnImageTest (7), RecipePresentationTest (5), ProductOffersTest (4), RecipeImageTest (3), RecipeDetailProductsTest (3), RecommendableRecipesTest (4), SuspectRecipesTest (3), RecipeIdListTest (2), LicenseUrlTest (2), RecipeShortNameDataTest (1) | 34 |
+| ระบบแอดมิน | AdminMenuTest (7), AdminPrivacyTest (6), AdminOverviewTest (5), AdminSettingsTest (5), AdminUserTest (5), AdminAccessTest (4), AdminBootstrapRunnerTest (3), CloudinaryRecipeImageStorageTest (3), ImageDimensionsTest (3), AdminAnalysisTest (2), AdminAuditTest (2) | 45 |
 | เริ่มระบบ | BackendApplicationTests (1) | 1 |
 
 จุดที่เทสต์แอดมินตรวจ: ทุก endpoint ใต้ `/api/admin/**` (อ่านจากตาราง mapping — endpoint ใหม่ถูกตรวจเอง) ไม่ login ได้ 401 ผู้ใช้ทั่วไปได้ 403;
@@ -52,7 +52,8 @@ Ollama จำลอง 11501 (`mock_ollama.py`), Mailpit 1025/8025 (ชุดท
 
 | ชุด | ข้อตรวจ | ผลล่าสุด | วันที่ | ครอบคลุม |
 |---|---|---|---|---|
-| `ui_admin` | 149 | 149/149 | 2026-10-21 | ระบบแอดมินทุกหน้า: route guard, layout + ลิ้นชัก ☰, หน้าหลัก (ตัวเลขจริง / "ใหม่" / "น้อยกว่า 5"), ข้อมูลอาหาร (ซ่อน/เปิด, ชื่อ, รูป + เครดิต, ย้อนกลับ), ผู้ใช้ (ระงับ/role), ภาพรวมการวิเคราะห์, ตั้งค่า, ประวัติการแก้ไข, สิทธิ์ API, ภาพทุกหน้าที่ 1440/390 |
+| `ui_admin` | 150 | 150/150 | 2026-10-22 | ระบบแอดมินทุกหน้า: route guard, layout + ลิ้นชัก ☰, หน้าหลัก (ตัวเลขจริง / "ใหม่" / "น้อยกว่า 5"), ข้อมูลอาหาร (ซ่อน/เปิด, ชื่อ, รูป + เครดิต, ย้อนกลับ), ผู้ใช้ (ระงับ/role), ภาพรวมการวิเคราะห์, ตั้งค่า, ประวัติการแก้ไข, สิทธิ์ API, ภาพทุกหน้าที่ 1440/390 |
+| `ui_manual_fixes` | 46 | 46/46 | 2026-10-22 | ทดสอบซ้ำข้อที่ไม่ผ่าน/ข้ามใน manual test (FPW-05, MNU-04/05, ANA-03, DSH-02, ADO-02, ADF-08–11, ADS-04) — ชื่อข้อตรวจขึ้นต้นด้วยรหัสกรณีทดสอบ |
 | `ui_menu_shop` | 113 | 113/113 | 2026-10-21 | หน้ารายละเอียดเมนู: การจัดวาง ป้าย คอลัมน์ตามขนาดจอ กล่องเปรียบเทียบสินค้า Big C / Lotus's |
 | `ui_analysis` | 68 | 68/68 | 2026-10-21 | วิเคราะห์พฤติกรรมการกินตั้งแต่ตรวจสอบเมนูถึงหน้าผล (LLM จำลอง) |
 | `ui_ai_chat` | 60 | 60/60 | 2026-10-21 | แชตแนะนำเมนู AI: ชิป เงื่อนไข ข้อห้าม หลายมื้อ ขอเมนูอื่น โควตา |
@@ -75,7 +76,7 @@ Ollama จำลอง 11501 (`mock_ollama.py`), Mailpit 1025/8025 (ชุดท
 | `ui_trends` | 24 | 24/24 | 2026-10-21 | แนวโน้มของคุณ 7 / 30 วัน |
 | `ui_menu_cdn_image` | 23 | 23/23 | 2026-10-21 | รูปเมนูจาก Cloudinary + เครดิต + ภาพสำรอง |
 | `ui_close` | 20 | 20/20 | 2026-10-21 | ปุ่มปิด (X) ของหน้า auth |
-| `ui_non_meal` | 17 | 17/17 | 2026-10-21 | ซ่อนเมนูที่ไม่ใช่มื้ออาหารทุกจุด ยกเว้นค้นหาเพิ่มมื้อ / หน้าเมนู |
+| `ui_non_meal` | 18 | 18/18 | 2026-10-22 | ซ่อนเมนูที่ไม่ใช่มื้ออาหารทุกจุดรวมค้นหาเพิ่มมื้อ (หน้ารายละเอียดยังเปิดได้) |
 | `ui_allergy` | 16 | 16/16 | 2026-10-21 | อาหารที่แพ้ในโปรไฟล์ (`--c` = การกรองทุกจุด) |
 | `ui_menu_image` | 15 | 15/15 | 2026-10-21 | ภาพสำรองเมื่อไม่โหลดรูปจาก aroifin.com |
 | `ui_dashboard` | 13 | 13/13 | 2026-10-21 | หน้า Dashboard |
@@ -92,6 +93,7 @@ Ollama จำลอง 11501 (`mock_ollama.py`), Mailpit 1025/8025 (ชุดท
    `api_test3` ข้อ "server log names the SMTP cause" อ่าน log ของ backend เทสต์ที่ `tests/e2e/shots/boot8082.log` — ต้องเปิด backend 8082
    โดยส่ง log ไปไฟล์นี้ (ตาม `tests/e2e/README.md`). `ui_guest429` มี 2 ข้อตรวจ (ตารางเดิมเขียน 5 ผิด)
 3. `ui_responsive_audit` (ตรวจหน้าตาที่ 360–1440px) เป็นเครื่องมือตรวจ ไม่ใช่ pass/fail จึงไม่อยู่ในตาราง
+4. 2026-10-22 (แก้ข้อที่ไม่ผ่านใน manual test): ชุดที่คาดค่าตั้งเริ่มต้น (`ui_random`, `ui_pref_allergy`, `ui_ai_chat`, `ui_non_meal`, `ui_admin`, `ui_manual_fixes`) เรียก `settings_guard.use_defaults(R)` — คืนค่าเริ่มต้นก่อนเทสต์และคืนแถว `app_setting` เดิม (ค่าที่แอดมินตั้งไว้) ตอนจบ; `DSH-02` ใน `ui_manual_fixes` ใช้บัญชีทดสอบ KTest (ตั้ง `E2E_KTEST_PASSWORD`, ไม่ตั้ง = ข้าม)
 
 ```bash
 cd tests/e2e

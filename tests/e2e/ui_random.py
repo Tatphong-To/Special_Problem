@@ -12,6 +12,7 @@ S = e2e_config.OUT
 SHOTS = os.path.join(S, "shots_random"); os.makedirs(SHOTS, exist_ok=True)
 R = random.randint(1000, 9999)
 import test_cleanup; test_cleanup.track(R)   # ลบบัญชี/ข้อมูลของรอบนี้ตอนจบ แม้ล้มกลางทาง
+import settings_guard; settings_guard.use_defaults(R)   # คาดค่าตั้งเริ่มต้น — คืนค่าเดิมตอนจบ
 PW = e2e_config.PW
 results = []
 

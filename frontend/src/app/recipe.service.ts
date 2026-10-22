@@ -81,6 +81,17 @@ export class RecipeService {
 
   constructor(private http: HttpClient) {}
 
+  /** หน้ารายละเอียดเมนู: ผู้ใช้ที่ login ถูกใจเมนูนี้อยู่ไหม */
+  likeStatus(id: string) {
+    return this.http.get<{ liked: boolean }>(`/api/users/me/liked-recipes/${encodeURIComponent(id)}`);
+  }
+
+  /** ถูกใจ / ยกเลิกถูกใจจากหน้ารายละเอียด (login เท่านั้น, idempotent) */
+  setLiked(id: string, liked: boolean) {
+    const url = `/api/recipes/${encodeURIComponent(id)}/like`;
+    return liked ? this.http.post<void>(url, { source: 'DETAIL' }) : this.http.delete<void>(url);
+  }
+
   detail(id: string) {
     return this.http.get<RecipeDetailView>(`/api/recipes/${encodeURIComponent(id)}`);
   }

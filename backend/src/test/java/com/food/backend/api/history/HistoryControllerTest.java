@@ -249,4 +249,27 @@ class HistoryControllerTest {
         assertThat(item.get("calories").isNull()).isTrue();
         assertThat(call(get("/api/users/me/liked-recipes"), b.access(), null, 200).get("content").isEmpty()).isTrue();
     }
+
+    /** ปุ่มถูกใจในหน้ารายละเอียดเมนู: สถานะต่อผู้ใช้, ถูกใจ (source DETAIL) / ยกเลิก สลับได้, guest 401, เมนูไม่มี 404 */
+    @Test
+    void likeStatusTogglesFromDetailPage() throws Exception {
+        Session a = register();
+        Session b = register();
+        UUID recipe = jdbc.queryForObject("SELECT menu_id FROM recipe ORDER BY menu_name LIMIT 1", UUID.class);
+        String status = "/api/users/me/liked-recipes/" + recipe;
+        assertThat(call(get(status), a.access(), null, 200).get("liked").asBoolean()).isFalse();
+
+        call(post("/api/recipes/" + recipe + "/like"), a.access(), Map.of("source", "DETAIL"), 204);
+        assertThat(call(get(status), a.access(), null, 200).get("liked").asBoolean()).isTrue();
+        assertThat(call(get(status), b.access(), null, 200).get("liked").asBoolean()).isFalse();
+        assertThat(jdbc.queryForObject("SELECT source FROM user_recipe_likes WHERE user_id = ? AND recipe_id = ?",
+                String.class, a.userId(), recipe)).isEqualTo("DETAIL");
+
+        call(delete("/api/recipes/" + recipe + "/like"), a.access(), null, 204);
+        assertThat(call(get(status), a.access(), null, 200).get("liked").asBoolean()).isFalse();
+
+        call(get(status), null, null, 401);
+        call(get("/api/users/me/liked-recipes/" + UUID.randomUUID()), a.access(), null, 404);
+        call(post("/api/recipes/" + recipe + "/like"), a.access(), Map.of("source", "OTHER"), 400);
+    }
 }

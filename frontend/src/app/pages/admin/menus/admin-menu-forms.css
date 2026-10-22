@@ -17,6 +17,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible{ outline:2px s
 .req{ color:#b3261e; }
 .hint{ margin:0; font-size:12px; color:var(--adm-muted); }
 .err{ margin:0; font-size:13px; color:#b3261e; }
+.hint .over{ color:#b3261e; font-weight:700; }
 .notice{ margin:0; padding:8px 12px; border-radius:10px; background:var(--adm-green-soft); color:#1f6e45; font-size:14px; }
 .block > .btn{ align-self:flex-start; }
 

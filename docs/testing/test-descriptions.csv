@@ -146,7 +146,7 @@ Backend:GuestAllergyControllerTest.guestChat_usesAllergiesFromBody_loginUsesDb,�
 Backend:NonMealRecommendationTest.switchIsOnWithGeneratedList,สวิตช์ซ่อนเมนูที่ไม่ใช่มื้ออาหารเปิดอยู่และใช้รายการที่สร้างไว้
 Backend:NonMealRecommendationTest.fiftySpinsAndBannersNeverShowHiddenMenus,สุ่ม 50 ครั้งและแบนเนอร์ไม่มีเมนูที่ซ่อน
 Backend:NonMealRecommendationTest.homeCardsExcludeHiddenMenus,การ์ดหน้าแรกไม่มีเมนูที่ซ่อน
-Backend:NonMealRecommendationTest.searchAndDetailStillShowHiddenMenus,ค้นหาเพิ่มมื้อและหน้ารายละเอียดยังเห็นเมนูที่ซ่อน
+Backend:NonMealRecommendationTest.searchHidesNonMealButDetailStillShows,ค้นหาเพิ่มมื้อไม่เจอเมนูที่ไม่ใช่มื้ออาหาร แต่เปิดหน้ารายละเอียดได้
 Backend:NonMealRecommendationTest.aiChatRefusesDessertAndDrinkRequestsWithoutQuota,แชต AI ปฏิเสธการขอของหวาน/เครื่องดื่มโดยไม่นับโควตา
 Backend:NonMealRecommendationTest.analysisRecommendationsExcludeHiddenMenus,เมนูแนะนำในผลวิเคราะห์ไม่มีเมนูที่ซ่อน
 Backend:NonMealRecommendationTest.sweetOptionHiddenButSavedValueKeptAndIgnored,ตัวเลือกรสหวานถูกซ่อน ค่าที่บันทึกไว้ยังอยู่แต่ไม่มีผล
@@ -419,3 +419,8 @@ Backend:CredentialRulesTest.passwordInvalid,รหัสผ่านผิดก
 Backend:NonMealRequestTest.refused,ข้อความขอของหวาน / เครื่องดื่ม / ค็อกเทล / ขนมขบเคี้ยว ถูกจับว่าขอเมนูที่ไม่ใช่มื้ออาหาร
 Backend:NonMealRequestTest.normal,ข้อความขออาหารปกติหรือปฏิเสธของหวาน ไม่ถูกจับว่าขอเมนูที่ไม่ใช่มื้ออาหาร
 Backend:NonMealRequestTest.replyFromConfig,ข้อความตอบเมื่อขอเมนูที่ไม่ใช่มื้ออาหารมาจากไฟล์กฎ
+Backend:ImageDimensionsTest.jpegAndPngFromHeader,อ่านขนาดรูป JPEG / PNG จากหัวไฟล์ (ตรวจรูปเกิน 25 ล้านพิกเซล)
+Backend:ImageDimensionsTest.webpChunks,อ่านขนาดรูป WebP ทั้ง 3 แบบ (VP8X / VP8 / VP8L)
+Backend:ImageDimensionsTest.unreadableIsEmpty,ไฟล์ที่อ่านขนาดไม่ได้ได้ค่าว่าง (ไม่ error)
+Backend:HistoryControllerTest.likeStatusTogglesFromDetailPage,ปุ่มถูกใจหน้ารายละเอียด: สถานะต่อผู้ใช้ ถูกใจ/ยกเลิกสลับได้ ที่มา DETAIL guest 401
+Backend:RecommendableRecipesTest.dessertNotHiddenBringsSweetOptionBack,เอาของหวานออกจากประเภทที่ซ่อน → แนะนำของหวานได้ และตัวเลือกรสหวานกลับมา

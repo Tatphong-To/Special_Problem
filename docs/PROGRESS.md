@@ -2372,3 +2372,30 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - [tests/e2e/ui_spin2.py, ui_menu_image.py, stub_images.py] — แก้ 2 ชุดที่ยังคาดรูปจาก aroifin (ตั้งแต่ V18 API ให้แต่รูป Cloudinary หรือ null):
   ui_spin2 ตัดสินจาก URL, ui_menu_image แก้คำตอบ API เป็น URL aroifin ก่อนทดสอบภาพสำรอง; stub_images ตอบ res.cloudinary.com ด้วยรูปทดสอบในเครื่องทุก context
 - [tests/e2e/README.md] — คำสั่งเปิด backend 8082 ส่ง log ไป shots/boot8082.log (api_test3 อ่านหาสาเหตุ SMTP) + ip-max-requests=100
+- [scraper/processing/load/admin_test_users.py] — ผู้ใช้ทดสอบสำหรับตรวจหน้าแอดมิน (manual test, เจ้าของขอ + อนุมัติ commit): KTest01..30 @kinrai-test.local
+  (นับเป็นบัญชีจริงในหน้าแอดมิน ต่างจาก @example.com) สมัครย้อนหลัง ≤ 60 วัน เพศ/อายุคละ (บางกลุ่ม ≥ 5 บางกลุ่ม < 5), โปรไฟล์บางคนไม่ครบ +
+  ถูกใจ/สุ่ม/แชต AI/ผลวิเคราะห์ DONE (is_demo=false, คำแนะนำ "[ข้อมูลทดสอบ]") + คำขอ guest (anon_key kinrai-test-guest-*); รหัสผ่านเดียวกันทุกบัญชี
+  hash ด้วย BCrypt ของ spring-security-crypto ผ่าน java (bcrypt ของ Python เสี่ยงถูก Windows บล็อก). dry-run default, --delete --commit ลบทั้งชุด.
+  สำรองก่อน: database/backup/mealrec_before_admin_test_users_20261021_2010.dump; commit seed 21 → บัญชี 30, ถูกใจ 155, สุ่ม 219, แชต AI 99,
+  ผลวิเคราะห์ 68, guest 45
+
+## 2026-10-22
+- [manual test รอบ 1 — docs/testing/manual-test-cases.xlsx] — อ่านผลที่เจ้าของกรอก (122 ข้อ: ผ่าน 112, ไม่ผ่าน 6, ข้าม 4) แล้วแก้/ทดสอบซ้ำทุกข้อ
+  ที่ไม่ผ่าน/ข้าม; เขียนผลทดสอบซ้ำ + สาเหตุ + สิ่งที่แก้ลงในไฟล์ (คงผลเดิมของผู้ทดสอบไว้, สำรองก่อนใน docs/testing/backup/) → ผ่านครบ 122 ข้อ
+  - FPW-05: server ตรวจ OTP หมดอายุถูกอยู่แล้ว (DB ไม่มีรหัสที่ถูกใช้หลังหมดอายุ) แต่หน้าเว็บล้างช่องแล้วข้อความ "รหัสยืนยันหมดอายุแล้ว…"
+    ถูกทับด้วย "กรุณากรอกรหัสยืนยัน" — แก้ forgot-password-dialog, change-password-dialog, change-email-dialog ให้คงข้อความจาก server
+  - MNU-04/05: เพิ่มปุ่มถูกใจ/ยกเลิกในหน้ารายละเอียดเมนู (source DETAIL; guest → pop-up ชวน login แล้วกลับมาถูกใจให้ด้วย ?like=1)
+    + GET /api/users/me/liked-recipes/{id} (สถานะ) — เจ้าของเลือกเพิ่มปุ่มแทนการแก้กรณีทดสอบ; สไตล์แยกไฟล์ menu-detail-like.css (งบ CSS)
+  - ANA-03: เจ้าของตัดสินให้ค้นหาเพิ่มมื้อไม่เจอเมนูที่ไม่ใช่มื้ออาหาร — RecommendableRecipes.hiddenFromSearch = isHidden (กติกาเดียวกับการแนะนำ)
+  - ADS-04: (1) frontend จำรายการตัวเลือกที่ซ่อนทั้ง session → ถามใหม่ทุกครั้งที่เปิด pop-up (2) "รสหวาน" ซ่อนเฉพาะเมื่อประเภท ของหวาน ถูกซ่อน
+  - ADF-08: ช่องชื่อสั้นมี maxlength=60 ตัดทิ้งเงียบ ๆ → ตรวจในหน้าเว็บ + ตัวนับ n/60, n/30 + ข้อความใต้ช่อง (tag เกิน 30 / ยาวเกิน 50)
+  - ADF-09: log "Maximum image size is 25 Megapixels. Requested 36.0" — Cloudinary แผนฟรีไม่รับรูปเกิน 25 ล้านพิกเซล →
+    หน้าเว็บย่อรูปที่ด้านยาวเกิน 2400px ก่อนส่ง (createImageBitmap ตาม EXIF) + backend ImageDimensions ปฏิเสธรูปเกิน 25 ล้านพิกเซลพร้อมข้อความชัด
+  - ADO-02 / DSH-02 / ADF-10 / ADF-11: ไม่ใช่ข้อบกพร่อง — ทดสอบแล้วผ่าน, ปรับขั้นตอนในกรณีทดสอบให้ชัดขึ้น (build_manual_test_cases.py)
+- [tests/e2e/ui_manual_fixes.py] — ชุดใหม่ 46 ข้อตรวจ (ชื่อขึ้นต้นด้วยรหัสกรณีทดสอบ) ใน run_suites.sh
+- [tests/e2e/settings_guard.py] — ชุดที่คาดค่าตั้งเริ่มต้นคืนค่าเริ่มต้นก่อนเทสต์และคืนแถว app_setting เดิมตอนจบ (เดิม ui_admin คืนค่าเริ่มต้นทั้งหมด
+  ทับค่าที่แอดมินตั้งไว้); backend เทสต์ใช้ support/TestSettings แบบเดียวกัน (AdminSettingsTest, NonMealRecommendationTest)
+- [tests/e2e/ui_non_meal.py, ui_admin.py] — คาดค้นหาเพิ่มมื้อไม่เจอเมนูที่ไม่ใช่มื้ออาหาร; ข้อ "กิจกรรมล่าสุด" เทียบกับ API (DB จริงมีการแก้ของแอดมินวันนี้)
+- ผล: backend 391/391, e2e ที่เกี่ยวข้อง 18 ชุดผ่านครบ (รวม ui_admin 150/150, ui_manual_fixes 46/46), automated-test CSV สร้างใหม่ (1,258 ข้อตรวจ e2e)
+- [docs/AGENTS.md] — โครงสร้าง (admin_test_users, settings_guard, ui_manual_fixes, ImageDimensions), รายการสคริปต์ที่เขียน DB ได้ (+admin_test_users),
+  ค้นหาเพิ่มมื้อไม่เห็นเมนูที่ไม่ใช่มื้ออาหาร

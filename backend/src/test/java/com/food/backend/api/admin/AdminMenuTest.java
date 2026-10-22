@@ -20,6 +20,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
+import com.food.backend.service.admin.ImageDimensionsTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
@@ -329,6 +330,10 @@ class AdminMenuTest {
         var big = image(id).file(new MockMultipartFile("file", "a.png", "image/png", new byte[5 * 1024 * 1024 + 1]));
         big.param("site", "Canva");
         assertThat(fx.call(big, admin.access(), null, 400).at("/fieldErrors/file").asText()).contains("5MB");
+        // ไฟล์เล็กแต่เกิน 25 ล้านพิกเซล (Cloudinary แผนฟรีไม่รับ) → ปฏิเสธก่อนอัปโหลด
+        var huge = image(id).file(new MockMultipartFile("file", "a.png", "image/png", ImageDimensionsTest.png(6000, 4500)));
+        huge.param("site", "Canva");
+        assertThat(fx.call(huge, admin.access(), null, 400).at("/fieldErrors/file").asText()).contains("25 ล้านพิกเซล", "6000×4500");
         var stock = image(id).file(new MockMultipartFile("file", "a.png", "image/png", PNG));
         stock.param("site", "Pexels").param("url", "https://pexels.com/photo/1");
         assertThat(fx.call(stock, admin.access(), null, 400).at("/fieldErrors/photographer").asText()).isNotBlank();

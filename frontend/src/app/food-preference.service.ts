@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, concatMap, map, of, shareReplay } from 'rxjs';
+import { Observable, catchError, concatMap, map, of } from 'rxjs';
 import { AuthService } from './auth.service';
 import { AllergyValue, NO_ALLERGIES } from './allergy.service';
 
@@ -45,20 +45,19 @@ export class FoodPreferenceService {
 
   private guestPreferences: FoodPreferenceKey[] | null = null;
   private guestAllergies: AllergyValue | null = null;
-  private hidden$?: Observable<FoodPreferenceKey[]>;
 
   constructor(private http: HttpClient, private auth: AuthService) {}
 
   /**
    * ตัวเลือกที่ไม่แสดงใน pop-up (backend app.non-meal.hidden-preferences เช่น sweet — ไม่มีเมนูให้แนะนำ).
+   * ถามใหม่ทุกครั้งที่เปิด pop-up — แอดมินเปลี่ยนสวิตช์/ประเภทในหน้าตั้งค่าแล้วมีผลทันทีโดยไม่ต้องรีเฟรชหน้า.
    * เรียกไม่ได้ → [] (แสดงครบ). ค่าที่ผู้ใช้เคยบันทึกไว้ backend เก็บต่อเอง
    */
   hiddenKeys(): Observable<FoodPreferenceKey[]> {
-    return (this.hidden$ ??= this.http.get<{ hidden: FoodPreferenceKey[] }>('/api/food-preferences/options').pipe(
+    return this.http.get<{ hidden: FoodPreferenceKey[] }>('/api/food-preferences/options').pipe(
       map(r => r.hidden ?? []),
-      catchError(() => of([] as FoodPreferenceKey[])),
-      shareReplay(1)
-    ));
+      catchError(() => of([] as FoodPreferenceKey[]))
+    );
   }
 
   /** login: ค่าจาก DB (null = ยังไม่เคยตั้ง) */

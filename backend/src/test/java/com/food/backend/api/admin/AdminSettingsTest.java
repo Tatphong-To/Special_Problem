@@ -7,6 +7,7 @@ import com.food.backend.service.admin.AppSettings;
 import com.food.backend.service.airecommend.MenuIndex;
 import com.food.backend.service.recipe.RecommendableRecipes;
 import com.food.backend.support.AdminFixtures;
+import com.food.backend.support.TestSettings;
 import com.food.backend.support.AdminFixtures.Session;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,7 +19,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -44,23 +44,20 @@ class AdminSettingsTest {
 
     private AdminFixtures fx;
     private Session admin;
-    private Map<String, String> before;
+    private List<Map<String, Object>> before;
 
     @BeforeEach
     void setUp() throws Exception {
-        before = new HashMap<>();
-        jdbc.query("SELECT key, value::text FROM app_setting", rs -> { before.put(rs.getString(1), rs.getString(2)); });
+        before = TestSettings.useDefaults(jdbc, settings);   // เริ่มจากค่าเริ่มต้นเสมอ (DB จริงอาจมีค่าที่ตั้งไว้)
         fx = new AdminFixtures(mvc, json, jdbc, access, "AdmSet");
         admin = fx.admin();
     }
 
     @AfterEach
     void cleanup() {
-        // คืนค่าตั้งก่อนเทสต์ (ปกติไม่มีแถว)
-        jdbc.update("DELETE FROM app_setting");
-        before.forEach((k, v) -> jdbc.update("INSERT INTO app_setting (key, value) VALUES (?, ?::jsonb)", k, v));
+        // คืนค่าตั้งก่อนเทสต์
+        TestSettings.restore(jdbc, settings, before);
         jdbc.update("DELETE FROM admin_audit_log WHERE target_type = 'SETTING' AND admin_id = ?", admin.id());
-        settings.reload();
         fx.cleanup();
     }
 
@@ -137,7 +134,7 @@ class AdminSettingsTest {
         put(Map.of(AppSettings.RANDOM_USER, 9, AppSettings.AI_USER, 500), 400);
         assertThat(settings.randomUserLimit()).isEqualTo(5);
         put(Map.of(AppSettings.RANDOM_USER, 5), 400);   // เท่าเดิม = ไม่มีการเปลี่ยนแปลง
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM app_setting", Long.class)).isEqualTo(before.size());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM app_setting", Long.class)).isZero();
     }
 
     @Test

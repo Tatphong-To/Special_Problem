@@ -7,7 +7,9 @@ import com.food.backend.service.analysis.RecommendationService;
 import com.food.backend.service.analysis.llm.LlmClient;
 import com.food.backend.service.preference.PreferenceProfileService;
 import com.food.backend.service.recipe.RecommendableRecipes;
+import com.food.backend.support.TestSettings;
 import com.food.backend.support.TestUsers;
+import com.food.backend.service.admin.AppSettings;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,14 +53,17 @@ class NonMealRecommendationTest {
     @Autowired MenuIndex index;
     @Autowired RecommendationService recommendations;
     @Autowired PreferenceProfileService profiles;
+    @Autowired AppSettings settings;
 
     @MockitoBean LlmClient llm;
 
     private final List<String> created = new ArrayList<>();
+    private List<Map<String, Object>> savedSettings;
     private final String ip = "10.92." + ThreadLocalRandom.current().nextInt(256) + "." + ThreadLocalRandom.current().nextInt(1, 255);
 
     @BeforeEach
     void llmPicksFirst() {
+        savedSettings = TestSettings.useDefaults(jdbc, settings);   // ค่าเริ่มต้นจาก application.yml (DB จริงอาจมีค่าที่แอดมินตั้งไว้)
         when(llm.model()).thenReturn("mock");
         when(llm.completeJson(anyString(), anyString(), anyString(), any())).thenAnswer(inv -> {
             JsonNode p = json.readTree((String) inv.getArgument(1));
@@ -72,6 +77,7 @@ class NonMealRecommendationTest {
 
     @AfterEach
     void cleanup() {
+        TestSettings.restore(jdbc, settings, savedSettings);
         TestUsers.delete(jdbc, created);
         TestUsers.sweep(jdbc, PREFIX);
     }
@@ -109,14 +115,18 @@ class NonMealRecommendationTest {
         assertThat(call(get("/api/recipes?size=100&tags=เมนูค็อกเทล"), null, null, 200).get("content")).isEmpty();
     }
 
+    /** ค้นหาเพิ่มมื้อไม่เจอเมนูที่ไม่ใช่มื้ออาหาร (เจ้าของตัดสิน 2026-10-22) แต่เปิดหน้ารายละเอียดตรง ๆ ยังได้ */
     @Test
-    void searchAndDetailStillShowHiddenMenus() throws Exception {
-        JsonNode found = call(get("/api/recipes/search?q=ชาไทย"), null, null, 200);
-        assertThat(found).isNotEmpty();
-        assertThat(found).anySatisfy(r -> assertThat(recommendable.isNonMeal(id(r))).isTrue());
-        assertThat(call(get("/api/recipes/search?q=ขนมชั้น"), null, null, 200)).isNotEmpty();
+    void searchHidesNonMealButDetailStillShows() throws Exception {
+        for (String q : List.of("ชาไทย", "ขนมชั้น", "ค็อกเทล")) {
+            call(get("/api/recipes/search?q=" + q), null, null, 200)
+                    .forEach(r -> assertThat(recommendable.isHidden(id(r))).as(q + " " + r.get("name")).isFalse());
+        }
         UUID hidden = recommendable.hiddenIds().stream().filter(recommendable::isNonMeal).findFirst().orElseThrow();
-        assertThat(call(get("/api/recipes/" + hidden), null, null, 200).get("id").asText()).isEqualTo(hidden.toString());
+        JsonNode detail = call(get("/api/recipes/" + hidden), null, null, 200);
+        assertThat(detail.get("id").asText()).isEqualTo(hidden.toString());
+        assertThat(call(get("/api/recipes/search").param("q", detail.get("displayName").asText()), null, null, 200))
+                .noneSatisfy(r -> assertThat(id(r)).isEqualTo(hidden));
     }
 
     @Test

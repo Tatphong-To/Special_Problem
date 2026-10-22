@@ -29,7 +29,7 @@ import java.util.UUID;
 @Service
 public class RecipeLikeService {
 
-    public static final Set<String> SOURCES = Set.of("RANDOM", "AI");
+    public static final Set<String> SOURCES = Set.of("RANDOM", "AI", "DETAIL");
 
     /**
      * @param displayName ชื่อสั้นสำหรับการ์ด (logic เดียวกับการ์ดผลสุ่ม) — ต่อท้ายภายหลัง ไม่กระทบ client เดิม
@@ -76,6 +76,13 @@ public class RecipeLikeService {
         }
         likes.likeIfAbsent(userId, recipeId, OffsetDateTime.now(clock), spinId,
                 snapshot(foodPreferences.get(userId)), source);
+    }
+
+    /** หน้ารายละเอียดเมนู: ผู้ใช้คนนี้ถูกใจเมนูนี้อยู่หรือไม่ */
+    @Transactional(readOnly = true)
+    public boolean isLiked(UUID userId, UUID recipeId) {
+        requireRecipe(recipeId);
+        return likes.existsLike(userId, recipeId);
     }
 
     /** idempotent — ยังไม่เคยถูกใจก็ไม่ error */

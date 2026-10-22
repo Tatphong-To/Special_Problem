@@ -6,6 +6,7 @@ import { Subscription } from 'rxjs';
 import { NavbarComponent } from '../../../shared/navbar/navbar.component';
 import { IngredientShopComponent } from './ingredient-shop.component';
 import { IngredientProductView, RecipeDetailView, RecipeImageCredit, RecipeIngredientView, RecipeService, safeExternalUrl } from '../../../recipe.service';
+import { AuthService } from '../../../auth.service';
 
 const TOAST_MS = 3000;
 const SHOP_OPEN_DELAY_MS = 200;   // ชี้เมาส์ค้างก่อนเปิดกล่อง
@@ -26,17 +27,25 @@ interface IngredientItem {
  * หน้ารายละเอียดเมนู (/menu/:id) — ใครก็เข้าดูได้.
  * หลักการ: ข้อมูลไหนมีให้แสดง ไม่มีให้ซ่อนทั้งส่วน (ไม่แสดงช่องว่าง/placeholder/0/ข้อความแต่ง).
  * toast "บันทึกเมนูที่ชอบแล้ว" เฉพาะตอนมาจากปุ่มถูกใจ (router state likedToast).
+ * ปุ่มถูกใจใต้ชื่อเมนู: login → สลับถูกใจ/ยกเลิก (source DETAIL — นับเป็นมื้อของวันนั้นเหมือนถูกใจจากที่อื่น);
+ * guest → pop-up ชวน login แล้วกลับมาหน้านี้พร้อม ?like=1 (ถูกใจให้ครั้งเดียว แล้วลบออกจาก URL)
  */
 @Component({
   selector: 'app-menu-detail',
   standalone: true,
   imports: [MenuImageComponent, RouterLink, NavbarComponent, IngredientShopComponent],
   templateUrl: './menu-detail.component.html',
-  styleUrls: ['./menu-detail.component.css', './menu-detail-sections.css']
+  styleUrls: ['./menu-detail.component.css', './menu-detail-sections.css', './menu-detail-like.css']
 })
 export class MenuDetailComponent implements OnInit, OnDestroy {
 
   recipe: RecipeDetailView | null = null;
+  /** null = ยังไม่รู้ (guest หรือกำลังโหลด) */
+  liked: boolean | null = null;
+  likeBusy = false;
+  likeError = '';
+  guestLikePrompt = false;
+  private pendingLike = false;
   loading = true;
   notFound = false;
   loadError = false;
@@ -64,7 +73,8 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private recipes: RecipeService
+    private recipes: RecipeService,
+    private auth: AuthService
   ) {}
 
   ngOnInit(): void {
@@ -74,7 +84,73 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
       // ไม่ให้ toast โผล่ซ้ำเมื่อรีเฟรช
       history.replaceState({ ...history.state, likedToast: false }, '');
     }
+    if (this.route.snapshot.queryParamMap.get('like') !== null) {
+      // ใช้ครั้งเดียว — ลบออกจาก URL ทันที (รีเฟรช/ย้อนกลับจะไม่ถูกใจซ้ำ)
+      this.pendingLike = this.auth.isLoggedIn();
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { like: null },
+        queryParamsHandling: 'merge', replaceUrl: true });
+    }
     this.sub = this.route.paramMap.subscribe(p => this.load(p.get('id') ?? ''));
+  }
+
+  get loggedIn(): boolean {
+    return this.auth.isLoggedIn();
+  }
+
+  onLike(): void {
+    if (!this.recipe || this.likeBusy) return;
+    if (!this.loggedIn) {
+      this.guestLikePrompt = true;
+      setTimeout(() => document.querySelector<HTMLElement>('.mini-primary')?.focus());
+      return;
+    }
+    this.setLiked(!this.liked);
+  }
+
+  guestLogin(): void {
+    const id = this.recipe?.id;
+    this.guestLikePrompt = false;
+    void this.router.navigate(['/login'], { queryParams: { returnUrl: `/menu/${id}?like=1` } });
+  }
+
+  closeGuestPrompt(): void {
+    if (!this.guestLikePrompt) return;
+    this.guestLikePrompt = false;
+    setTimeout(() => document.querySelector<HTMLElement>('.like-btn')?.focus());
+  }
+
+  private setLiked(want: boolean): void {
+    const id = this.recipe?.id;
+    if (!id) return;
+    this.likeBusy = true;
+    this.likeError = '';
+    this.recipes.setLiked(id, want).subscribe({
+      next: () => {
+        this.likeBusy = false;
+        this.liked = want;
+        this.showToast(want ? 'บันทึกเมนูที่ชอบแล้ว' : 'ยกเลิกถูกใจแล้ว');
+      },
+      error: () => {
+        this.likeBusy = false;
+        this.likeError = want ? 'บันทึกเมนูที่ชอบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง' : 'ยกเลิกถูกใจไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
+      }
+    });
+  }
+
+  private loadLike(id: string): void {
+    this.liked = null;
+    this.likeError = '';
+    if (!this.loggedIn) return;
+    this.recipes.likeStatus(id).subscribe({
+      next: r => {
+        this.liked = r.liked;
+        if (this.pendingLike) {
+          this.pendingLike = false;
+          if (!r.liked) this.setLiked(true);
+        }
+      },
+      error: () => { this.liked = null; }
+    });
   }
 
   /** เครดิตรูปของเรา — รูป AI ต้องมีชื่อเครื่องมือ; รูปจากเว็บต้องมีช่างภาพ + ลิงก์ http(s) ไม่งั้นไม่แสดง */
@@ -125,6 +201,7 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
         this.recipe = r;
         this.loading = false;
         this.groupIngredients();
+        this.loadLike(r.id);
       },
       error: (err: HttpErrorResponse) => {
         this.loading = false;
@@ -213,9 +290,11 @@ export class MenuDetailComponent implements OnInit, OnDestroy {
     if (this.shopIdx !== null) this.closeShop(false);
   }
 
+  /** Esc: ปิด pop-up ชวน login ก่อน แล้วค่อยกล่องเปรียบเทียบสินค้า */
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.shopIdx !== null) this.closeShop(true);
+    if (this.guestLikePrompt) this.closeGuestPrompt();
+    else if (this.shopIdx !== null) this.closeShop(true);
   }
 
   @HostListener('window:resize')

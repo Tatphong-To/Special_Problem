@@ -78,6 +78,19 @@
         </p>
       }
       <h1 class="name">{{ recipe.displayName }}</h1>
+      <div class="like-row">
+        <button type="button" class="like-btn" [class.liked]="liked" (click)="onLike()" [disabled]="likeBusy"
+                [attr.aria-pressed]="loggedIn ? !!liked : null" [attr.aria-busy]="likeBusy">
+          @if (likeBusy) {
+            <span class="like-spinner" aria-hidden="true"></span><span>กำลังบันทึก...</span>
+          } @else {
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="thumb" [class.solid]="liked"><path d="M2 10h4v11H2zM8 21h9.5a2 2 0 002-1.6l1.4-7A2 2 0 0019 10h-5.5l.9-4.3A1.5 1.5 0 0012.9 4L8 10z"/></svg>
+            <span>{{ liked ? 'ถูกใจแล้ว' : 'ถูกใจเมนูนี้' }}</span>
+          }
+        </button>
+        @if (liked && !likeBusy) { <span class="like-hint">กดอีกครั้งเพื่อยกเลิก</span> }
+        @if (likeError) { <p class="like-error" role="alert">{{ likeError }}</p> }
+      </div>
       @if (recipe.allergyMatches?.length) {
         <p class="allergy-warn" role="alert">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>
@@ -196,4 +209,17 @@
   </main>
 
   <footer class="footer-bar" aria-hidden="true"></footer>
+
+  @if (guestLikePrompt) {
+    <div class="mini-backdrop" (click)="closeGuestPrompt()">
+      <div class="mini-dialog" role="alertdialog" aria-modal="true" aria-labelledby="guest-like-title"
+           (click)="$event.stopPropagation()">
+        <p id="guest-like-title" class="mini-title">เข้าสู่ระบบเพื่อบันทึกเมนูที่ชอบ</p>
+        <div class="mini-actions">
+          <button type="button" class="mini-primary" (click)="guestLogin()">เข้าสู่ระบบ</button>
+          <button type="button" class="mini-secondary" (click)="closeGuestPrompt()">ไว้ทีหลัง</button>
+        </div>
+      </div>
+    </div>
+  }
 </div>

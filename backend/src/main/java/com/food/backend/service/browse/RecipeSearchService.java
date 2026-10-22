@@ -49,7 +49,7 @@ public class RecipeSearchService {
 
         Set<UUID> blocked = allergies.blockedMenus(userId);
         List<Row> rows = new ArrayList<>();
-        // ชื่อบทความ หรือชื่อสั้นที่แอดมินตั้ง (recipe_override); ซ่อน = suspect / แอดมินซ่อน (ไม่ใช่มื้ออาหารยังค้นเจอ)
+        // ชื่อบทความ หรือชื่อสั้นที่แอดมินตั้ง (recipe_override); ซ่อน = กติกาเดียวกับการแนะนำ (suspect / ไม่ใช่มื้ออาหาร / แอดมินซ่อน)
         jdbc.query("""
                 SELECT r.menu_id, r.menu_name, coalesce(o.cdn_image_url, r.cdn_image_url) FROM recipe r
                 LEFT JOIN recipe_override o ON o.menu_id = r.menu_id

@@ -19,7 +19,8 @@ import java.util.UUID;
  * ตัวกรองชุดเดียวของ "การแนะนำ" ทุกจุด (สุ่ม แบนเนอร์ แชต AI เมนูแนะนำในผลวิเคราะห์/Dashboard การ์ดหน้าแรก):
  * ซ่อน = แอดมินซ่อน (recipe_override HIDDEN) หรือ (ไม่ได้ถูกแอดมินเปิด SHOWN และ (อยู่ใน suspect-recipes หรือเป็นเมนูที่ไม่ใช่มื้ออาหาร
  * ในประเภทที่ซ่อนอยู่ตาม {@link NonMealPolicy})).
- * ค้นหาเพิ่มมื้อใช้ {@link #hiddenFromSearch} — suspect + แอดมินซ่อน (ผู้ใช้ยังบันทึกของหวาน/เครื่องดื่มที่กินจริงได้).
+ * ค้นหาเพิ่มมื้อใช้ {@link #hiddenFromSearch} — กติกาเดียวกัน (เมนูที่ไม่ใช่มื้ออาหารในประเภทที่ซ่อนค้นไม่เจอ — เจ้าของตัดสิน 2026-10-22).
+ * ตัวเลือก "รสหวาน" ซ่อนเมื่อประเภท {@value #DESSERT} ถูกซ่อนเท่านั้น ({@link #hiddenPreferences}).
  */
 @Component
 public class RecommendableRecipes {
@@ -37,6 +38,9 @@ public class RecommendableRecipes {
     /** แหล่งที่ทำให้เมนูถูกซ่อน (แสดงในหน้าแอดมิน) */
     public record HiddenSource(String key, String label) {
     }
+
+    /** ประเภทของหวานในไฟล์ non-meal-recipes.txt (scraper non_meal_recipes.LABELS["dessert"]) */
+    public static final String DESSERT = "ของหวาน";
 
     private static final Logger log = LoggerFactory.getLogger(RecommendableRecipes.class);
 
@@ -107,13 +111,9 @@ public class RecommendableRecipes {
         return suspects.isExcluded(recipeId) || nonMealHidden(recipeId);
     }
 
-    /** ค้นหาเพิ่มมื้อ: ซ่อนเฉพาะ suspect (ไม่ถูกแอดมินเปิด) + แอดมินซ่อน */
+    /** ค้นหาเพิ่มมื้อ: กติกาเดียวกับการแนะนำ (suspect / ไม่ใช่มื้ออาหารในประเภทที่ซ่อน / แอดมินซ่อน, แอดมินเปิดทับได้) */
     public boolean hiddenFromSearch(UUID recipeId) {
-        if (overrides != null) {
-            if (overrides.hiddenByAdmin(recipeId)) return true;
-            if (overrides.shownByAdmin(recipeId)) return false;
-        }
-        return suspects.isExcluded(recipeId);
+        return isHidden(recipeId);
     }
 
     /** ทุกแหล่งที่ซ่อนเมนูนี้ (รวมที่ถูกแอดมินเปิดทับ — หน้าแอดมินแสดงคู่กับสถานะจริง) */
@@ -152,9 +152,12 @@ public class RecommendableRecipes {
         return nonMealCategory.keySet();
     }
 
-    /** key ของตัวเลือกความชอบที่ซ่อน/ไม่มีผล (ว่างเมื่อปิด) */
+    /**
+     * key ของตัวเลือกความชอบที่ซ่อน/ไม่มีผล — ว่างเมื่อปิดสวิตช์ หรือเมื่อประเภท {@value #DESSERT} ไม่ได้ถูกซ่อน
+     * (หน้าตั้งค่าแอดมินเอาของหวานออกจากประเภทที่ซ่อน → แนะนำของหวานได้ ตัวเลือก "รสหวาน" ต้องกลับมาด้วย)
+     */
     public List<String> hiddenPreferences() {
-        return policy.excluded() ? policy.hiddenPreferences() : List.of();
+        return policy.excluded() && policy.hiddenCategories().contains(DESSERT) ? policy.hiddenPreferences() : List.of();
     }
 
     public SuspectRecipes suspects() {

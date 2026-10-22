@@ -18,6 +18,7 @@ API = e2e_config.API
 SHOTS = e2e_config.shots("admin")
 R = random.randint(10000, 99999)
 import test_cleanup; test_cleanup.track(R)   # ลบบัญชี/ข้อมูลของรอบนี้ตอนจบ แม้ล้มกลางทาง
+import settings_guard; settings_guard.use_defaults(R)   # คาดค่าตั้งเริ่มต้น — คืนค่าเดิมตอนจบ
 PW = e2e_config.PW
 ONLY = set(sys.argv[1:])   # เช่น `python ui_admin.py layout` = เฉพาะบางส่วน (ว่าง = ทั้งหมด)
 results = []
@@ -264,8 +265,17 @@ with sync_playwright() as p:
               and "<5" in page.locator(".bar-val").all_inner_texts())
         tops = page.locator(".top li .top-name").count()
         check("อาหารยอดนิยม: 1–5 อันดับพร้อมรูป", 1 <= tops <= 5 and page.locator(".top app-menu-image").count() == tops, tops)
-        check("กิจกรรมล่าสุด: มีเหตุการณ์ไม่ระบุตัว (ผู้ใช้ใหม่ … คน)",
-              any("ผู้ใช้ใหม่" in t for t in page.locator(".feed li").all_inner_texts()))
+        # รายการล่าสุด 8 รายการ (การแก้ของแอดมินในวันเดียวกันขึ้นก่อนเหตุการณ์รายวัน) — DB จริงอาจมีการแก้ของแอดมินวันนี้มากพอจะดัน
+        # เหตุการณ์ไม่ระบุตัวออก จึงเทียบหน้าเว็บกับ API ช่วงเดียวกัน แล้วตรวจเหตุการณ์ "ผู้ใช้ใหม่" ของบัญชีที่ seed ไว้จาก API แยก
+        today = sql("SELECT (now() AT TIME ZONE 'Asia/Bangkok')::date")
+        week_ago = sql("SELECT (now() AT TIME ZONE 'Asia/Bangkok')::date - 6")
+        act = requests.get(f"{API}/api/admin/overview", params={"from": week_ago, "to": today}, headers=hdr(ADMIN)).json()["activity"]
+        feed = page.locator(".feed li").all_inner_texts()
+        check("กิจกรรมล่าสุด: แสดงครบตาม API (ไม่เกิน 8 รายการ ใหม่สุดก่อน)",
+              len(feed) == len(act) <= 8 and all(a["title"] in f for a, f in zip(act, feed)), (len(feed), [a["title"] for a in act]))
+        admin_today = sum(1 for a in act if a["kind"] == "admin" and a["date"] == today)
+        check("กิจกรรมล่าสุด: มีเหตุการณ์ไม่ระบุตัว (ผู้ใช้ใหม่ … คน) เว้นแต่การแก้ของแอดมินวันนี้เต็ม 8 รายการ",
+              admin_today >= 8 or any("ผู้ใช้ใหม่" in f for f in feed), (admin_today, feed[:3]))
         body = page.inner_text("main")
         check("หน้าภาพรวม: ไม่มีอีเมล / username ของผู้ใช้ / คะแนนรายคน", "@" not in body and f"AdmPop00{R}" not in body)
         check("สถานะข้อมูล: อ่านอย่างเดียว (ไม่มีปุ่ม/ช่องกรอก)", page.locator("#data-status button, #data-status input").count() == 0
@@ -615,8 +625,9 @@ with sync_playwright() as p:
             page.fill(sel, "0")
             page.click(".buttons .btn.primary")
             page.wait_for_selector(".row .err")
-            check("ตั้งค่า: ค่าผิดช่วง (0) → ข้อความใต้ช่อง + ไม่บันทึก", "1–100" in page.inner_text(".row .err")
-                  and sql("SELECT count(*) FROM app_setting WHERE key = 'random.guest-daily-limit'") == "0")
+            err_text = page.inner_text(".row .err")
+            stored = sql("SELECT count(*) FROM app_setting WHERE key = 'random.guest-daily-limit'")
+            check("ตั้งค่า: ค่าผิดช่วง (0) → ข้อความใต้ช่อง + ไม่บันทึก", "1–100" in err_text and stored == "0", (err_text, stored))
             page.fill(sel, "3")
             page.fill("input[name=reason]", "ทดสอบ e2e โควตา")
             page.click(".buttons .btn.primary")

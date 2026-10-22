@@ -263,6 +263,11 @@ public class AdminMenuService {
         if (!declared.isEmpty() && !declared.equals(type.get())) {
             throw new FieldValidationException("file", "ชนิดไฟล์ไม่ตรงกับเนื้อไฟล์");
         }
+        // Cloudinary แผนฟรีไม่รับรูปเกิน 25 ล้านพิกเซล (รูปจากมือถือหลายรุ่นเกิน แม้ไฟล์ไม่ถึง 5MB) — หน้าเว็บย่อให้ก่อนส่งแล้ว
+        ImageDimensions.of(f.bytes(), type.get()).filter(s -> s.pixels() > ImageDimensions.MAX_PIXELS).ifPresent(s -> {
+            throw new FieldValidationException("file", "รูปใหญ่เกิน 25 ล้านพิกเซล (" + s.width() + "×" + s.height()
+                    + ") — ย่อรูปก่อนอัปโหลด");
+        });
     }
 
     // ---------- ย้อนกลับ ----------

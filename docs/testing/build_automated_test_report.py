@@ -59,7 +59,8 @@ BACKEND_FEATURES = {
                                            "RecipeDetailProductsTest", "RecommendableRecipesTest", "SuspectRecipesTest", "RecipeIdListTest",
                                            "LicenseUrlTest", "RecipeShortNameDataTest"],
     "ระบบแอดมิน": ["AdminMenuTest", "AdminPrivacyTest", "AdminOverviewTest", "AdminSettingsTest", "AdminUserTest", "AdminAccessTest",
-                   "AdminBootstrapRunnerTest", "CloudinaryRecipeImageStorageTest", "AdminAnalysisTest", "AdminAuditTest"],
+                   "AdminBootstrapRunnerTest", "CloudinaryRecipeImageStorageTest", "AdminAnalysisTest", "AdminAuditTest",
+                   "ImageDimensionsTest"],
     "เริ่มระบบ": ["BackendApplicationTests"],
 }
 
@@ -94,6 +95,7 @@ E2E_FEATURES = {
     "ui_bmi": "BMI ในโปรไฟล์และ Dashboard",
     "ui_non_meal": "ซ่อนเมนูที่ไม่ใช่มื้ออาหาร",
     "ui_admin": "ระบบแอดมิน (ทุกหน้า + สิทธิ์ API)",
+    "ui_manual_fixes": "ทดสอบซ้ำข้อที่ไม่ผ่านใน manual test (OTP หมดอายุ, ปุ่มถูกใจ, ค้นหาเพิ่มมื้อ, แอดมิน)",
     "test_demo_script": "สคริปต์ข้อมูลสาธิต demo_analyses",
 }
 

@@ -57,6 +57,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
             recipe_refresh.py,  # refresh เมนูที่มีอยู่แล้ว — UPDATE คง menu_id, แทนที่ step/ingredient (dry-run default)
             demo_analyses.py,   # ข้อมูลสาธิต: ผลวิเคราะห์ย้อนหลังของบัญชีที่ระบุ (is_demo, V17) — สร้าง/ลบ (dry-run default)
             recipe_images.py,   # รูปเมนูของเรา → Cloudinary kinrai/recipes + recipe.cdn_image_url/image_credit (V18, dry-run default)
+            admin_test_users.py, # บัญชีทดสอบ KTest01.. @kinrai-test.local + การใช้งานย้อนหลัง สำหรับตรวจหน้าแอดมิน (dry-run default, --delete)
             quantity.py}
       images/{common.py,          # path recipe_images/, ค่าจาก backend/.env, psql ผ่าน docker (psycopg2 ถูก Windows บล็อก)
               build_checklist.py, # recipe_images/checklist.xlsx (เรียงความนิยม, ประเภท, คำค้น EN จาก LLM — cache data/images/)
@@ -100,7 +101,8 @@ Special_Problem/      # working dir (branch: Natcha-Update)
         # admin/ = ระบบแอดมิน: AdminAuditService (admin_audit_log ค่าก่อน/หลัง), AdminBootstrapRunner (ตั้งแอดมินคนแรก), AdminDataStatusService (สถานะข้อมูล + กระดิ่ง),
         #          AdminPrivacy (กติกา "น้อยกว่า 5" / ปิดอีเมล / ไม่นับ @example.com), AdminOverviewService, AdminMenuQueryService + AdminMenuService (ชั้นทับเมนู),
         #          AppSettings (app_setting: โควตาสุ่ม/แชต AI, ซ่อนเมนูที่ไม่ใช่มื้ออาหาร + ประเภท — มีผลทันที, ค่าเริ่มต้นจาก yml), AdminAnalysisService, AdminUserService,
-        #          CloudinaryRecipeImageStorage (รูปเมนู kinrai/recipes/recipe_{id} + สำเนา _source ไว้ย้อน), RecipeManifest (แถวใน recipe_images/manifest.csv), ImageCredits
+        #          CloudinaryRecipeImageStorage (รูปเมนู kinrai/recipes/recipe_{id} + สำเนา _source ไว้ย้อน), RecipeManifest (แถวใน recipe_images/manifest.csv), ImageCredits,
+        #          ImageDimensions (ขนาดรูปจากหัวไฟล์ — ไม่รับรูปเกิน 25 ล้านพิกเซลที่ Cloudinary แผนฟรีไม่รับ; หน้าเว็บย่อรูปที่ด้านยาวเกิน 2400px ก่อนส่ง)
         # recipe/RecipeOverrides = ชั้นทับของแอดมิน (recipe_override) ในหน่วยความจำ — ทุกจุดที่อ่านชื่อสั้น/tag/รูปต้องผ่านตัวนี้
         #   (entity Recipe เป็น @Immutable + RecipeOverrideListener, SQL ตรงใช้ coalesce กับ recipe_override)
         # analysis/ = กฎคำนวณ (AnalysisRules), รายการมื้อของวัน (DayMeals: ถูกใจ + เพิ่มเอง − ที่ลบ, user_meal_log), งาน async (AnalysisRunner), เมนูแนะนำ, คำแนะนำ (AdviceService + AdviceChecker ตรวจเนื้อหาหมู่อาหาร) + llm/ (LlmClient, Ollama)
@@ -114,7 +116,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       allergens.yml        # อาหารที่แพ้: ตัวเลือกมาตรฐาน (key/label) + คำในวัตถุดิบที่ต้องตัด (รวมวัตถุดิบแฝง) + คำยกเว้น + ขีดจำกัดรายการที่เพิ่มเอง
       analysis-rules.yml   # กฎวิเคราะห์พฤติกรรมการกิน (BMI, คะแนน 4 ด้าน, ระดับ, มื้อ, แบบสอบถาม, template คำแนะนำ, advice-check, dashboard) — แก้ได้ไม่ต้องแก้โค้ด
       recipe-quality/suspect-recipes.txt   # menu_id ที่ซ่อนจากการสุ่ม/แบนเนอร์ (app.recipe-quality.*)
-      recipe-quality/non-meal-recipes.txt  # เมนูที่ไม่ใช่มื้ออาหาร — ซ่อนจากการแนะนำทุกจุด (app.non-meal.exclude สวิตช์เดียว; ค้นหาเพิ่มมื้อ/หน้ารายละเอียดยังเห็น;
+      recipe-quality/non-meal-recipes.txt  # เมนูที่ไม่ใช่มื้ออาหาร — ซ่อนจากการแนะนำทุกจุด (app.non-meal.exclude สวิตช์เดียว; ค้นหาเพิ่มมื้อก็ไม่เจอ (เจ้าของตัดสิน 2026-10-22) แต่หน้ารายละเอียดยังเปิดได้;
                                            #  เครื่องมือรูปใช้ไฟล์+สวิตช์เดียวกัน) — สร้างด้วย scraper.processing.profiling.non_meal_recipes
       db/migration/    # V1–V21 apply แล้ว (Flyway ตอน backend start; devtools apply ทันทีที่ save) — ล่าสุด:
         # V4 users_username · V5 normalize_usernames · V6 refresh_token_remember_me · V7 password_reset_otp
@@ -144,7 +146,9 @@ Special_Problem/      # working dir (branch: Natcha-Update)
                        # incoming/ (รูปที่เจ้าของโหลดมา, ชื่อ {menu_id}.jpg) + backup/ + ไฟล์รูปทั้งหมดไม่เข้า git
   tests/e2e/           # ชุดเทสต์ API + Playwright (Python, venv ของ scraper) — README.md บอกวิธีเปิดระบบเทสต์และรัน
     e2e_config.py, stub_images.py, test_cleanup.py, quota_reset.py, login_helper.py, mock_ollama.py, mock_cloudinary.py,
+    settings_guard.py,   # ชุดที่คาดค่าตั้งเริ่มต้น: คืนค่าเริ่มต้นผ่าน API ก่อนเทสต์ แล้วคืนแถว app_setting เดิมตอนจบ
     run_suites.sh, proxy.e2e.json, api_*.py, ui_*.py, test_demo_script.py
+    ui_manual_fixes.py   # ทดสอบซ้ำข้อที่ไม่ผ่านใน docs/testing/manual-test-cases.xlsx (ชื่อข้อตรวจขึ้นต้นด้วยรหัสกรณีทดสอบ)
     shots/             # ผลการรัน (ภาพหน้าจอ / log / state) — .gitignore
   docs/
     AGENTS.md         # ไฟล์นี้ (source of truth)
@@ -221,8 +225,9 @@ Special_Problem/      # working dir (branch: Natcha-Update)
 4. **Python ทั้งหมดต้องรันผ่าน venv** ของโปรเจกต์ ห้ามติดตั้ง package แบบ global
 5. **Scraper ส่งออกข้อมูลเป็นไฟล์ (.xlsx/.csv) เท่านั้น** — ห้ามเขียน DB ตรงจากโค้ด scraper
    - การเขียนเข้า DB ทำผ่าน `processing/load/db_loader.py` (โหลดครั้งแรก), `processing/load/recipe_refresh.py`
-     (อัปเดตเมนูเดิม), `processing/load/demo_analyses.py` (ข้อมูลสาธิต) หรือ `processing/load/recipe_images.py`
-     (เฉพาะ recipe.cdn_image_url / image_credit — เจ้าของอนุมัติ 2026-10-11) เท่านั้น
+     (อัปเดตเมนูเดิม), `processing/load/demo_analyses.py` (ข้อมูลสาธิต), `processing/load/recipe_images.py`
+     (เฉพาะ recipe.cdn_image_url / image_credit — เจ้าของอนุมัติ 2026-10-11) หรือ `processing/load/admin_test_users.py`
+     (บัญชีทดสอบ @kinrai-test.local สำหรับ manual test หน้าแอดมิน — เจ้าของอนุมัติ 2026-10-21) เท่านั้น
    - รูปเมนูที่หน้าเว็บแสดง = รูปของเราบน Cloudinary (recipe.cdn_image_url) เท่านั้น ไม่มี → ภาพสำรอง; recipe.image_url (aroifin) ห้ามทับ —
      ยังใช้คัดเมนูที่มีรูป (สุ่ม/แบนเนอร์/แชต AI/เมนูแนะนำ)
    - การแก้เมนูของแอดมิน (ซ่อน/เปิด, ชื่อสั้น, tag, รูป + เครดิต) อยู่ในตาราง **recipe_override** (V20) เท่านั้น — backend ห้ามเขียนตาราง recipe

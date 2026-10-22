@@ -235,7 +235,12 @@ export class ForgotPasswordDialogComponent implements OnInit, AfterViewInit, OnD
         const code = this.applyError(err);
         // รหัสนี้ใช้ต่อไม่ได้แล้ว → ล้างช่อง รอขอรหัสใหม่
         if (code === 'OTP_EXPIRED' || code === 'OTP_TOO_MANY_ATTEMPTS' || code === 'OTP_NOT_FOUND') {
+          // clear() ส่งค่าว่าง → onInput ลบข้อความจาก backend ("รหัสยืนยันหมดอายุแล้ว…") แล้วขึ้น "กรุณากรอกรหัสยืนยัน" แทน — คงข้อความเดิมไว้
+          const serverErrors = this.errors;
+          const serverMessage = this.formError;
           this.otpInput?.clear();
+          this.errors = serverErrors;
+          this.formError = serverMessage;
         }
         setTimeout(() => this.otpInput?.focus(0));
       }

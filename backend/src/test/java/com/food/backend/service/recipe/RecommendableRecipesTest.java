@@ -45,8 +45,23 @@ class RecommendableRecipesTest {
         assertThat(r.hiddenIds()).containsExactlyInAnyOrder(SUSPECT, DESSERT);
         assertThat(r.nonMealExcluded()).isTrue();
         assertThat(r.hiddenPreferences()).containsExactly("sweet");
-        // ค้นหาเพิ่มมื้อใช้ suspects อย่างเดียว
-        assertThat(r.suspects().isExcluded(DESSERT)).isFalse();
+        // ค้นหาเพิ่มมื้อใช้กติกาเดียวกัน
+        assertThat(r.hiddenFromSearch(DESSERT)).isTrue();
+        assertThat(r.hiddenFromSearch(MEAL)).isFalse();
+    }
+
+    /** หน้าตั้งค่าแอดมินเอา "ของหวาน" ออกจากประเภทที่ซ่อน → ของหวานแนะนำได้ และตัวเลือก "รสหวาน" กลับมา */
+    @Test
+    void dessertNotHiddenBringsSweetOptionBack() {
+        RecommendableRecipes r = of(true);
+        r.usePolicy(new RecommendableRecipes.NonMealPolicy() {
+            public boolean excluded() { return true; }
+            public java.util.Set<String> hiddenCategories() { return java.util.Set.of("เครื่องดื่ม", "ค็อกเทล"); }
+            public List<String> hiddenPreferences() { return List.of("sweet"); }
+        });
+        assertThat(r.isHidden(DESSERT)).isFalse();
+        assertThat(r.hiddenFromSearch(DESSERT)).isFalse();
+        assertThat(r.hiddenPreferences()).isEmpty();
     }
 
     @Test
@@ -56,6 +71,7 @@ class RecommendableRecipesTest {
         assertThat(r.isHidden(SUSPECT)).isTrue();
         assertThat(r.nonMealExcluded()).isFalse();
         assertThat(r.hiddenPreferences()).isEmpty();
+        assertThat(r.hiddenFromSearch(DESSERT)).isFalse();
     }
 
     @Test

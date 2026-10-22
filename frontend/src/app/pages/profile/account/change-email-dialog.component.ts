@@ -286,8 +286,9 @@ export class ChangeEmailDialogComponent implements OnInit, AfterViewInit, OnDest
           return;
         }
         if (e.fields['otp'] || e.code?.startsWith('OTP_')) {
-          this.otpError = e.fields['otp'] || e.message;
+          // clear() ส่งค่าว่าง → onOtpChange ลบข้อความ — ล้างช่องก่อนแล้วค่อยแสดงข้อความจาก backend
           if (OTP_DEAD.includes(e.code ?? '')) this.otpInput?.clear();
+          this.otpError = e.fields['otp'] || e.message;
           setTimeout(() => this.otpInput?.focus(0));
         } else {
           this.formError = this.messageOf(err);

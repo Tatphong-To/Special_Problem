@@ -26,7 +26,7 @@ public class RecipeLikeController {
         this.service = service;
     }
 
-    /** body ไม่บังคับ: spinId = ผลการสุ่มที่ถูกใจ (ต้องเป็นของตัวเอง ไม่งั้น 403), source = "RANDOM" */
+    /** body ไม่บังคับ: spinId = ผลการสุ่มที่ถูกใจ (ต้องเป็นของตัวเอง ไม่งั้น 403), source = "RANDOM" / "AI" / "DETAIL" */
     public record LikeRequest(UUID spinId, String source) {
     }
 
@@ -46,6 +46,15 @@ public class RecipeLikeController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void unlike(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable UUID id) {
         service.unlike(principal.userId(), id);
+    }
+
+    public record LikeStatus(boolean liked) {
+    }
+
+    /** หน้ารายละเอียดเมนู: สถานะปุ่มถูกใจของผู้ใช้คนนี้ (ต้อง login — guest ไม่เรียก) */
+    @GetMapping("/api/users/me/liked-recipes/{id}")
+    public LikeStatus likeStatus(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable UUID id) {
+        return new LikeStatus(service.isLiked(principal.userId(), id));
     }
 
     /** เรียงจากถูกใจล่าสุด, page เริ่ม 0 */

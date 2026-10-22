@@ -56,21 +56,23 @@
       <section class="block" aria-labelledby="h-display">
         <h3 id="h-display">ชื่อสั้นและ tag</h3>
         <label class="lbl">ชื่อสั้น
-          <input type="text" maxlength="60" class="min44" [(ngModel)]="shortName" name="shortName" [placeholder]="d.source.shortName"
-                 [attr.aria-invalid]="!!fieldErrors['shortName']">
+          <input type="text" maxlength="200" class="min44" [(ngModel)]="shortName" name="shortName" [placeholder]="d.source.shortName"
+                 [attr.aria-invalid]="!!fieldErrors['shortName'] || nameLength > maxName" aria-describedby="name-count">
         </label>
-        <p class="hint">ต้นทาง: {{ d.source.shortName }}</p>
+        <p class="hint">ต้นทาง: {{ d.source.shortName }}
+          · <span id="name-count" [class.over]="nameLength > maxName">{{ nameLength }}/{{ maxName }} ตัวอักษร</span></p>
         @if (fieldErrors['shortName']) { <p class="err">{{ fieldErrors['shortName'] }}</p> }
         <div class="lbl">tag
           <div class="tags">
             @for (t of tags; track t) {
               <span class="chip">{{ t }}<button type="button" [attr.aria-label]="'ลบ tag ' + t" (click)="removeTag(t)">×</button></span>
             }
-            <input type="text" maxlength="50" [(ngModel)]="newTag" name="newTag" placeholder="เพิ่ม tag แล้วกด Enter"
+            <input type="text" maxlength="200" [(ngModel)]="newTag" name="newTag" placeholder="เพิ่ม tag แล้วกด Enter"
                    (keydown)="onTagKey($event)" (blur)="addTag()" aria-label="เพิ่ม tag">
           </div>
         </div>
-        <p class="hint">ต้นทาง: {{ d.source.tags.join(', ') || '-' }}</p>
+        <p class="hint">ต้นทาง: {{ d.source.tags.join(', ') || '-' }}
+          · <span [class.over]="tags.length > maxTags">{{ tags.length }}/{{ maxTags }} รายการ</span></p>
         @if (fieldErrors['tags']) { <p class="err">{{ fieldErrors['tags'] }}</p> }
         <label class="lbl">เหตุผล (ไม่บังคับ)<input type="text" maxlength="300" class="min44" [(ngModel)]="displayReason" name="dreason"></label>
         <button type="button" class="btn primary" [disabled]="busy() || !displayChanged" (click)="saveDisplay()">บันทึกชื่อและ tag</button>
@@ -92,6 +94,7 @@
             <p class="hint">JPEG / PNG / WebP ไม่เกิน 5MB — ระบบครอปกลาง 1:1 ย่อด้านยาวไม่เกิน 1200px เป็น WebP</p>
           </div>
         </div>
+        @if (fileNote) { <p class="hint" role="status">{{ fileNote }}</p> }
         @if (fieldErrors['file']) { <p class="err">{{ fieldErrors['file'] }}</p> }
 
         <label class="lbl">ที่มาของรูป

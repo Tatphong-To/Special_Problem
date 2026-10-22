@@ -173,7 +173,12 @@ export class ChangePasswordDialogComponent implements OnInit, AfterViewInit, OnD
         this.busy = false;
         const code = this.applyError(err);
         if (code === 'OTP_EXPIRED' || code === 'OTP_TOO_MANY_ATTEMPTS' || code === 'OTP_NOT_FOUND') {
-          this.otpInput?.clear(); // รหัสนี้ใช้ต่อไม่ได้แล้ว → รอขอรหัสใหม่
+          // รหัสนี้ใช้ต่อไม่ได้แล้ว → ล้างช่องรอขอรหัสใหม่; clear() ทำให้ onInput ลบข้อความจาก backend — คงข้อความไว้
+          const serverErrors = this.errors;
+          const serverMessage = this.formError;
+          this.otpInput?.clear();
+          this.errors = serverErrors;
+          this.formError = serverMessage;
         }
         setTimeout(() => this.otpInput?.focus(0));
       }

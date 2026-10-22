@@ -13,6 +13,7 @@ API = e2e_config.API
 SHOTS = os.path.join(e2e_config.OUT, "shots_non_meal"); os.makedirs(SHOTS, exist_ok=True)
 R = random.randint(1000, 9999)
 import test_cleanup; test_cleanup.track(R)
+import settings_guard; settings_guard.use_defaults(R)   # คาดค่าเริ่มต้น (ซ่อนทุกประเภท + ซ่อน "รสหวาน")
 PW = e2e_config.PW
 REFUSE = "ระบบแนะนำเฉพาะเมนูอาหาร ลองบอกว่าอยากกินอาหารแบบไหนดูนะ"
 RES = os.path.join(e2e_config.ROOT, "backend", "src", "main", "resources", "recipe-quality")
@@ -87,7 +88,7 @@ for tag in ("อาหารตามสั่ง", "เมนูกับข้
     home_ids += [x["id"].lower() for x in requests.get(f"{API}/api/recipes", params={"tags": tag, "size": 100, "sort": "newest"}).json()["content"]]
 check("home card API (3 categories, 100 each) → no hidden menu", home_ids and not set(home_ids) & HIDDEN, len(home_ids))
 found = requests.get(f"{API}/api/recipes/search", params={"q": "ชาไทย"}, headers=H(tok)).json()
-check("search 'ชาไทย' (add meal) still finds non-meal menus", any(x["id"].lower() in NON_MEAL for x in found),
+check("search 'ชาไทย' (add meal) → no non-meal menu (เจ้าของตัดสิน 2026-10-22)", not any(x["id"].lower() in NON_MEAL for x in found),
       [x["name"] for x in found])
 saved = requests.put(f"{API}/api/users/me/food-preferences", json={"preferences": ["noodle"]}, headers=H(tok)).json()
 check("PUT without sweet → saved sweet kept", set(saved["preferences"]) == {"noodle", "sweet"}, saved)
@@ -140,10 +141,15 @@ with sync_playwright() as p:
     page.goto(f"{BASE}/analysis/review", wait_until="domcontentloaded")
     page.wait_for_selector(".list-tools .add-btn", timeout=15000)
     page.click(".list-tools .add-btn"); page.wait_for_selector("#am-search")
-    page.type("#am-search", "ชาไทย", delay=40); page.wait_for_selector(".am-item", timeout=8000)
-    names = page.locator(".am-item b").all_inner_texts()
-    check("add-meal search 'ชาไทย' → found", any("ชาไทย" in n for n in names), names)
+    # เจ้าของตัดสิน 2026-10-22 (manual ANA-03): ค้นหาเพิ่มมื้อไม่เจอเมนูที่ไม่ใช่มื้ออาหาร — อาหารปกติยังค้นเจอ
+    found = []
+    page.on("response", lambda r: found.append(r.json()) if "/api/recipes/search" in r.url and r.status == 200 else None)
+    page.type("#am-search", "ชาไทย", delay=40); page.wait_for_timeout(1500)
+    ids = [x["id"].lower() for x in (found[-1] if found else [])]
+    check("add-meal search 'ชาไทย' → no non-meal menu", found and not set(ids) & HIDDEN, ids)
     page.screenshot(path=os.path.join(SHOTS, "add_meal_search_1440.png"))
+    page.fill("#am-search", ""); page.type("#am-search", "กะเพรา", delay=40); page.wait_for_selector(".am-item", timeout=8000)
+    check("add-meal search 'กะเพรา' → food menus still found", page.locator(".am-item").count() > 0)
     page.keyboard.press("Escape")
 
     # หน้ารายละเอียดของเมนูที่ซ่อน (เปิดจากประวัติ/ลิงก์เดิม)
