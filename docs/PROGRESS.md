@@ -2451,3 +2451,9 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - [deploy/README.md] — known_hosts + เทียบ fingerprint, branch protection / required reviewers (private repo ต้อง GitHub Pro — Student Pack),
   rollback ด้วยมือ, เข้า DB ผ่าน docker compose exec / SSH tunnel, restore จาก backup, สลับ LLM
 - [frontend/nginx.conf] — /actuator/health ส่งต่อ backend เหมือน deploy/nginx.conf (smoke test ใช้ได้ทั้ง dev compose และ VPS)
+- ผลทดสอบรอบ 2 (ในเครื่อง): backend mvn verify 391/391 + JaCoCo gate ผ่าน + Checkstyle 0 error; jar LLM none → llm_none.py ผ่าน;
+  frontend lint 0 error / 43 warning, ng test 11/11 + coverage gate; scraper 86/86; actionlint + shellcheck ผ่าน; build 2 image
+  (npm ci ด้วย lockfile ใหม่); dev compose healthy + smoke.sh ผ่าน. ซ้อม deploy/rollback ด้วย deploy/docker-compose.yml + deploy.sh จริง:
+  deploy แรกพัง (ไม่มี last_good) = fail + log; ดี = mark-good; smoke ไม่ผ่าน → rollback; backend ไม่ healthy → rollback; up ด้วยมือ
+- [Ollama ล่ม — วัดจริง] provider=ollama + โฮสต์ไม่ตอบ (timeout): แชต AI 200 fallback ใน ~10.3 วิ (connect timeout 5 วิ × 2 ครั้ง);
+  connection refused: ~0.3 วิ; warm-up ไม่บล็อกการเริ่ม (healthy 11 วิ)
