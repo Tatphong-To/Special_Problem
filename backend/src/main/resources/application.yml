@@ -62,6 +62,20 @@ spring:
 server:
   port: 8080
 
+# healthcheck ของ Docker / deploy — เปิดเฉพาะ /actuator/health (permitAll ใน SecurityConfig) ไม่แสดงรายละเอียด
+# ไม่นับ SMTP ในสถานะ: เมลล่ม/ยังไม่ตั้ง ไม่ควรทำให้ทั้งแอปถูกมองว่า DOWN (ส่ง OTP แจ้ง error เองอยู่แล้ว)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+  health:
+    mail:
+      enabled: false
+
 # JWT (Phase 4.5) — secret ไม่มี default โดยตั้งใจ ต้องมาจาก .env (ดู .env.example)
 jwt:
   secret: ${JWT_SECRET}

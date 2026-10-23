@@ -1,0 +1,8 @@
+# ไฟล์ที่รันบน Linux (VPS / container / CI) ต้องเป็น LF เสมอ แม้ checkout บน Windows (core.autocrlf=true)
+*.sh text eol=lf
+deploy/** text eol=lf
+docker-compose*.yml text eol=lf
+**/Dockerfile text eol=lf
+frontend/nginx.conf text eol=lf
+.github/workflows/*.yml text eol=lf
+*.gz binary

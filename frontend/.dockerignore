@@ -1,0 +1,9 @@
+# build context ของ frontend/Dockerfile
+node_modules/
+dist/
+.angular/
+images_originals/
+coverage/
+*.log
+.env
+.env.*

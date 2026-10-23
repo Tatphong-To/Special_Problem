@@ -1,0 +1,9 @@
+# build context ของ backend/Dockerfile — ส่งเฉพาะ .mvn, mvnw, pom.xml, src
+target/
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+*.iml
+*.log

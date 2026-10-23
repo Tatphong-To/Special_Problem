@@ -1,0 +1,76 @@
+# ทดลองทั้งระบบแบบ container ในเครื่อง (build image เอง) — โครงเดียวกับ deploy/docker-compose.yml ของ VPS
+#   docker compose -f docker-compose.dev.yml up -d --build
+#   เปิด http://localhost:8190 (frontend + /api ผ่าน nginx ใน container) · backend ตรง http://localhost:8180
+#   ปิด:  docker compose -f docker-compose.dev.yml stop   ·  ลบทิ้งทั้งหมดรวมข้อมูล: ... down -v
+#
+# แยกจาก docker-compose.yml (postgres ที่ใช้พัฒนาประจำ — mealrec-postgres / volume special_problem_mealrec_pgdata):
+# project คนละชื่อ (kinrai-dev) + volume ของตัวเอง + postgres ไม่เปิดพอร์ต → ไม่ชนพอร์ต/ข้อมูลของงานประจำ
+# DB ว่างตอนสร้างครั้งแรก → postgres โหลด database/seed/reference.sql.gz เอง (docker-entrypoint-initdb.d)
+#
+# ค่า secret / เมล / Cloudinary / LLM มาจาก backend/.env (ต้องมี — คัดลอกจาก backend/.env.example);
+# environment ด้านล่างทับค่าที่ต้องต่างจากตอนรัน ./mvnw ในเครื่อง (DB, Ollama, proxy)
+name: kinrai-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: mealrec
+      POSTGRES_USER: mealrec_user
+      POSTGRES_PASSWORD: kinrai_dev_only
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/seed/reference.sql.gz:/docker-entrypoint-initdb.d/10-reference.sql.gz:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mealrec_user -d mealrec"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    mem_limit: 768m
+
+  backend:
+    build: ./backend
+    image: kinrai-dev-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - path: ./backend/.env
+        required: true
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/mealrec
+      DB_USERNAME: mealrec_user
+      DB_PASSWORD: kinrai_dev_only
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      RECIPE_IMAGES_MANIFEST: ""
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      SPRING_JPA_SHOW_SQL: "false"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8180:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health | grep -q '\"UP\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+    mem_limit: 1200m
+
+  frontend:
+    build: ./frontend
+    image: kinrai-dev-frontend
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:8190:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    mem_limit: 128m
+
+volumes:
+  pgdata:
