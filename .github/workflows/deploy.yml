@@ -1,0 +1,195 @@
+# Deploy — หลัง CI ผ่านครบทุก job บน main (push) หรือสั่งเองจาก main:
+#   build + push image (sha-<7> และ latest) → SSH เข้า VPS → ./deploy.sh up sha-<7> (รอ healthy)
+#   → smoke test ผ่าน $APP_URL (ไม่แตะ LLM) → ผ่าน: บันทึก ~/app/.last_good_tag · ไม่ผ่าน: rollback ไป .last_good_tag แล้ว workflow fail
+#
+# ต้องตั้งใน GitHub (Settings → Secrets and variables → Actions):
+#   secrets   VPS_SSH_KEY (private key ของ user deploy), VPS_HOST, VPS_USER, VPS_KNOWN_HOSTS (บังคับ — deploy/README.md)
+#   variables APP_URL เช่น https://kinraidee.tech   (ไม่ตั้ง = push image อย่างเดียว ข้ามขั้น deploy)
+# บน VPS ต้องมี ~/app/.env แล้ว (deploy/make-env.sh) — workflow นี้ไม่แตะ .env
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# deploy ทีละครั้ง — คิวต่อกัน ไม่ยกเลิกตัวที่กำลังรัน (กันสถานะครึ่ง ๆ กลาง ๆ บน VPS)
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  build-push:
+    name: Build + push images
+    # workflow_run: CI ทุก job สำเร็จ + มาจาก push เข้า main (ไม่ใช่ PR) · สั่งเอง: ต้องเลือก branch main
+    if: >-
+      (github.event_name == 'workflow_run'
+        && github.event.workflow_run.conclusion == 'success'
+        && github.event.workflow_run.head_branch == 'main'
+        && github.event.workflow_run.event == 'push')
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      sha: ${{ steps.meta.outputs.sha }}
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: ชื่อ image (GHCR ต้องเป็นตัวพิมพ์เล็ก) + tag
+        id: meta
+        run: |
+          echo "prefix=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          sha=$(git rev-parse HEAD)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "tag=sha-${sha:0:7}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: backend
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.prefix }}-backend:${{ steps.meta.outputs.tag }}
+            ${{ steps.meta.outputs.prefix }}-backend:latest
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.prefix }}-frontend:${{ steps.meta.outputs.tag }}
+            ${{ steps.meta.outputs.prefix }}-frontend:latest
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+  deploy:
+    name: Deploy to VPS
+    needs: build-push
+    if: vars.APP_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}
+    permissions:
+      contents: read
+      packages: read
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      APP_URL: ${{ vars.APP_URL }}
+      TAG: ${{ needs.build-push.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build-push.outputs.sha }}
+          sparse-checkout: |
+            deploy/docker-compose.yml
+            deploy/deploy.sh
+            tests/smoke/smoke.sh
+          sparse-checkout-cone-mode: false
+
+      # host key ต้องมาจาก secret ที่ตรวจ fingerprint แล้วเท่านั้น (ไม่ keyscan, ไม่ปิด StrictHostKeyChecking)
+      - name: ตั้ง SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          for v in VPS_HOST VPS_USER VPS_SSH_KEY VPS_KNOWN_HOSTS; do
+            [ -n "${!v}" ] || { echo "::error::ไม่มี secret $v — ดู deploy/README.md"; exit 1; }
+          done
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host vps
+            HostName $VPS_HOST
+            User $VPS_USER
+            IdentityFile ~/.ssh/id_deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          EOF
+
+      # compose + deploy.sh บน VPS ตรงกับ repo เสมอ (ไม่แตะ ~/app/.env)
+      - name: copy docker-compose.yml + deploy.sh → ~/app
+        run: |
+          ssh vps 'mkdir -p ~/app && test -f ~/app/.env || { echo "ไม่พบ ~/app/.env — รัน make-env.sh ก่อน" >&2; exit 1; }'
+          scp deploy/docker-compose.yml vps:app/docker-compose.yml.new
+          scp deploy/deploy.sh vps:app/deploy.sh.new
+          ssh vps 'cd ~/app && mv docker-compose.yml.new docker-compose.yml && mv deploy.sh.new deploy.sh && chmod +x deploy.sh'
+
+      # token ส่งทาง stdin (ไม่อยู่ใน argument / log) · logout เสมอแม้ล้ม
+      - name: deploy ${{ env.TAG }}
+        id: up
+        continue-on-error: true
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          # shellcheck disable=SC2029  # GHCR_USER / TAG ตั้งใจแทนค่าฝั่ง runner (ไม่ใช่ secret); token ไปทาง stdin
+          printf '%s\n' "$GHCR_TOKEN" | ssh vps "
+            set -euo pipefail
+            cd ~/app
+            IFS= read -r token
+            printf '%s' \"\$token\" | docker login ghcr.io -u '$GHCR_USER' --password-stdin >/dev/null
+            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+            ./deploy.sh up '$TAG'
+          "
+
+      - name: smoke test ($APP_URL — ไม่เกิน 2 นาที)
+        id: smoke
+        if: steps.up.outcome == 'success'
+        continue-on-error: true
+        run: bash tests/smoke/smoke.sh "$APP_URL" 120
+
+      - name: บันทึก .last_good_tag
+        if: steps.up.outcome == 'success' && steps.smoke.outcome == 'success'
+        run: |
+          # shellcheck disable=SC2029
+          ssh vps "cd ~/app && ./deploy.sh mark-good '$TAG' && ./deploy.sh status"
+
+      - name: rollback (deploy หรือ smoke test ไม่ผ่าน)
+        if: steps.up.outcome != 'success' || steps.smoke.outcome != 'success'
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          echo "::error::deploy $TAG ไม่ผ่าน (up=${{ steps.up.outcome }}, smoke=${{ steps.smoke.outcome }}) — rollback"
+          # shellcheck disable=SC2029
+          printf '%s\n' "$GHCR_TOKEN" | ssh vps "
+            set -uo pipefail
+            cd ~/app
+            IFS= read -r token
+            printf '%s' \"\$token\" | docker login ghcr.io -u '$GHCR_USER' --password-stdin >/dev/null
+            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+            ./deploy.sh rollback
+          " || echo "::error::rollback ไม่สำเร็จ / ไม่มี .last_good_tag — ดู log ด้านบน"
+          bash tests/smoke/smoke.sh "$APP_URL" 60 || true
+          exit 1
+
+      - name: ลบ SSH key
+        if: always()
+        run: rm -f ~/.ssh/id_deploy
