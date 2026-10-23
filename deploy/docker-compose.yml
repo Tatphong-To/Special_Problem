@@ -1,0 +1,109 @@
+# Production (VPS) — ดึง image จาก GHCR ไม่ build บนเครื่อง
+# ไฟล์นี้ถูก copy ไปเป็น ~/app/docker-compose.yml ทุกครั้งที่ deploy (.github/workflows/deploy.yml) — แก้ที่ repo เท่านั้น
+# ค่าทั้งหมดมาจาก ~/app/.env (สร้างด้วย deploy/make-env.sh) — ดู deploy/README.md
+#
+# image: tag ":deployed" ในเครื่อง VPS = sha ที่ deploy.sh ตั้งไว้ (deploy.sh up/rollback) — ไม่ดึงจาก registry เอง (pull_policy: never)
+#   ห้าม docker compose pull · เปลี่ยนเวอร์ชันด้วย ./deploy.sh เท่านั้น
+#
+# พอร์ต: bind 127.0.0.1 เท่านั้น (Docker เปิดพอร์ตทะลุ ufw) — Nginx ของเครื่องรับ 80/443 แล้วส่งต่อ (deploy/nginx.conf)
+#   backend  127.0.0.1:8080  → /api
+#   frontend 127.0.0.1:8081  → ที่เหลือ
+#   postgres ไม่เปิดพอร์ต (ใช้ docker compose exec postgres psql)
+# หน่วยความจำรวม ~2.1GB (backend 1.2g + postgres 768m + frontend 128m) จาก RAM 4GB
+name: kinrai
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-mealrec}
+      POSTGRES_USER: ${DB_USERNAME:-mealrec_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD ต้องตั้งใน .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    mem_limit: 768m
+    logging: *logging
+
+  backend:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX ต้องตั้งใน .env}-backend:deployed
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-mealrec}
+      DB_USERNAME: ${DB_USERNAME:-mealrec_user}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET ต้องตั้งใน .env}
+      ANON_ID_SECRET: ${ANON_ID_SECRET:?ANON_ID_SECRET ต้องตั้งใน .env}
+      IP_HASH_SECRET: ${IP_HASH_SECRET:?IP_HASH_SECRET ต้องตั้งใน .env}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
+      MAIL_FROM: ${MAIL_FROM:-}
+      CLOUDINARY_URL: ${CLOUDINARY_URL:-}
+      # none = template เสมอ · ollama = เรียก OLLAMA_BASE_URL (เช่นโน้ตบุ๊กผ่าน Tailscale) ล่ม/ปิด → template อัตโนมัติ
+      LLM_PROVIDER: ${LLM_PROVIDER:-none}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://localhost:11434}
+      LLM_MODEL: ${LLM_MODEL:-qwen3.5:9b}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-45s}
+      LLM_KEEP_ALIVE: ${LLM_KEEP_ALIVE:-30m}
+      LLM_WARMUP: ${LLM_WARMUP:-false}
+      # manifest.csv ของเครื่องมือรูปเมนูมีแต่ในเครื่องเจ้าของ — ว่าง = ข้าม (backend log เตือนตอนแอดมินอัปโหลดรูป)
+      RECIPE_IMAGES_MANIFEST: ""
+      # อยู่หลัง Nginx: ใช้ X-Forwarded-For/-Proto จาก proxy ใน network ภายใน → IP จริงของผู้ใช้ (โควตา guest / forgot-password)
+      # และ cookie Secure เมื่อเปิดผ่าน https
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      SPRING_JPA_SHOW_SQL: "false"
+      SPRINGDOC_API_DOCS_ENABLED: ${SPRINGDOC_API_DOCS_ENABLED:-false}
+      SPRINGDOC_SWAGGER_UI_ENABLED: ${SPRINGDOC_SWAGGER_UI_ENABLED:-false}
+      LOGGING_LEVEL_ROOT: ${LOGGING_LEVEL_ROOT:-WARN}
+      LOGGING_LEVEL_COM_FOOD_BACKEND: ${LOGGING_LEVEL_APP:-INFO}
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health | grep -q '\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+    mem_limit: 1200m
+    logging: *logging
+
+  frontend:
+    image: ${IMAGE_PREFIX}-frontend:deployed
+    pull_policy: never
+    restart: unless-stopped
+    # ไม่รอ backend healthy — backend ล่ม หน้าเว็บยังขึ้น (เรียก /api แล้วได้ 502 แทนเว็บหายทั้งหมด)
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:8081:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    mem_limit: 128m
+    logging: *logging
+
+volumes:
+  pgdata:
