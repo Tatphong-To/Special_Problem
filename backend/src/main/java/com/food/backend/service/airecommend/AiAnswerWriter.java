@@ -62,6 +62,22 @@ public class AiAnswerWriter {
     public record Answer(List<UUID> picks, String reply, boolean offTopic, String source, List<String> rejected) {
     }
 
+    /**
+     * สิ่งที่คำตอบของ LLM ห้ามเอ่ยถึงเพราะผู้ใช้แพ้ (โปรไฟล์ + ที่พิมพ์ในแชต): เมนูที่ถูกตัด, กฎของ key ใน allergens.yml
+     * (words หลังลบ except — กุ้ง กะปิ …), และคำที่ผู้ใช้เพิ่มเอง. LLM เลือกได้แค่จากตัวเลือกที่ผ่านอาหารที่แพ้แล้ว
+     * แต่ข้อความยังพิมพ์ชื่อเมนู/วัตถุดิบอื่นได้ → เจอโดยไม่มีคำปฏิเสธนำหน้า = ไม่ผ่าน (ใช้ template)
+     */
+    public record AllergyGuard(Collection<Menu> menus, List<com.food.backend.config.AllergenProperties.Item> items,
+                               List<String> custom) {
+        public static final AllergyGuard NONE = new AllergyGuard(List.of(), List.of(), List.of());
+
+        public AllergyGuard {
+            menus = menus == null ? List.of() : menus;
+            items = items == null ? List.of() : items;
+            custom = custom == null ? List.of() : custom;
+        }
+    }
+
     private final LlmClient llm;
     private final LlmProperties llmProps;
     private final AiRecommendProperties props;
@@ -82,6 +98,11 @@ public class AiAnswerWriter {
      */
     public Answer write(String message, List<ChatTurn> history, Conditions c, List<Menu> candidates,
                         Set<UUID> mandatory, int count) {
+        return write(message, history, c, candidates, mandatory, count, AllergyGuard.NONE);
+    }
+
+    public Answer write(String message, List<ChatTurn> history, Conditions c, List<Menu> candidates,
+                        Set<UUID> mandatory, int count, AllergyGuard guard) {
         List<String> rejected = new ArrayList<>();
         if (llmProps.enabled()) {
             String prompt = prompt(message, history, c, candidates, mandatory, count);
@@ -100,7 +121,7 @@ public class AiAnswerWriter {
                     rejected.add("invalid-json");
                     continue;
                 }
-                Answer a = check(node, c, candidates, mandatory, count, rejected, message);
+                Answer a = check(node, c, candidates, mandatory, count, rejected, message, guard);
                 if (a != null) return a;
                 break;   // ตอบได้แต่ไม่ผ่านการตรวจเนื้อหา → template (ไม่ลองซ้ำ)
             }
@@ -112,7 +133,7 @@ public class AiAnswerWriter {
 
     /** null = ใช้ fallback */
     private Answer check(JsonNode node, Conditions c, List<Menu> candidates, Set<UUID> mandatory, int count,
-                         List<String> rejected, String message) {
+                         List<String> rejected, String message, AllergyGuard guard) {
         boolean offTopic = node.get("offTopic").asBoolean(false);
         // ตัดหมายเลขตัวเลือกที่ LLM ชอบใส่ เช่น "(id: 3)" ออก — ผู้ใช้ไม่ต้องเห็น
         String reply = ID_REF.matcher(node.get("reply").asText("")).replaceAll("").strip().replaceAll("\\s+", " ");
@@ -125,8 +146,10 @@ public class AiAnswerWriter {
             if (foreign != null) rejected.add(foreign);
             String claim = nutritionClaim(reply, List.of());
             if (claim != null) rejected.add(claim);
+            String allergy = allergyProblem(reply, List.of(), guard);
+            if (allergy != null) rejected.add(allergy);
             boolean ok = THAI.matcher(reply).find() && reply.length() <= 400 && !mentionsAny(reply, candidates)
-                    && !NUMBERS_PRICE_KCAL.matcher(reply).find() && foreign == null && claim == null;
+                    && !NUMBERS_PRICE_KCAL.matcher(reply).find() && foreign == null && claim == null && allergy == null;
             return new Answer(List.of(), ok ? reply : OFF_TOPIC_TEMPLATE, true, ok ? "llm" : "fallback", rejected);
         }
 
@@ -162,6 +185,10 @@ public class AiAnswerWriter {
         }
 
         String why = replyProblem(reply, c, candidates, picks, count, message);
+        if (why == null) {
+            List<UUID> picked = picks;
+            why = allergyProblem(reply, candidates.stream().filter(m -> picked.contains(m.id())).toList(), guard);
+        }
         if (adjusted) why = why == null ? "ids-adjusted" : why;
         if (why != null) {
             rejected.add(why);
@@ -237,6 +264,39 @@ public class AiAnswerWriter {
         return NEGATIONS.stream().anyMatch(before::contains) || props.replyNegationWords().stream().anyMatch(before::contains);
     }
 
+    /**
+     * คำตอบเอ่ยถึงของที่แพ้ไหม: ชื่อเมนูที่ถูกตัด (ยาว ≥ 3 ตัวอักษร และไม่ได้เป็นส่วนของชื่อเมนูที่เลือก) หรือวัตถุดิบ/คำที่แพ้
+     * ที่ไม่มีคำปฏิเสธนำหน้า ("ไม่มีกุ้ง" ผ่าน). ชื่อเมนูที่เลือกถูกลบออกก่อนตรวจคำ (เมนูเหล่านี้ผ่านกฎอาหารที่แพ้มาแล้ว). null = ผ่าน
+     */
+    String allergyProblem(String reply, List<Menu> chosen, AllergyGuard guard) {
+        if (guard == null || (guard.menus().isEmpty() && guard.items().isEmpty() && guard.custom().isEmpty())) return null;
+        List<String> chosenNames = chosen.stream().map(Menu::shortName).filter(Objects::nonNull).toList();
+        for (Menu m : guard.menus()) {
+            String n = m.shortName();
+            if (n == null || n.length() < 3 || chosenNames.stream().anyMatch(x -> x.contains(n))) continue;
+            if (reply.contains(n)) return "reply-mentions-allergen-menu";
+        }
+        String text = reply;
+        for (String n : chosenNames) text = text.replace(n, " ");
+        for (var item : guard.items()) {
+            String view = text;
+            List<String> ex = new ArrayList<>(item.except());
+            ex.sort((x, y) -> y.length() - x.length());
+            for (String e : ex) view = view.replace(e, " ");
+            for (String w : item.words()) if (mentionedWithoutNegation(view, w)) return "reply-mentions-allergen";
+        }
+        for (String w : guard.custom()) if (mentionedWithoutNegation(text, w.strip())) return "reply-mentions-allergen";
+        return null;
+    }
+
+    private boolean mentionedWithoutNegation(String text, String w) {
+        if (w.isEmpty()) return false;
+        for (int i = text.indexOf(w); i >= 0; i = text.indexOf(w, i + 1)) {
+            if (!negated(text.substring(Math.max(0, i - 8), i))) return true;
+        }
+        return false;
+    }
+
     private static boolean mentionsAny(String reply, List<Menu> menus) {
         return menus.stream().map(Menu::shortName).filter(n -> n != null && n.length() >= 3).anyMatch(reply::contains);
     }
@@ -303,6 +363,11 @@ public class AiAnswerWriter {
      */
     public Answer writeMulti(String message, List<ChatTurn> history, Conditions c, List<MealPick> meals,
                              Collection<Menu> allMenus) {
+        return writeMulti(message, history, c, meals, allMenus, AllergyGuard.NONE);
+    }
+
+    public Answer writeMulti(String message, List<ChatTurn> history, Conditions c, List<MealPick> meals,
+                             Collection<Menu> allMenus, AllergyGuard guard) {
         List<UUID> ids = meals.stream().flatMap(m -> m.menus().stream()).map(Menu::id).toList();
         List<String> rejected = new ArrayList<>();
         if (ids.isEmpty()) {
@@ -326,6 +391,7 @@ public class AiAnswerWriter {
                 }
                 String reply = ID_REF.matcher(node.get("reply").asText("")).replaceAll("").strip().replaceAll("\\s+", " ");
                 String why = multiReplyProblem(reply, c, meals, allMenus, message);
+                if (why == null) why = allergyProblem(reply, meals.stream().flatMap(m -> m.menus().stream()).toList(), guard);
                 if (why == null) return new Answer(ids, withUnsupported(withMissingMeals(reply, meals), c), false, "llm", rejected);
                 rejected.add(why);
                 break;   // ตอบได้แต่ไม่ผ่านการตรวจเนื้อหา → template (ไม่ลองซ้ำ)

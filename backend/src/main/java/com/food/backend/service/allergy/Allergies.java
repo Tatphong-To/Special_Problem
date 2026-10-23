@@ -29,6 +29,14 @@ public record Allergies(List<String> keys, List<String> custom) {
         return keys.isEmpty() && custom.isEmpty();
     }
 
+    /** รวม key เพิ่ม (เช่น "แพ้กุ้ง" ที่พิมพ์ในแชต AI) — ไม่ซ้ำ, ลำดับเดิมก่อน; ไม่มีอะไรเพิ่ม → ตัวเดิม */
+    public Allergies withKeys(java.util.Collection<String> more) {
+        if (more == null || more.isEmpty() || keys.containsAll(more)) return this;
+        Set<String> k = new LinkedHashSet<>(keys);
+        k.addAll(more);
+        return new Allergies(new ArrayList<>(k), custom);
+    }
+
     public static Allergies parse(JsonNode node, Set<String> knownKeys) {
         if (node == null || node.isNull()) return NONE;
         Set<String> keys = new LinkedHashSet<>();

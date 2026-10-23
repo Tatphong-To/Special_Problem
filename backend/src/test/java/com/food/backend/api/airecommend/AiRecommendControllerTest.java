@@ -64,12 +64,17 @@ class AiRecommendControllerTest {
     @Autowired AiRecommendProperties props;
     @Autowired AiRecommendCleanupJob cleanupJob;
     @Autowired IpHasher ipHasher;
+    @Autowired com.food.backend.service.allergy.AllergyService allergyService;
 
     @MockitoBean LlmClient llm;
 
     private final List<String> created = new ArrayList<>();
     private final List<String> anonKeys = new ArrayList<>();
     private final Set<String> guestIds = new HashSet<>();
+    /** prompt ทุกครั้งที่ส่งให้ LLM จำลอง (ตรวจว่าตัวเลือกไม่มีเมนูที่แพ้) */
+    private final List<JsonNode> prompts = new CopyOnWriteArrayList<>();
+    /** ชื่อเมนูที่ LLM จำลองจะพิมพ์ถึงในคำตอบ (ข้อความ "ทดสอบเอ่ยเมนูแพ้") */
+    private volatile String mentionMenu;
 
     @BeforeEach
     void setUp() {
@@ -78,6 +83,17 @@ class AiRecommendControllerTest {
         // LLM จำลอง: เลือก id ที่ต้องเลือก + ตัวเลือกแรก ๆ ให้ครบจำนวน; คำขอที่มี "เรื่องตลก" → นอกเรื่อง
         when(llm.completeJson(anyString(), anyString(), anyString(), any())).thenAnswer(inv -> {
             JsonNode p = json.readTree((String) inv.getArgument(1));
+            prompts.add(p);
+            String ask = p.path("คำขอ").asText();
+            // อาหารที่แพ้: LLM ล่ม (→ fallback) / เอ่ยชื่อเมนูที่ถูกตัด / เอ่ยวัตถุดิบที่แพ้ — ต้องไม่หลุดถึงผู้ใช้
+            if (ask.contains("ทดสอบสำรอง")) throw new LlmClient.LlmException("down");
+            if (p.has("เมนูที่เลือกแล้ว") && ask.contains("ทดสอบเอ่ยกะปิ")) return "{\"reply\":\"ทุกมื้อใส่กะปิหอม ๆ อร่อยแน่นอน\"}";
+            if (ask.contains("ทดสอบเอ่ยเมนูแพ้")) {
+                return json.writeValueAsString(Map.of("offTopic", false, "recipeIds", List.of(1), "reply", "ลอง" + mentionMenu + "ดูนะ อร่อยมาก"));
+            }
+            if (ask.contains("ทดสอบเอ่ยกะปิ")) {
+                return "{\"offTopic\":false,\"recipeIds\":[1],\"reply\":\"เมนูนี้ใส่กะปิหอม ๆ อร่อยมาก ลองดูนะ\"}";
+            }
             // คำขอหลายมื้อ: เมนูเลือกโดยโค้ดแล้ว — LLM เขียนข้อความอย่างเดียว {reply}
             if (p.has("เมนูที่เลือกแล้ว")) return "{\"reply\":\"แนะนำเมนูตามมื้อให้แล้วนะ ลองดูได้เลย\"}";
             if (p.get("คำขอ").asText().contains("ทดสอบภาษา")) {   // LLM หลุดอักษรจีน
@@ -508,5 +524,116 @@ class AiRecommendControllerTest {
         jdbc.update("INSERT INTO ai_recommend_history (anon_key, recipe_id, created_at) VALUES (?, ?, ?)", key, recipe, now.minusDays(29));
         cleanupJob.purge();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_recommend_history WHERE anon_key = ?", Integer.class, key)).isEqualTo(1);
+    }
+
+    // ---------------- อาหารที่แพ้ที่พิมพ์ในแชต ("แพ้กุ้ง") ----------------
+
+    private Set<String> blockedFor(String... keys) {
+        Set<String> out = new HashSet<>();
+        allergyService.blockedMenus(new com.food.backend.service.allergy.Allergies(List.of(keys), List.of()))
+                .forEach(id -> out.add(id.toString()));
+        return out;
+    }
+
+    /** เมนูที่ถูกตัดเพราะกะปิ (วัตถุดิบแฝงของกุ้ง) แต่ชื่อวัตถุดิบไม่มีคำว่า "กุ้ง" — ตัดแค่คำจะไม่เจอ */
+    private List<UUID> kapiOnlyMenus() {
+        return jdbc.queryForList("""
+                SELECT ri.menu_id FROM recipe_ingredient ri JOIN ingredient_master m ON m.id = ri.ingredient_id
+                GROUP BY ri.menu_id
+                HAVING bool_or(m.name LIKE '%กะปิ%') AND NOT bool_or(m.name LIKE '%กุ้ง%')""", UUID.class);
+    }
+
+    private static List<String> allIds(JsonNode r) {
+        List<String> out = ids(r);
+        r.path("groups").forEach(g -> g.path("recipes").forEach(x -> out.add(x.get("id").asText())));
+        return out;
+    }
+
+    private JsonNode guest(String message) throws Exception {
+        return chat(null, null, Map.of("message", message, "mode", "new"), 200);
+    }
+
+    @Test
+    void typedAllergyCutsHiddenIngredients_withLlmAndFallback() throws Exception {
+        Set<String> blocked = blockedFor("shrimp");
+        List<UUID> kapi = kapiOnlyMenus();
+        assertThat(kapi).as("ข้อมูลจริงต้องมีเมนูที่มีกะปิแต่ไม่มีคำว่ากุ้ง").isNotEmpty();
+        assertThat(blocked).as("กฎ allergens.yml ตัดเมนูกะปิด้วย").containsAll(kapi.stream().map(UUID::toString).toList());
+        Map<UUID, MenuIndex.Menu> menus = index.menus();
+        Set<String> blockedNames = new HashSet<>();
+        menus.values().stream().filter(m -> blocked.contains(m.id().toString())).forEach(m -> blockedNames.add(m.shortName()));
+        menus.values().stream().filter(m -> !blocked.contains(m.id().toString())).forEach(m -> blockedNames.remove(m.shortName()));
+
+        // LLM ตอบ (source=llm): ตัวเลือกที่ส่งให้ LLM ไม่มีเมนูที่แพ้เลย และเมนูที่ได้ไม่มี
+        prompts.clear();
+        JsonNode llm = guest("ฉันแพ้กุ้ง ขอเมนูกับข้าว 5 เมนู");
+        assertThat(llm.get("source").asText()).isEqualTo("llm");
+        assertThat(ids(llm)).hasSize(5).doesNotContainAnyElementsOf(blocked);
+        assertThat(prompts).isNotEmpty();
+        prompts.forEach(p -> p.get("ตัวเลือก").forEach(o -> assertThat(blockedNames).doesNotContain(o.get("ชื่อ").asText())));
+
+        // LLM ล่ม (source=fallback): เลือกจากกองเดียวกัน
+        JsonNode fb = guest("ฉันแพ้กุ้ง ขอเมนูกับข้าว 5 เมนู ทดสอบสำรอง");
+        assertThat(fb.get("source").asText()).isEqualTo("fallback");
+        assertThat(ids(fb)).hasSize(5).doesNotContainAnyElementsOf(blocked);
+    }
+
+    @Test
+    void llmReplyNamingAllergenMenuOrIngredientFallsBack() throws Exception {
+        Set<String> blocked = blockedFor("shrimp");
+        Map<UUID, MenuIndex.Menu> menus = index.menus();
+        List<String> allowedNames = menus.values().stream().filter(m -> !blocked.contains(m.id().toString()))
+                .map(MenuIndex.Menu::shortName).filter(Objects::nonNull).toList();
+        // เมนูกะปิที่ชื่อไม่มีคำว่ากุ้ง และไม่ได้เป็นส่วนของชื่อเมนูที่ผ่าน
+        mentionMenu = kapiOnlyMenus().stream().map(menus::get).filter(Objects::nonNull).map(MenuIndex.Menu::shortName)
+                .filter(n -> n != null && n.length() >= 4 && !n.contains("กุ้ง") && allowedNames.stream().noneMatch(a -> a.contains(n)))
+                .findFirst().orElseThrow();
+
+        JsonNode named = guest("แพ้กุ้ง ทดสอบเอ่ยเมนูแพ้");
+        assertThat(named.get("source").asText()).isEqualTo("fallback");
+        assertThat(named.get("reply").asText()).doesNotContain(mentionMenu);
+        assertThat(ids(named)).isNotEmpty().doesNotContainAnyElementsOf(blocked);
+
+        JsonNode kapi = guest("แพ้กุ้ง ทดสอบเอ่ยกะปิ");
+        assertThat(kapi.get("source").asText()).isEqualTo("fallback");
+        assertThat(kapi.get("reply").asText()).doesNotContain("กะปิ");
+        assertThat(ids(kapi)).doesNotContainAnyElementsOf(blocked);
+
+        // ไม่แพ้ → ข้อความเดียวกันผ่าน (guard ทำงานเฉพาะเมื่อมีอาหารที่แพ้)
+        assertThat(guest("ขอกับข้าว ทดสอบเอ่ยกะปิ").get("source").asText()).isEqualTo("llm");
+
+        // หลายมื้อ: ข้อความรวมของ LLM ที่เอ่ยกะปิไม่ผ่านเช่นกัน
+        JsonNode multi = guest("แพ้กุ้ง ขอเมนูมื้อเช้ากับมื้อเย็น ทดสอบเอ่ยกะปิ");
+        assertThat(multi.get("source").asText()).isEqualTo("fallback");
+        assertThat(multi.get("reply").asText()).doesNotContain("กะปิ");
+        assertThat(allIds(multi)).isNotEmpty().doesNotContainAnyElementsOf(blocked);
+    }
+
+    @Test
+    void typedAllergyHoldsForMultiMealAndHistory() throws Exception {
+        // "แกง" (ข้อมูลจริง 2026-10-24): 56 เมนู มีกะปิแต่ไม่มีคำว่ากุ้งในวัตถุดิบ 21 เมนู — ตัดแค่คำจะหลุดมาแทบทุกครั้ง
+        Set<String> blocked = blockedFor("shrimp");
+        JsonNode multi = guest("แพ้กุ้ง ขอแกงมื้อกลางวันกับมื้อเย็น 3 เมนู");
+        assertThat(allIds(multi)).isNotEmpty().doesNotContainAnyElementsOf(blocked);
+
+        // อาหารที่แพ้จากข้อความก่อนหน้ายังมีผล (ถาม 3 รอบ ๆ ละ 5 เมนู — สุ่มจากกองเดียวกัน)
+        for (int i = 0; i < 3; i++) {
+            JsonNode later = chat(null, null, Map.of("message", "ขอเมนูแกง 5 เมนู", "mode", "new",
+                    "history", List.of(Map.of("role", "user", "text", "แพ้กุ้งนะ"),
+                            Map.of("role", "assistant", "text", "รับทราบ"))), 200);
+            assertThat(ids(later)).isNotEmpty().doesNotContainAnyElementsOf(blocked);
+        }
+    }
+
+    @Test
+    void unspecifiedBeansCutPeanutAndSoyWithNotice() throws Exception {
+        Set<String> blocked = blockedFor("peanut", "soy");
+        JsonNode r = guest("แพ้ถั่ว ขอกับข้าว 5 เมนู");
+        assertThat(r.get("notices").toString()).contains("ตัดทั้งถั่วลิสงและถั่วเหลืองให้แล้ว ถ้าแพ้แค่ชนิดเดียวพิมพ์ระบุได้");
+        assertThat(ids(r)).hasSize(5).doesNotContainAnyElementsOf(blocked);
+
+        JsonNode peanut = guest("แพ้ถั่วลิสง ขอกับข้าว 5 เมนู");
+        assertThat(peanut.get("notices").toString()).doesNotContain("ตัดทั้งถั่วลิสงและถั่วเหลือง");
+        assertThat(ids(peanut)).doesNotContainAnyElementsOf(blockedFor("peanut"));
     }
 }

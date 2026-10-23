@@ -56,6 +56,10 @@ public class AllergyService {
         return users.findById(userId).map(u -> parse(u.getAllergies())).orElse(Allergies.NONE);
     }
 
+    public AllergenMatcher matcher() {
+        return matcher;
+    }
+
     public Allergies parse(JsonNode node) {
         return Allergies.parse(node, matcher.keys());
     }

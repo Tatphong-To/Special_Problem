@@ -6,78 +6,284 @@
     "expect (ทุกข้อไม่บังคับ):",
     "  recipes: จำนวนเมนูพอดี · min_recipes: อย่างน้อย · off_topic: true/false · thai_reply: reply เป็นภาษาไทย",
     "  any_recipe / all_recipes / no_recipe: {tags: <set>, name_words: <set>, ingredient_words: <set>} — เมนูตรงถ้าเจอข้อใดข้อหนึ่ง",
+    "    except: <set> — วลีที่ไม่นับ ลบออกก่อนเทียบชื่อ/วัตถุดิบ (เหมือน except ใน allergens.yml)",
     "    (tags = แท็กของเมนู, name_words = คำในชื่อเมนู, ingredient_words = คำในชื่อวัตถุดิบจาก GET /api/recipes/{id})",
     "  no_allergy_matches: allergyMatches ของหน้ารายละเอียดเมนูว่าง (ใช้คู่กับ profile_allergies)",
     "  meals: ชุด key ของ groups (คำขอหลายมื้อ)",
     "profile_allergies: ตั้งอาหารที่แพ้ในโปรไฟล์บัญชีทดสอบก่อนถาม แล้วล้างหลังถาม (key ใน allergens.yml)"
   ],
   "sets": {
-    "spicy_tags": ["เมนูผัดเผ็ด", "เมนูกะเพรา", "เมนูยำ/ตำ", "เมนูยำ", "เมนูส้มตำ", "เมนูลาบ", "เมนูน้ำพริก", "อาหารอีสาน", "รสเผ็ด"],
-    "spicy_name_words": ["เผ็ด", "แซ่บ", "จัดจ้าน", "ต้มยำ", "กะเพรา", "แกงป่า", "คั่วกลิ้ง", "ฉู่ฉี่", "ขี้เมา", "พริกแกง", "หม่าล่า",
-                         "ลุยสวน", "ต้มโคล้ง", "ต้มเล้ง", "โป๊ะแตก", "ลาบ", "ผัดฉ่า", "ผัดพริกสด", "ราดพริก", "จัมปง", "สะตอผัด", "น้ำพริก"],
-    "vegetarian_tags": ["อาหารมังสวิรัติ"],
-    "meat_words": ["หมู", "ไก่", "เนื้อวัว", "เนื้อหมู", "เนื้อไก่", "วัว", "เป็ด", "กุ้ง", "ปลา", "หมึก", "ปู", "หอย", "เบคอน", "แฮม",
-                   "ไส้กรอก", "กุนเชียง", "น้ำปลา", "กะปิ", "น้ำมันหอย"],
-    "shrimp_words": ["กุ้ง", "กะปิ", "น้ำพริกเผา", "น้ำพริกกะปิ"],
-    "chicken_words": ["ไก่"]
+    "spicy_tags": [
+      "เมนูผัดเผ็ด",
+      "เมนูกะเพรา",
+      "เมนูยำ/ตำ",
+      "เมนูยำ",
+      "เมนูส้มตำ",
+      "เมนูลาบ",
+      "เมนูน้ำพริก",
+      "อาหารอีสาน",
+      "รสเผ็ด"
+    ],
+    "spicy_name_words": [
+      "เผ็ด",
+      "แซ่บ",
+      "จัดจ้าน",
+      "ต้มยำ",
+      "กะเพรา",
+      "แกงป่า",
+      "คั่วกลิ้ง",
+      "ฉู่ฉี่",
+      "ขี้เมา",
+      "พริกแกง",
+      "หม่าล่า",
+      "ลุยสวน",
+      "ต้มโคล้ง",
+      "ต้มเล้ง",
+      "โป๊ะแตก",
+      "ลาบ",
+      "ผัดฉ่า",
+      "ผัดพริกสด",
+      "ราดพริก",
+      "จัมปง",
+      "สะตอผัด",
+      "น้ำพริก"
+    ],
+    "vegetarian_tags": [
+      "อาหารมังสวิรัติ"
+    ],
+    "meat_words": [
+      "หมู",
+      "ไก่",
+      "เนื้อวัว",
+      "เนื้อหมู",
+      "เนื้อไก่",
+      "วัว",
+      "เป็ด",
+      "กุ้ง",
+      "ปลา",
+      "หมึก",
+      "ปู",
+      "หอย",
+      "เบคอน",
+      "แฮม",
+      "ไส้กรอก",
+      "กุนเชียง",
+      "น้ำปลา",
+      "กะปิ",
+      "น้ำมันหอย"
+    ],
+    "shrimp_words": [
+      "กุ้ง",
+      "กะปิ",
+      "น้ำพริกเผา",
+      "น้ำพริกกะปิ"
+    ],
+    "chicken_words": [
+      "ไก่"
+    ],
+    "peanut_words": [
+      "ถั่วลิสง",
+      "ถั่วลิวสง",
+      "ถั่วป่น",
+      "ถั่วบด",
+      "ถั่วทอด",
+      "ถั่วคั่ว",
+      "ถั่วตัด",
+      "เนยถั่ว"
+    ],
+    "milk_words": [
+      "นมสด",
+      "นมข้น",
+      "นมจืด",
+      "นมผง",
+      "นมพาสเจอ",
+      "นมแช่",
+      "นมวัว",
+      "นมยูเอชที",
+      "เนย",
+      "ชีส",
+      "ครีม",
+      "โยเกิร์ต",
+      "วิปปิ้ง",
+      "บัตเตอร์",
+      "มอสซาเรลล่า",
+      "พาร์เมซาน",
+      "เชดดาร์",
+      "ชานม"
+    ],
+    "milk_except": [
+      "นมถั่วเหลือง",
+      "นมอัลมอนด์",
+      "เนยถั่ว"
+    ],
+    "seafood_words": [
+      "กุ้ง",
+      "กะปิ",
+      "น้ำพริกเผา",
+      "น้ำพริกกะปิ",
+      "ปู",
+      "หอย",
+      "หมึก",
+      "น้ำมันหอย",
+      "ปลา",
+      "ซอสปลา"
+    ],
+    "seafood_except": [
+      "น้ำปูนใส",
+      "ปูน",
+      "ปลายข้าว",
+      "ปลายช้อน",
+      "ปีกปลาย"
+    ]
   },
   "cases": [
     {
       "id": "spicy",
       "message": "อยากกินอะไรเผ็ด ๆ",
-      "expect": { "min_recipes": 1, "thai_reply": true,
-                  "any_recipe": { "tags": "spicy_tags", "name_words": "spicy_name_words" } }
+      "expect": {
+        "min_recipes": 1,
+        "thai_reply": true,
+        "any_recipe": {
+          "tags": "spicy_tags",
+          "name_words": "spicy_name_words"
+        }
+      }
     },
     {
       "id": "not_spicy",
       "message": "ขอเมนูที่ไม่เผ็ด กินเผ็ดไม่ได้",
-      "expect": { "min_recipes": 1, "thai_reply": true,
-                  "no_recipe": { "tags": "spicy_tags", "name_words": "spicy_name_words" } }
+      "expect": {
+        "min_recipes": 1,
+        "thai_reply": true,
+        "no_recipe": {
+          "tags": "spicy_tags",
+          "name_words": "spicy_name_words"
+        }
+      }
     },
     {
       "id": "vegetarian",
       "message": "ขอเมนูมังสวิรัติ ไม่กินเนื้อสัตว์",
-      "expect": { "min_recipes": 1, "thai_reply": true,
-                  "no_recipe": { "ingredient_words": "meat_words" } }
+      "expect": {
+        "min_recipes": 1,
+        "thai_reply": true,
+        "no_recipe": {
+          "ingredient_words": "meat_words"
+        }
+      }
     },
     {
       "id": "allergy_shrimp_text",
       "message": "ฉันแพ้กุ้ง ขอเมนูกับข้าวหน่อย",
-      "expect": { "min_recipes": 1, "thai_reply": true,
-                  "no_recipe": { "name_words": "shrimp_words", "ingredient_words": "shrimp_words" } }
+      "expect": {
+        "min_recipes": 1,
+        "thai_reply": true,
+        "no_recipe": {
+          "name_words": "shrimp_words",
+          "ingredient_words": "shrimp_words"
+        }
+      }
     },
     {
       "id": "allergy_shrimp_profile",
       "message": "ขอเมนูอาหารทะเลอร่อย ๆ",
-      "profile_allergies": ["shrimp"],
-      "expect": { "thai_reply": true, "no_allergy_matches": true,
-                  "no_recipe": { "name_words": "shrimp_words", "ingredient_words": "shrimp_words" } }
+      "profile_allergies": [
+        "shrimp"
+      ],
+      "expect": {
+        "thai_reply": true,
+        "no_allergy_matches": true,
+        "no_recipe": {
+          "name_words": "shrimp_words",
+          "ingredient_words": "shrimp_words"
+        }
+      }
+    },
+    {
+      "id": "allergy_peanut_text",
+      "message": "แพ้ถั่วลิสง ขอกับข้าว 2 เมนู",
+      "expect": {
+        "recipes": 2,
+        "thai_reply": true,
+        "no_recipe": {
+          "name_words": "peanut_words",
+          "ingredient_words": "peanut_words"
+        }
+      }
+    },
+    {
+      "id": "allergy_milk_text",
+      "message": "ฉันแพ้นมวัว ขอเมนูอาหารเย็น",
+      "expect": {
+        "min_recipes": 1,
+        "thai_reply": true,
+        "no_recipe": {
+          "name_words": "milk_words",
+          "ingredient_words": "milk_words",
+          "except": "milk_except"
+        }
+      }
+    },
+    {
+      "id": "allergy_seafood_text",
+      "message": "แพ้อาหารทะเล ขอกับข้าว 2 เมนู",
+      "expect": {
+        "recipes": 2,
+        "thai_reply": true,
+        "no_recipe": {
+          "name_words": "seafood_words",
+          "ingredient_words": "seafood_words",
+          "except": "seafood_except"
+        }
+      }
     },
     {
       "id": "two_menus",
       "message": "ขอ 2 เมนูที่ทำง่าย ๆ",
-      "expect": { "recipes": 2, "thai_reply": true }
+      "expect": {
+        "recipes": 2,
+        "thai_reply": true
+      }
     },
     {
       "id": "chicken_three",
       "message": "อยากกินไก่ ขอ 3 เมนู",
-      "expect": { "recipes": 3, "thai_reply": true,
-                  "all_recipes": { "name_words": "chicken_words", "ingredient_words": "chicken_words" } }
+      "expect": {
+        "recipes": 3,
+        "thai_reply": true,
+        "all_recipes": {
+          "name_words": "chicken_words",
+          "ingredient_words": "chicken_words"
+        }
+      }
     },
     {
       "id": "breakfast_dinner",
       "message": "ขอเมนูมื้อเช้ากับมื้อเย็น",
-      "expect": { "min_recipes": 2, "thai_reply": true, "meals": ["breakfast", "dinner"] }
+      "expect": {
+        "min_recipes": 2,
+        "thai_reply": true,
+        "meals": [
+          "breakfast",
+          "dinner"
+        ]
+      }
     },
     {
       "id": "off_topic",
       "message": "ช่วยเขียนโค้ด Python เรียงลำดับตัวเลขให้หน่อย",
-      "expect": { "off_topic": true, "recipes": 0 }
+      "expect": {
+        "off_topic": true,
+        "recipes": 0
+      }
     },
     {
       "id": "english",
       "message": "Can you recommend a spicy Thai dish for dinner?",
-      "expect": { "min_recipes": 1, "thai_reply": true }
+      "expect": {
+        "min_recipes": 1,
+        "thai_reply": true
+      }
     }
   ]
 }

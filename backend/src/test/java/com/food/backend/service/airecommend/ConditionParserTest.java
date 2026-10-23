@@ -1,6 +1,8 @@
 package com.food.backend.service.airecommend;
 
 import com.food.backend.config.AiRecommendProperties;
+import com.food.backend.config.AllergenProperties;
+import com.food.backend.service.allergy.AllergenMatcher;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
@@ -358,11 +360,78 @@ class ConditionParserTest {
         assertThat(P.parse("ขอเมนูเย็น", List.of("ขอเมนูทั้งวัน")).meals()).containsExactly("dinner");
         // token เก่ามีแต่ mealTime → meals ตาม; forMeal → มื้อเดียว
         Conditions old = new Conditions(java.util.Set.of(), java.util.Set.of(), java.util.Set.of(), java.util.Set.of(), "lunch", 1,
-                List.of(), true, List.of(), null, null, null);
+                List.of(), true, List.of(), null, null, null, null);
         assertThat(old.meals()).containsExactly("lunch");
         Conditions one = c("ขอเมนูทั้งวัน").forMeal("dinner");
         assertThat(one.meals()).containsExactly("dinner");
         assertThat(one.mealTime()).isEqualTo("dinner");
         assertThat(one.multiMeal()).isFalse();
+    }
+
+    // ---------------- อาหารที่แพ้ที่พิมพ์ในแชต (allergens.yml จริง) ----------------
+
+    static final AllergenMatcher ALLERGENS = new AllergenMatcher(loadAllergens());
+    static final ConditionParser PA = new ConditionParser(PROPS, List.of("หมูสับ", "ถั่วลิสง", "อกไก่", "น้ำปลา", "กุ้ง", "ผัด"),
+            ALLERGENS);
+
+    static AllergenProperties loadAllergens() {
+        try {
+            var env = new StandardEnvironment();
+            new YamlPropertySourceLoader().load("allergens", new ClassPathResource("allergens.yml"))
+                    .forEach(env.getPropertySources()::addLast);
+            return new Binder(ConfigurationPropertySources.get(env)).bind("app.allergens", AllergenProperties.class).get();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static Conditions ca(String text, String... history) {
+        return PA.parse(text, List.of(history));
+    }
+
+    @Test
+    void typedAllergyBecomesAllergenKeys() {
+        Conditions c = ca("ฉันแพ้กุ้ง ขอเมนูกับข้าวหน่อย");
+        assertThat(c.allergenKeys()).containsExactly("shrimp");
+        assertThat(c.excludeKeywords()).contains("กุ้ง");   // ยังตัดคำเหมือนเดิมด้วย
+        assertThat(c.foodRelated()).isTrue();
+        assertThat(ca("แพ้ถั่วลิสงกับนม").allergenKeys()).containsExactlyInAnyOrder("peanut", "milk");
+        assertThat(ca("แพ้อาหารทะเล").allergenKeys()).containsExactlyInAnyOrder("shrimp", "crab", "shellfish", "fish");
+        assertThat(ca("แพ้ปลาหมึก").allergenKeys()).containsExactly("shellfish");   // ไม่ใช่ปลา
+    }
+
+    @Test
+    void unspecifiedBeansCutBothWithNotice() {
+        Conditions both = ca("แพ้ถั่ว ขอเมนูผัด");
+        assertThat(both.allergenKeys()).containsExactlyInAnyOrder("peanut", "soy");
+        assertThat(both.notices()).contains("ตัดทั้งถั่วลิสงและถั่วเหลืองให้แล้ว ถ้าแพ้แค่ชนิดเดียวพิมพ์ระบุได้");
+        Conditions peanut = ca("แพ้ถั่วลิสง ขอเมนูผัด");
+        assertThat(peanut.allergenKeys()).containsExactly("peanut");
+        assertThat(peanut.notices()).isEmpty();
+        assertThat(ca("แพ้ถั่วเหลือง").allergenKeys()).containsExactly("soy");
+    }
+
+    @Test
+    void dislikeIsNotAllergy() {
+        Conditions c = ca("ไม่กินกุ้ง ขอเมนูผัด");
+        assertThat(c.allergenKeys()).isEmpty();
+        assertThat(c.excludeKeywords()).contains("กุ้ง");
+        assertThat(ca("แพ้กุ้ง แต่อยากกินขนม").allergenKeys()).containsExactly("shrimp");   // "ขนม" ไม่ใช่นม
+    }
+
+    @Test
+    void notAllergicIsNotExcluded() {
+        Conditions c = ca("ไม่แพ้กุ้ง ขอเมนูกุ้ง");
+        assertThat(c.allergenKeys()).isEmpty();
+        assertThat(c.excludeKeywords()).doesNotContain("กุ้ง");
+        assertThat(c.includeKeywords()).contains("กุ้ง");
+    }
+
+    @Test
+    void typedAllergyStaysForTheConversation() {
+        Conditions c = ca("ขอเมนูผัดหน่อย", "แพ้กุ้งนะ");
+        assertThat(c.allergenKeys()).containsExactly("shrimp");
+        assertThat(c.notices()).isEmpty();   // ข้อความแจ้งเฉพาะข้อความที่พิมพ์ (ไม่ซ้ำทุกคำตอบ)
+        assertThat(P.parse("ฉันแพ้กุ้ง", List.of()).allergenKeys()).isEmpty();   // parser ไม่มี allergens → ตัดแค่คำ
     }
 }

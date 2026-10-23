@@ -385,4 +385,38 @@ class AiAnswerWriterTest {
         assertThat(AiAnswerWriter.MULTI_SYSTEM).contains(AiAnswerWriter.NO_NUTRITION_RULE);
         assertThat(AiAnswerWriter.NO_NUTRITION_RULE).contains("ห้ามพูดถึงสารอาหาร").contains("สรรพคุณต่อสุขภาพ");
     }
+
+    // ---------------- อาหารที่แพ้ (AllergyGuard) ----------------
+
+    private static AiAnswerWriter.AllergyGuard shrimpGuard() {
+        return new AiAnswerWriter.AllergyGuard(List.of(menu("แกงรัญจวน")),
+                ConditionParserTest.ALLERGENS.items(List.of("shrimp")), List.of());
+    }
+
+    @Test
+    void replyMentioningAllergenFallsBack() {
+        llmSays("{\"offTopic\":false,\"recipeIds\":[2],\"reply\":\"ยำวุ้นเส้นใส่กะปิหน่อย หอมอร่อย\"}");
+        Answer a = writer(true).write("x", List.of(), cond("ขอเมนูคลีน"), CANDS, Set.of(), 1, shrimpGuard());
+        assertThat(a.source()).isEqualTo("fallback");
+        assertThat(a.rejected()).contains("reply-mentions-allergen");
+        assertThat(a.picks()).containsExactly(CANDS.get(1).id());   // เมนูยังเป็นตัวเลือกที่ผ่านอาหารที่แพ้แล้ว
+    }
+
+    @Test
+    void replyNamingBlockedMenuFallsBack() {
+        llmSays("{\"offTopic\":false,\"recipeIds\":[2],\"reply\":\"ถ้าไม่เอายำ ลองแกงรัญจวนก็อร่อยนะ\"}");
+        Answer a = writer(true).write("x", List.of(), cond("ขอเมนูคลีน"), CANDS, Set.of(), 1, shrimpGuard());
+        assertThat(a.source()).isEqualTo("fallback");
+        assertThat(a.rejected()).contains("reply-mentions-allergen-menu");
+    }
+
+    @Test
+    void negatedAllergenMentionIsFine() {
+        llmSays("{\"offTopic\":false,\"recipeIds\":[2],\"reply\":\"ยำวุ้นเส้นจานนี้ไม่มีกุ้งและไม่ใส่กะปิ สบายใจได้\"}");
+        Answer a = writer(true).write("x", List.of(), cond("ขอเมนูคลีน"), CANDS, Set.of(), 1, shrimpGuard());
+        assertThat(a.source()).isEqualTo("llm");
+        // ไม่มีอาหารที่แพ้ → ไม่ตรวจ (ข้อความเดิมผ่าน)
+        llmSays("{\"offTopic\":false,\"recipeIds\":[2],\"reply\":\"ยำวุ้นเส้นใส่กะปิหน่อย หอมอร่อย\"}");
+        assertThat(writer(true).write("x", List.of(), cond("ขอเมนูคลีน"), CANDS, Set.of(), 1).source()).isEqualTo("llm");
+    }
 }

@@ -96,13 +96,20 @@ class Details:
         return self.cache[rid]
 
 
+def without(text, spec, sets):
+    """ลบวลียกเว้น (spec.except — เช่น "เนยถั่ว" ไม่ใช่นม) ออกก่อนเทียบคำ แบบเดียวกับ except ใน allergens.yml"""
+    for e in sorted(sets.get(spec.get("except"), []), key=len, reverse=True):
+        text = text.replace(e, " ")
+    return text
+
+
 def recipe_matches(recipe, spec, sets, details):
     """เมนูตรง spec ถ้าเจอข้อใดข้อหนึ่ง: tag / คำในชื่อเมนู / คำในชื่อวัตถุดิบ → (bool, เหตุที่ตรง)"""
     tags = set(recipe.get("tags") or [])
     for t in sets.get(spec.get("tags"), []):
         if t in tags:
             return True, f"tag {t}"
-    name = f"{recipe.get('displayName') or ''} {recipe.get('menuName') or ''}"
+    name = without(f"{recipe.get('displayName') or ''} {recipe.get('menuName') or ''}", spec, sets)
     for w in sets.get(spec.get("name_words"), []):
         if w in name:
             return True, f"ชื่อมี '{w}'"
@@ -110,7 +117,7 @@ def recipe_matches(recipe, spec, sets, details):
         names = [i.get("name") or i.get("ingredientName") or i.get("rawText") or ""
                  for i in details.get(recipe["id"]).get("ingredients") or []]
         for w in sets.get(spec["ingredient_words"], []):
-            hit = next((n for n in names if w in n), None)
+            hit = next((n for n in names if w in without(n, spec, sets)), None)
             if hit:
                 return True, f"วัตถุดิบ '{hit}'"
     return False, ""

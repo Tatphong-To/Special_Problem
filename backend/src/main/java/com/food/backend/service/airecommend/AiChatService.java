@@ -138,7 +138,7 @@ public class AiChatService {
     }
 
     ConditionParser parser() {
-        if (parser == null) parser = new ConditionParser(props, index.vocabulary());
+        if (parser == null) parser = new ConditionParser(props, index.vocabulary(), allergies.matcher());
         return parser;
     }
 
@@ -221,7 +221,8 @@ public class AiChatService {
                 return multiMeal(s, c, perMeal, excludeIds == null ? Set.of() : new HashSet<>(excludeIds), msg, history,
                         more, started);
             }
-            Collection<Menu> menus = allowedMenus(s);
+            Allowed allowed = allowedMenus(s, c);
+            Collection<Menu> menus = allowed.menus();
             Map<String, Double> profile = s.userId() != null ? profiles.profileFor(s.userId()) : Map.of();
             PoolBuilder.Pool pool = poolBuilder.build(menus, c, List.of(),
                     m -> m.tags().stream().mapToDouble(t -> profile.getOrDefault(t, 0d)).sum());
@@ -232,9 +233,9 @@ public class AiChatService {
             Map<UUID, Menu> all = index.menus();
             List<String> causes = List.of();
             if (pool.ids().isEmpty()) {
-                causes = allergyCauses(s, ms -> poolBuilder.build(ms, c, List.of(), m -> 0d).ids());
+                causes = allergyCauses(s, c, ms -> poolBuilder.build(ms, c, List.of(), m -> 0d).ids());
             } else if (pool.ids().stream().noneMatch(id -> poolBuilder.matchesAllIncludes(all.get(id), c))) {
-                causes = allergyCauses(s, ms -> poolBuilder.build(ms, c, List.of(), m -> 0d).ids().stream()
+                causes = allergyCauses(s, c, ms -> poolBuilder.build(ms, c, List.of(), m -> 0d).ids().stream()
                         .filter(id -> poolBuilder.matchesAllIncludes(all.get(id), c)).toList());
             }
             if (!causes.isEmpty()) {
@@ -254,7 +255,8 @@ public class AiChatService {
             RotationPicker.Selection sel = picker.pick(d.pool(), d.history(), c.count(), props.extraCandidates(), random);
             Map<UUID, Menu> byId = index.menus();
             List<Menu> candidates = sel.candidates().stream().map(byId::get).filter(Objects::nonNull).toList();
-            Answer a = writer.write(more ? "ขอเมนูอื่น" : msg, history, pool.effective(), candidates, sel.mandatory(), sel.count());
+            Answer a = writer.write(more ? "ขอเมนูอื่น" : msg, history, pool.effective(), candidates, sel.mandatory(), sel.count(),
+                    allowed.guard());
             if (!a.picks().isEmpty()) {
                 notices.addAll(sel.notices());
                 OffsetDateTime at = OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS);
@@ -286,7 +288,8 @@ public class AiChatService {
      */
     private Reply multiMeal(Subject s, Conditions c, List<String> meals, Set<UUID> showing, String msg,
                             List<ChatTurn> history, boolean more, long started) {
-        Collection<Menu> menus = allowedMenus(s);
+        Allowed allowed = allowedMenus(s, c);
+        Collection<Menu> menus = allowed.menus();
         Map<UUID, Menu> byId = index.menus();
         Map<String, Double> profile = s.userId() != null ? profiles.profileFor(s.userId()) : Map.of();
         List<RotationPicker.Shown> shown = repo.history(s.userId(), s.anonKey());
@@ -325,13 +328,13 @@ public class AiChatService {
             perMealLog.add(meal + ":" + chosen.size() + "/" + c.count() + "(pool " + pool.ids().size() + ")");
         }
         List<String> causes = picks.stream().allMatch(AiAnswerWriter.MealPick::notFound)
-                ? allergyCauses(s, all -> meals.stream()
+                ? allergyCauses(s, c, all -> meals.stream()
                         .flatMap(meal -> poolBuilder.build(all, c.forMeal(meal), List.of(), m -> 0d, true).ids().stream()).toList())
                 : List.of();
         String allergy = causes.isEmpty() ? null : ALLERGY_REPLY.formatted(thaiList(causes));
         Answer a = allergy != null
                 ? new Answer(List.of(), writer.withUnsupported(allergy, c), false, "fallback", List.of("pool-empty-allergy"))
-                : writer.writeMulti(more ? "ขอเมนูอื่น" : msg, history, c, picks, menus);
+                : writer.writeMulti(more ? "ขอเมนูอื่น" : msg, history, c, picks, menus, allowed.guard());
         List<UUID> all = picks.stream().flatMap(p -> p.menus().stream()).map(Menu::id).toList();
         if (!all.isEmpty()) {
             OffsetDateTime at = OffsetDateTime.now(clock).truncatedTo(ChronoUnit.MICROS);
@@ -369,7 +372,7 @@ public class AiChatService {
         hidden.forEach(prefs::remove);
         return new Conditions(Set.copyOf(prefs), c.includeKeywords(), c.excludeKeywords(), c.excludePreferenceKeys(),
                 c.mealTime(), c.count(), c.unsupported(), c.foodRelated(), c.notices(), c.categories(), c.allowedCategories(),
-                c.meals());
+                c.meals(), c.allergenKeys());
     }
 
     private Reply nonMealReply(Conditions c, boolean more, long started) {
@@ -444,8 +447,8 @@ public class AiChatService {
      * ไม่พบเมนูเพราะอาหารที่แพ้: สร้างกองเดิมจากเมนูทั้งหมด (ไม่ตัดอาหารที่แพ้) — มีเมนูที่ถูกตัด → อาหารที่แพ้ที่เป็นสาเหตุ
      * (ไม่เกิน 3 รายการ); ไม่ใช่สาเหตุ / ไม่ login / ไม่มีอาหารที่แพ้ → ว่าง (ใช้ข้อความ "ไม่พบ" เดิม)
      */
-    private List<String> allergyCauses(Subject s, java.util.function.Function<Collection<Menu>, List<UUID>> pool) {
-        var a = allergies.effective(s.userId(), s.guestAllergies());
+    private List<String> allergyCauses(Subject s, Conditions c, java.util.function.Function<Collection<Menu>, List<UUID>> pool) {
+        var a = effectiveAllergies(s, c);
         Set<UUID> blocked = allergies.blockedMenus(a);
         if (blocked == null || blocked.isEmpty()) return List.of();
         List<UUID> hidden = pool.apply(index.menus().values()).stream().filter(blocked::contains).distinct().toList();
@@ -486,11 +489,33 @@ public class AiChatService {
                 + items.get(items.size() - 1);
     }
 
-    /** เมนูทั้งหมดที่ไม่มีอาหารที่ผู้ใช้แพ้ (allergens.yml) — ตัดก่อนสร้างกอง จึงเป็นข้อห้ามเด็ดขาดทุกโหมด */
-    private Collection<Menu> allowedMenus(Subject s) {
-        Set<UUID> blocked = allergies.blockedMenus(allergies.effective(s.userId(), s.guestAllergies()));
-        Collection<Menu> all = index.menus().values();
-        return blocked == null || blocked.isEmpty() ? all : all.stream().filter(m -> !blocked.contains(m.id())).toList();
+    /** เมนูที่ใช้ได้ + สิ่งที่คำตอบของ LLM ห้ามเอ่ยถึง (เมนู/วัตถุดิบที่แพ้) */
+    private record Allowed(Collection<Menu> menus, AiAnswerWriter.AllergyGuard guard) {
+    }
+
+    /**
+     * อาหารที่แพ้ที่ใช้กับคำขอนี้ = โปรไฟล์ (login) หรือค่าที่ guest ส่งมา + ที่พิมพ์ในแชต ("แพ้กุ้ง" — Conditions.allergenKeys)
+     */
+    private com.food.backend.service.allergy.Allergies effectiveAllergies(Subject s, Conditions c) {
+        var a = allergies.effective(s.userId(), s.guestAllergies());
+        return (a == null ? com.food.backend.service.allergy.Allergies.NONE : a).withKeys(c.allergenKeys());
+    }
+
+    /**
+     * เมนูทั้งหมดที่ไม่มีอาหารที่แพ้ (allergens.yml — โปรไฟล์ + ที่พิมพ์ในแชต) — ตัดก่อนสร้างกอง จึงเป็นข้อห้ามเด็ดขาดทุกโหมด
+     * (LLM เลือกได้แค่จากตัวเลือกในกองนี้; guard ใช้ตรวจว่าข้อความของ LLM ไม่เอ่ยเมนู/วัตถุดิบที่ถูกตัด)
+     */
+    private Allowed allowedMenus(Subject s, Conditions c) {
+        var a = effectiveAllergies(s, c);
+        Set<UUID> blocked = allergies.blockedMenus(a);
+        Map<UUID, Menu> byId = index.menus();
+        Collection<Menu> all = byId.values();
+        if (blocked == null || blocked.isEmpty()) return new Allowed(all, AiAnswerWriter.AllergyGuard.NONE);
+        var matcher = allergies.matcher();
+        AiAnswerWriter.AllergyGuard guard = new AiAnswerWriter.AllergyGuard(
+                blocked.stream().map(byId::get).filter(Objects::nonNull).toList(),
+                matcher == null ? List.of() : matcher.items(a.keys()), a.custom());
+        return new Allowed(all.stream().filter(m -> !blocked.contains(m.id())).toList(), guard);
     }
 
     private static JsonNode json(Set<String> tags) {

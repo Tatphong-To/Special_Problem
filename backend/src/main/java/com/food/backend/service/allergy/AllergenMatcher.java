@@ -85,6 +85,53 @@ public class AllergenMatcher {
         return !matches(shortName, ingredients, a).isEmpty();
     }
 
+    /** ผลของ {@link #chatKeys}: key ที่แพ้ + ข้อความแจ้ง (คำรวมที่ตัดหลายชนิด) */
+    public record ChatAllergens(Set<String> keys, List<String> notices) {
+        public static final ChatAllergens NONE = new ChatAllergens(Set.of(), List.of());
+
+        public boolean isEmpty() {
+            return keys.isEmpty();
+        }
+    }
+
+    /**
+     * วลีหลัง "แพ้" ในแชต AI → key ของ allergens.yml. ชนิดเฉพาะ (chat-words หลังลบ except + chat-except) ก่อน;
+     * คำรวม (chat-groups เช่น "ถั่ว", "อาหารทะเล") นับเฉพาะส่วนที่ไม่ใช่คำของชนิดเฉพาะ ("ถั่วลิสง" = ถั่วลิสงอย่างเดียว)
+     */
+    public ChatAllergens chatKeys(String clause) {
+        String text = norm(clause);
+        if (text.isEmpty()) return ChatAllergens.NONE;
+        Set<String> keys = new LinkedHashSet<>();
+        String rest = text;
+        for (Item item : items.values()) {
+            String view = text;
+            List<String> ex = new ArrayList<>(item.except());
+            ex.addAll(item.chatExcept());
+            ex.sort((x, y) -> y.length() - x.length());
+            for (String e : ex) view = view.replace(norm(e), " ");
+            for (String w : item.chatWords()) {
+                if (view.contains(norm(w))) {
+                    keys.add(item.key());
+                    rest = rest.replace(norm(w), " ");
+                }
+            }
+        }
+        List<String> notices = new ArrayList<>();
+        String others = rest;
+        for (var g : props.chatGroups()) {
+            if (g.words().stream().anyMatch(w -> others.contains(norm(w)))) {
+                g.keys().stream().filter(items::containsKey).forEach(keys::add);
+                if (g.notice() != null && !g.notice().isBlank()) notices.add(g.notice());
+            }
+        }
+        return keys.isEmpty() ? ChatAllergens.NONE : new ChatAllergens(Set.copyOf(keys), List.copyOf(notices));
+    }
+
+    /** กฎของ key เหล่านี้ (ไม่รู้จัก → ข้าม) — ใช้ตรวจคำตอบของ LLM ว่าเอ่ยถึงของที่แพ้ไหม */
+    public List<Item> items(java.util.Collection<String> keys) {
+        return keys.stream().map(items::get).filter(java.util.Objects::nonNull).toList();
+    }
+
     private boolean hits(String text, Allergies a) {
         String t = norm(text);
         for (String key : a.keys()) {
