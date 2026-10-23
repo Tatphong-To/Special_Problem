@@ -108,6 +108,7 @@ jobs:
             deploy/docker-compose.yml
             deploy/deploy.sh
             tests/smoke/smoke.sh
+            tests/smoke/ai_check.py
           sparse-checkout-cone-mode: false
 
       # host key ต้องมาจาก secret ที่ตรวจ fingerprint แล้วเท่านั้น (ไม่ keyscan, ไม่ปิด StrictHostKeyChecking)
@@ -170,6 +171,14 @@ jobs:
         run: |
           # shellcheck disable=SC2029
           ssh vps "cd ~/app && ./deploy.sh mark-good '$TAG' && ./deploy.sh status"
+
+      # AI ตัวจริง (Ollama บนโน้ตบุ๊กผ่าน Tailscale) ตอบไหม — แจ้งใน Summary / warning เท่านั้น ไม่ทำให้ deploy fail
+      # แชต guest 1 ข้อต่อการ deploy (โควตา guest 5/วัน, IP 30/วัน)
+      - name: เช็กแชต AI (LLM จริงหรือ fallback)
+        if: steps.up.outcome == 'success' && steps.smoke.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: timeout 90 python3 tests/smoke/ai_check.py "$APP_URL"
 
       - name: rollback (deploy หรือ smoke test ไม่ผ่าน)
         if: steps.up.outcome != 'success' || steps.smoke.outcome != 'success'

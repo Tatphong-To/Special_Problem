@@ -1,0 +1,43 @@
+# ประเมินแชตแนะนำเมนู AI กับเว็บจริง (สั่งเองเท่านั้น — ไม่รันอัตโนมัติ)
+#   ถาม 10 ข้อใน tests/ai-eval/cases.json ผ่าน $APP_URL ด้วยบัญชีทดสอบใหม่ แล้วตรวจคำตอบด้วยโค้ด → ตารางใน Summary ของ run
+#   ทุกข้อเป็น fallback (โน้ตบุ๊ก/Ollama ปิด) = warning ไม่ fail · มีข้อไม่ผ่าน = fail
+# รันในเครื่องได้เหมือนกัน: python tests/ai-eval/run.py https://kinraidee.tech
+name: AI eval
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "URL ของเว็บ (ว่าง = vars.APP_URL)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-eval
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    name: AI eval (cases.json)
+    runs-on: ubuntu-latest
+    # 10 ข้อ × สูงสุด ~50 วิ (backend ตัด LLM ที่ 45 วิ) + สมัครบัญชี
+    timeout-minutes: 15
+    env:
+      BASE_URL: ${{ inputs.base_url || vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tests/ai-eval
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: ประเมิน ${{ env.BASE_URL }}
+        run: |
+          [ -n "$BASE_URL" ] || { echo "::error::ไม่มี base_url และไม่ได้ตั้ง vars.APP_URL"; exit 1; }
+          python tests/ai-eval/run.py "$BASE_URL"

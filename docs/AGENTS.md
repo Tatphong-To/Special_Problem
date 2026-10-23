@@ -157,7 +157,8 @@ Special_Problem/      # working dir (branch: Natcha-Update)
     public/images/{banner, food-types, main}/
   recipe_images/       # รูปเมนูของเรา (แทนรูป aroifin) — README.md วิธีใช้; checklist.xlsx + manifest.csv เข้า git,
                        # incoming/ (รูปที่เจ้าของโหลดมา, ชื่อ {menu_id}.jpg) + backup/ + ไฟล์รูปทั้งหมดไม่เข้า git
-  tests/smoke/{smoke.sh, llm_none.py}   # smoke หลัง deploy (ไม่แตะ LLM) / backend LLM_PROVIDER=none ตอบด้วย template (CI)
+  tests/smoke/{smoke.sh, llm_none.py, ai_check.py}   # smoke หลัง deploy (ไม่แตะ LLM) / LLM none ตอบด้วย template (CI) / แชต AI ตอบด้วย LLM จริงไหม (หลัง deploy, warning)
+  tests/ai-eval/{run.py, cases.json}   # ประเมินแชต AI 10 ข้อกับเว็บจริง (workflow ai-eval.yml สั่งเอง / python tests/ai-eval/run.py <url>)
   tests/e2e/           # ชุดเทสต์ API + Playwright (Python, venv ของ scraper) — README.md บอกวิธีเปิดระบบเทสต์และรัน
     e2e_config.py, stub_images.py, test_cleanup.py, quota_reset.py, login_helper.py, mock_ollama.py, mock_cloudinary.py,
     settings_guard.py,   # ชุดที่คาดค่าตั้งเริ่มต้น: คืนค่าเริ่มต้นผ่าน API ก่อนเทสต์ แล้วคืนแถว app_setting เดิมตอนจบ

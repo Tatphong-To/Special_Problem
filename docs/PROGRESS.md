@@ -2490,3 +2490,17 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - ตรวจเทสต์อื่น (รายงานอย่างเดียว): backend JUnit ใช้ LocalDate.now(TH) / เวลาไทยใน like() / HistoryControllerTest ตรึง 17:30Z ไว้ทดสอบขอบวันโดยตั้งใจ /
   SQL ใช้ AT TIME ZONE 'Asia/Bangkok' — รันครบ 391/391 ในช่วงปัญหา (00:51 ไทย, JVM -Duser.timezone=UTC); e2e ใช้ UTC+7 / AT TIME ZONE 'Asia/Bangkok'
   ทุกจุด (ไม่มี CURRENT_DATE เปล่า ๆ — DB ใน container เป็น UTC); scraper tests ไม่ใช้วันที่ปัจจุบัน
+
+## 2026-10-24 (ทดสอบกับ AI ตัวจริง: เช็กหลัง deploy + ชุดประเมิน)
+- [tests/smoke/ai_check.py + deploy.yml] — หลัง smoke + mark-good: แชต guest 1 ข้อ ("ขอเมนูอาหารเย็น 1 เมนู") → source=llm = ✅ ลง Step Summary
+  พร้อมเวลา, อย่างอื่น/เรียกไม่ได้ = ::warning:: · continue-on-error, timeout 90 วิ (รอคำตอบ ≤ 85 วิ) — ไม่ทำให้ deploy fail
+- [tests/ai-eval/{run.py, cases.json} + .github/workflows/ai-eval.yml (workflow_dispatch)] — 10 ข้อ ตรวจด้วยโค้ด (จำนวนเมนู, tag/ชื่อ/วัตถุดิบ,
+  allergyMatches, offTopic, groups, ภาษาไทย/ไม่มี CJK) — เกณฑ์คัดลอกจาก FoodPreference / ai-recommend-rules.yml / allergens.yml;
+  บัญชีทดสอบใหม่ทุกครั้ง (aieval…@example.com) ใช้โควตา 10/30; ทุกข้อ fallback = warning exit 0, มีข้อไม่ผ่าน = exit 1;
+  ไม่มี API ลบบัญชี → SQL ลบใน deploy/README.md + ท้ายรายงาน
+- ทดสอบกับ docker-compose.dev.yml + Ollama ในเครื่อง (qwen3.5:9b): ai_check ✅ llm 4.4 วิ; ai-eval llm 8/10 ข้อ ผ่าน 7/10 เฉลี่ย 4.5 วิ.
+  Ollama ไม่ตอบ (10.255.255.1): ai_check ⚠️ warning exit 0 (12 วิ), ai-eval ทุกข้อ fallback → warning exit 0. actionlint ผ่าน
+- ข้อค้นพบจาก ai-eval (ยังไม่แก้ — รายงานเจ้าของ): (1) "ขอเมนูที่ไม่เผ็ด กินเผ็ดไม่ได้" ได้ 0 เมนู (fallback) แต่ "ขอเมนูที่ไม่เผ็ด" ได้ —
+  "กินเผ็ดไม่ได้" น่าจะถูกอ่านเป็นอยากได้เผ็ดชนกับข้อห้าม; (2) มังสวิรัติไม่มีกฎในแชต (ได้ ก๋วยเตี๋ยวเรือ / ยำมะม่วง);
+  (3) พิมพ์ "แพ้กุ้ง" ตัดแค่คำ กุ้ง ไม่รวมวัตถุดิบแฝง (ได้ แกงรัญจวน มีน้ำพริกกะปิ) — ตั้งในโปรไฟล์ตัดครบ;
+  โหมด fallback: "อยากกินไก่" ไม่บังคับ (ข้อจำกัด 3.1 ข้อ 2), ภาษาอังกฤษได้ 0 เมนู

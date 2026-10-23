@@ -25,6 +25,8 @@ PR เข้า main → CI ·  merge/push main → CI ผ่านทุก job
 | `deploy/export-seed.sh` | เครื่องเจ้าของ | สร้าง `database/seed/reference.sql.gz` ใหม่จาก DB ในเครื่อง |
 | `tests/smoke/smoke.sh` | Deploy workflow / เครื่องไหนก็ได้ | health + หน้าแรก + SPA route + `GET /api/tags` + `GET /api/recipes` (ไม่แตะ LLM) |
 | `tests/smoke/llm_none.py` | CI | backend `LLM_PROVIDER=none` ตอบผลวิเคราะห์ / แชต AI ด้วย template |
+| `tests/smoke/ai_check.py` | Deploy workflow | แชต guest 1 ข้อหลัง deploy — AI ตอบจริง (llm) ✅ / fallback ⚠️ warning (ไม่ทำให้ deploy fail) |
+| `tests/ai-eval/{run.py, cases.json}` + `.github/workflows/ai-eval.yml` | สั่งเอง | ประเมินแชต AI 10 ข้อกับเว็บจริง (ดู "ประเมิน AI") |
 | `docker-compose.dev.yml` | เครื่องเจ้าของ | ทดลองทั้งระบบแบบ container (build เอง) — ไม่ยุ่งกับ `docker-compose.yml` เดิม |
 
 ---
@@ -220,6 +222,24 @@ docker compose up -d backend
 docker compose exec backend wget -qO- http://100.75.70.33:11434/api/tags | head -c 200   # ollama: ตรวจว่าเห็นโมเดล
 ```
 โหมด ollama: โน้ตบุ๊กปิด/Ollama ล่ม → คำแนะนำและแชต AI ใช้ template อัตโนมัติ (ไม่ error) — เปิดกลับมาก็ใช้ LLM ได้เองไม่ต้องรีสตาร์ท
+
+### ประเมิน AI (Ollama บนโน้ตบุ๊ก)
+- **หลัง deploy ทุกครั้ง**: Deploy workflow ส่งแชต guest 1 ข้อ — Summary ของ run บอก ✅ AI ตอบจริง + เวลา หรือ ⚠️ warning ว่าใช้คำตอบสำรอง
+  (โน้ตบุ๊กปิด / `LLM_PROVIDER=none`) — ไม่ทำให้ deploy fail
+- **ประเมินเต็มชุด**: Actions → **AI eval** → Run workflow (ว่าง = `vars.APP_URL`) หรือในเครื่อง `python tests/ai-eval/run.py https://kinraidee.tech`
+  - 10 ข้อใน `tests/ai-eval/cases.json` (เผ็ด, ไม่เผ็ด, มังสวิรัติ, แพ้กุ้ง ทั้งพิมพ์บอกและตั้งในโปรไฟล์, ขอ 2/3 เมนู, เช้า+เย็น, นอกเรื่อง, อังกฤษ)
+    ตรวจด้วยโค้ด: จำนวนเมนู, tag/ชื่อ/วัตถุดิบ (จาก `GET /api/recipes/{id}`), `allergyMatches`, `offTopic`, มื้อใน `groups`, reply เป็นภาษาไทย
+  - Summary = ตาราง คำถาม | source | ผ่าน | เหตุผล | เวลา + จำนวนที่ AI ตอบจริง / ผ่านเกณฑ์ / เวลาเฉลี่ย
+  - ทุกข้อเป็น fallback = warning (ประเมิน AI ไม่ได้รอบนั้น) · มีข้อไม่ผ่าน = run ล้ม
+  - สมัครบัญชีทดสอบใหม่ทุกครั้ง `aieval<สุ่ม>` / `aieval_<สุ่ม>@example.com` (@example.com ไม่นับในหน้าแอดมิน) ใช้โควตาแชตของบัญชีนั้น 10 จาก 30/วัน
+- **ลบบัญชีทดสอบ** (ไม่มี API ลบบัญชี — likes/ประวัติแชต/ผลวิเคราะห์ลบตาม ON DELETE CASCADE; ตัวนับโควตาไม่มี FK จึงลบเอง):
+  ```bash
+  cd ~/app && docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+  DELETE FROM ai_chat_usage WHERE subject_type = 'USER' AND subject_key IN (SELECT id::text FROM users WHERE username LIKE 'aieval%' AND email LIKE 'aieval\_%@example.com');
+  DELETE FROM users WHERE username LIKE 'aieval%' AND email LIKE 'aieval\_%@example.com';
+  SQL
+  ```
+  (ท้ายรายงานของแต่ละรอบมีคำสั่งลบเฉพาะบัญชีของรอบนั้นด้วย)
 
 ### อื่น ๆ
 - **log**: `docker compose logs -f --tail=200 backend` (จำกัด 10MB × 3 ไฟล์ต่อ service)
