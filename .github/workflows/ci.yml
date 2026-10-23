@@ -150,7 +150,14 @@ jobs:
           cache-dependency-path: scraper/requirements.txt
 
       - run: pip install -r scraper/requirements.txt
+      # เครื่องมือรูปอ่านชั้นทับของแอดมินผ่าน scraper/db.py ซึ่งต้องมี DB_URL/DB_USERNAME ใน backend/.env (ไม่มีไฟล์ = SystemExit
+      # ที่ except Exception จับไม่ได้). ใส่แค่ชื่อ DB/ผู้ใช้ (ไม่มี secret) + container ที่ไม่มีอยู่ → docker exec ล้ม → ใช้รายการจากไฟล์
+      # เหมือนรันในเครื่องตอน DB ปิด
+      - name: backend/.env จำลอง (ไม่มี DB)
+        run: printf 'DB_URL=jdbc:postgresql://localhost:5432/mealrec\nDB_USERNAME=mealrec_user\n' > backend/.env
       - run: python -m unittest discover -s scraper/tests -t .
+        env:
+          MEALREC_PG_CONTAINER: ci-no-such-container
 
   docker:
     name: Docker build (${{ matrix.service }})

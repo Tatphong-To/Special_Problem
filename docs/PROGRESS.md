@@ -2457,3 +2457,13 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   deploy แรกพัง (ไม่มี last_good) = fail + log; ดี = mark-good; smoke ไม่ผ่าน → rollback; backend ไม่ healthy → rollback; up ด้วยมือ
 - [Ollama ล่ม — วัดจริง] provider=ollama + โฮสต์ไม่ตอบ (timeout): แชต AI 200 fallback ใน ~10.3 วิ (connect timeout 5 วิ × 2 ครั้ง);
   connection refused: ~0.3 วิ; warm-up ไม่บล็อกการเริ่ม (healthy 11 วิ)
+
+## 2026-10-23 (CI scraper ล้ม: ModuleNotFoundError PIL)
+- [scraper/requirements.txt] — ตรวจ import ทุกไฟล์ใน scraper/ (รวม tests, ด้วย ast) เทียบ requirements: ขาด Pillow (PIL — เครื่องมือรูปเมนู + เทสต์ 5 ไฟล์);
+  ตัวอื่นครบ (bs4 ใช้ html.parser ของ stdlib, pandas engine openpyxl มีแล้ว). ปักเวอร์ชันทุกตัวตาม pip freeze ของ .venv (pillow 12.3.0 ฯลฯ)
+- [.github/workflows/ci.yml job scraper] — หลังมี Pillow ยังล้ม 23 ข้อบน Linux: เครื่องมือรูปเรียก common.admin_overrides()/admin_settings()
+  → scraper/db.target() อ่าน DB_URL/DB_USERNAME จาก backend/.env; ไม่มีไฟล์ = SystemExit ซึ่ง `except Exception` (ตั้งใจให้ "ต่อ DB ไม่ได้ → {}")
+  จับไม่ได้. แก้ที่ CI (ไม่แตะโค้ด): เขียน backend/.env จำลองแค่ DB_URL/DB_USERNAME + MEALREC_PG_CONTAINER ที่ไม่มีอยู่ → docker exec ล้ม
+  → DatabaseError → ใช้รายการจากไฟล์ (เหมือนในเครื่องตอน DB ปิด). ข้อบกพร่องจริงในโค้ด (SystemExit) รายงานเจ้าของแล้ว ยังไม่แก้
+- ทดสอบ: venv ใหม่ว่าง Python 3.14 (Windows) 86/86; python:3.13-slim (Linux, ไฟล์จาก git archive HEAD เหมือน CI checkout) ไม่มี .env = 23 error,
+  มี .env จำลอง = 86/86
