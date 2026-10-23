@@ -13,7 +13,8 @@ import java.util.regex.Pattern;
  *   <li>วลีบอกเวลา (timing-phrase-patterns เช่น "หลังข้าว", "ก่อนกินข้าว") ถูกลบก่อน — ไม่ใช่สิ่งที่อยากกิน</li>
  *   <li>จำนวน: ตัวเลข/เลขไทย/คำ ต้องอยู่คู่กับหน่วย (เมนู อย่าง จาน ตัวเลือก แบบ) หรือหลัง "ขออีก" — "50 บาท", "3 วัน" ไม่นับ</li>
  *   <li>คำปฏิเสธ ("ไม่กินหมู", "ไม่เผ็ด", "แพ้กุ้ง") → ข้อห้าม แล้วลบช่วงนั้นออกก่อนหาเงื่อนไขบวก;
- *       คำใน allergy-negations ("แพ้") → อาหารที่แพ้ตาม allergens.yml ด้วย (allergenKeys — ตัดวัตถุดิบแฝงเหมือนโปรไฟล์)</li>
+ *       คำใน allergy-negations ("แพ้") → อาหารที่แพ้ตาม allergens.yml ด้วย (allergenKeys — ตัดวัตถุดิบแฝงเหมือนโปรไฟล์);
+ *       คำปฏิเสธท้ายวลี (negation-suffixes: "กินเผ็ดไม่ได้") → ข้อห้ามของคำก่อนหน้า; ข้อความเดียวทั้งขอและห้าม → ห้ามชนะ</li>
  *   <li>วัตถุดิบ/เมนู (ยาวก่อน) → มื้อ → ความชอบ (คำพ้อง)</li>
  *   <li>มื้อ: เก็บทุกมื้อตามลำดับที่พิมพ์ (คำมื้อมีเว้นวรรคแทรกได้, คำยืนเดี่ยวเช่น "กลาง", "ทั้งวัน" = เช้า+กลางวัน+เย็น);
  *       หลายมื้อ → count = จำนวนต่อมื้อ ไม่เกิน max-count-per-meal. คำสะกดผิดที่พบบ่อยแก้ก่อนแปลง (typo-fixes)</li>
@@ -42,6 +43,7 @@ public class ConditionParser {
     private final List<String> vocabulary;              // วัตถุดิบ/เมนู เรียงยาว → สั้น
     private final List<Map.Entry<String, String>> prefWords;   // คำ → key เรียงยาว → สั้น
     private final List<String> negations;
+    private final List<String> suffixes;                // negation-suffixes ยาว → สั้น
     private final List<Map.Entry<String, String>> categoryWords;   // คำ → key (ขอประเภทนั้น) เรียงยาว → สั้น
     private final List<Map.Entry<String, String>> allowWords;      // คำ → key (ปลดล็อกอย่างเดียว)
     private final Pattern countPattern;
@@ -79,6 +81,7 @@ public class ConditionParser {
         pw.sort(Comparator.comparingInt((Map.Entry<String, String> e) -> -e.getKey().length()));
         this.prefWords = pw;
         this.negations = p.negationPrefixes().stream().sorted(byLengthDesc()).toList();
+        this.suffixes = p.negationSuffixes().stream().sorted(byLengthDesc()).toList();
         List<Map.Entry<String, String>> cw = new ArrayList<>(), aw = new ArrayList<>();
         p.menuCategories().forEach(cat -> {
             cat.words().forEach(w -> cw.add(Map.entry(w.toLowerCase(Locale.ROOT), cat.key())));
@@ -193,6 +196,28 @@ public class ConditionParser {
         if (r.count == null && p.broadCountPhrases().stream().anyMatch(text::contains)) r.broad = true;
         if (!r.continuation && p.continuePhrases().stream().anyMatch(ph -> text.startsWith(ph))) r.continuation = true;
 
+        // คำปฏิเสธท้ายวลี ("กินเผ็ดไม่ได้") → ข้อห้ามของคำก่อนหน้า; ทำก่อน prefix — คำว่า "ไม่" ในนั้นถูกลบแล้ว
+        for (String suf : suffixes) {
+            int from = 0, at;
+            while ((at = t.indexOf(suf, from)) >= 0) {
+                int after = at + suf.length();
+                if (!atClauseEnd(t, after)) {   // "ไม่ได้กินหมูมานาน" ไม่ใช่คำปฏิเสธท้ายวลี
+                    from = after;
+                    continue;
+                }
+                int start = Math.max(0, at - NEGATION_WINDOW);
+                for (int i = at - 1; i >= start; i--) {
+                    if (CLAUSE_END.matcher(String.valueOf(t.charAt(i))).matches()) {
+                        start = i + 1;
+                        break;
+                    }
+                }
+                // ไม่มีอะไรให้ปฏิเสธข้างหน้า ("ไม่ได้อยากกินหมู") → ไม่ใช่คำปฏิเสธท้ายวลี ปล่อยให้ prefix ตรวจต่อ
+                if (excludeIn(t.substring(start, at), r)) blank(t, start, after);
+                from = after;
+            }
+        }
+
         // คำปฏิเสธ → ข้อห้าม แล้วลบช่วงนั้น
         for (String neg : negations) {
             int from = 0, at;
@@ -217,35 +242,7 @@ public class ConditionParser {
                         found = true;
                     }
                 }
-                String rest = clause;
-                for (String w : vocabulary) {
-                    if (rest.contains(w)) {
-                        r.excl.add(w);
-                        rest = rest.replace(w, " ");
-                        found = true;
-                    }
-                }
-                for (Map.Entry<String, String> pw : prefWords) {
-                    if (rest.contains(pw.getKey())) {
-                        r.exclPref.add(pw.getValue());
-                        rest = rest.replace(pw.getKey(), " ");
-                        found = true;
-                    }
-                }
-                for (Map.Entry<String, String> cw : categoryWords) {   // "ไม่เอาเครื่องดื่ม" → ไม่ปลดล็อก (และยกเลิกที่เคยขอ)
-                    if (rest.contains(cw.getKey())) {
-                        r.exclCats.add(cw.getValue());
-                        rest = rest.replace(cw.getKey(), " ");
-                        found = true;
-                    }
-                }
-                for (Map.Entry<String, String> aw : allowWords) {   // "ไม่เอาไอติม" → ไม่ปลดล็อก
-                    if (rest.contains(aw.getKey())) {
-                        r.exclCats.add(aw.getValue());
-                        rest = rest.replace(aw.getKey(), " ");
-                        found = true;
-                    }
-                }
+                found |= excludeIn(clause, r);
                 if (found) blank(t, at, end);
                 from = Math.max(at + 1, found ? end : at + neg.length());
             }
@@ -285,6 +282,9 @@ public class ConditionParser {
                 blank(t, i, i + pw.getKey().length());
             }
         }
+        // ข้อความเดียวกันทั้งขอและไม่เอาสิ่งเดียวกัน ("ไม่เผ็ด … กินเผ็ดไม่ได้") → ข้อห้ามชนะ (ข้ามข้อความ apply() ทำอยู่แล้ว)
+        r.prefs.removeAll(r.exclPref);
+        r.incl.removeAll(r.excl);
         r.food = r.hasPositive() || !r.excl.isEmpty() || !r.exclPref.isEmpty() || !r.allergenKeys.isEmpty()
                 || p.foodWords().stream().anyMatch(text::contains);
         return r;
@@ -339,6 +339,48 @@ public class ConditionParser {
             if (n.prefix().equals(neg) && n.words().stream().anyMatch(before::endsWith)) return true;
         }
         return false;
+    }
+
+    /** วลีในขอบเขตของคำปฏิเสธ → ข้อห้าม (วัตถุดิบ/เมนู, ความชอบ, ประเภทเมนู) — เจออย่างน้อย 1 อย่าง = true */
+    private boolean excludeIn(String clause, Parsed r) {
+        boolean found = false;
+        String rest = clause;
+        for (String w : vocabulary) {
+            if (rest.contains(w)) {
+                r.excl.add(w);
+                rest = rest.replace(w, " ");
+                found = true;
+            }
+        }
+        for (Map.Entry<String, String> pw : prefWords) {
+            if (rest.contains(pw.getKey())) {
+                r.exclPref.add(pw.getValue());
+                rest = rest.replace(pw.getKey(), " ");
+                found = true;
+            }
+        }
+        for (Map.Entry<String, String> cw : categoryWords) {   // "ไม่เอาเครื่องดื่ม" → ไม่ปลดล็อก (และยกเลิกที่เคยขอ)
+            if (rest.contains(cw.getKey())) {
+                r.exclCats.add(cw.getValue());
+                rest = rest.replace(cw.getKey(), " ");
+                found = true;
+            }
+        }
+        for (Map.Entry<String, String> aw : allowWords) {   // "ไม่เอาไอติม" → ไม่ปลดล็อก
+            if (rest.contains(aw.getKey())) {
+                r.exclCats.add(aw.getValue());
+                rest = rest.replace(aw.getKey(), " ");
+                found = true;
+            }
+        }
+        return found;
+    }
+
+    /** ตำแหน่ง i เป็นท้ายวลี: จบข้อความ / เว้นวรรค / เครื่องหมาย หรือขึ้นต้นด้วยคำใน negation-suffix-ends (ครับ นะ เลย ขอ …) */
+    private boolean atClauseEnd(StringBuilder t, int i) {
+        if (i >= t.length() || CLAUSE_END.matcher(String.valueOf(t.charAt(i))).matches()) return true;
+        String after = t.substring(i);
+        return p.negationSuffixEnds().stream().anyMatch(after::startsWith);
     }
 
     /** คำปฏิเสธที่ตำแหน่ง at ตามด้วยคำใน negation-not-before (ข้ามเว้นวรรค) — ไม่นับ ("ไม่" ใน "ไม่แพ้กุ้ง") */

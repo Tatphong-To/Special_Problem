@@ -434,4 +434,41 @@ class ConditionParserTest {
         assertThat(c.notices()).isEmpty();   // ข้อความแจ้งเฉพาะข้อความที่พิมพ์ (ไม่ซ้ำทุกคำตอบ)
         assertThat(P.parse("ฉันแพ้กุ้ง", List.of()).allergenKeys()).isEmpty();   // parser ไม่มี allergens → ตัดแค่คำ
     }
+
+    // ---------------- คำปฏิเสธท้ายวลี ("กินเผ็ดไม่ได้") ----------------
+
+    @Test
+    void suffixNegationExcludes() {
+        Conditions c = c("กินเผ็ดไม่ได้");
+        assertThat(c.excludePreferenceKeys()).containsExactly("spicy");
+        assertThat(c.preferenceKeys()).isEmpty();
+        assertThat(c.foodRelated()).isTrue();
+        assertThat(c("กินเผ็ดไม่ไหวครับ").excludePreferenceKeys()).containsExactly("spicy");
+        assertThat(c("เผ็ดไม่ค่อยได้ ขอกับข้าวหน่อย").excludePreferenceKeys()).containsExactly("spicy");
+        Conditions pork = c("กินหมูไม่ได้ ขอเมนูไก่");
+        assertThat(pork.excludeKeywords()).contains("หมู");
+        assertThat(pork.includeKeywords()).contains("ไก่").doesNotContain("หมู");
+        Conditions glued = c("กินหมูไม่ได้ขอเมนูไก่");   // ไม่มีเว้นวรรค: "ขอ" ปิดวลี → ไก่ ยังเป็นสิ่งที่ขอ
+        assertThat(glued.excludeKeywords()).contains("หมู").doesNotContain("ไก่");
+        assertThat(glued.includeKeywords()).contains("ไก่");
+    }
+
+    @Test
+    void requestAndRefusalInOneMessage_refusalWins() {
+        Conditions c = c("ขอเมนูที่ไม่เผ็ด กินเผ็ดไม่ได้");
+        assertThat(c.excludePreferenceKeys()).containsExactly("spicy");
+        assertThat(c.preferenceKeys()).isEmpty();
+    }
+
+    @Test
+    void notASuffixNegation() {
+        Conditions longAgo = c("ไม่ได้กินหมูมานาน อยากกินหมู");
+        assertThat(longAgo.excludeKeywords()).isEmpty();
+        assertThat(longAgo.includeKeywords()).contains("หมู");
+        Conditions cannotCook = c("ทำอาหารไม่เป็น ขอเมนูง่ายๆ");
+        assertThat(cannotCook.excludeKeywords()).isEmpty();
+        assertThat(cannotCook.excludePreferenceKeys()).isEmpty();
+        assertThat(c("ไม่เป็นไร ขอเมนูผัดหน่อย").excludePreferenceKeys()).isEmpty();
+        assertThat(c("ไม่ได้อยากกินหมู").excludeKeywords()).contains("หมู");   // ไม่ได้อยาก… = ไม่เอา (prefix เดิม)
+    }
 }

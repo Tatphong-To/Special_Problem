@@ -60,7 +60,9 @@ public record AiRecommendProperties(
         List<String> replyNegationWords,
         NonMealRequest nonMealRequest,
         List<String> allergyNegations,
-        List<NegationNotAfter> negationNotBefore
+        List<NegationNotAfter> negationNotBefore,
+        List<String> negationSuffixes,
+        List<String> negationSuffixEnds
 ) {
     public AiRecommendProperties {
         includeExceptions = includeExceptions == null ? List.of() : includeExceptions;
@@ -80,6 +82,8 @@ public record AiRecommendProperties(
         replyNegationWords = replyNegationWords == null ? List.of() : replyNegationWords;
         allergyNegations = allergyNegations == null ? List.of() : allergyNegations;
         negationNotBefore = negationNotBefore == null ? List.of() : negationNotBefore;
+        negationSuffixes = negationSuffixes == null ? List.of() : negationSuffixes;
+        negationSuffixEnds = negationSuffixEnds == null ? List.of() : negationSuffixEnds;
         nonMealRequest = nonMealRequest == null ? new NonMealRequest(null, null, null) : nonMealRequest;
         for (String regex : timingPhrasePatterns) {
             try {

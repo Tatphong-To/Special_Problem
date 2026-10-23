@@ -134,6 +134,12 @@
       "ปลายข้าว",
       "ปลายช้อน",
       "ปีกปลาย"
+    ],
+    "pork_words": [
+      "หมู"
+    ],
+    "shrimp_name_words": [
+      "กุ้ง"
     ]
   },
   "cases": [
@@ -158,6 +164,29 @@
         "no_recipe": {
           "tags": "spicy_tags",
           "name_words": "spicy_name_words"
+        }
+      }
+    },
+    {
+      "id": "not_pork_suffix",
+      "message": "กินหมูไม่ได้ ขอกับข้าว 2 เมนู",
+      "expect": {
+        "recipes": 2,
+        "thai_reply": true,
+        "no_recipe": {
+          "name_words": "pork_words"
+        }
+      }
+    },
+    {
+      "id": "ate_long_ago",
+      "message": "ไม่ได้กินกุ้งมานาน ขอเมนูกุ้งหน่อย",
+      "expect": {
+        "min_recipes": 1,
+        "thai_reply": true,
+        "any_recipe": {
+          "name_words": "shrimp_name_words",
+          "ingredient_words": "shrimp_name_words"
         }
       }
     },
