@@ -2467,3 +2467,15 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   → DatabaseError → ใช้รายการจากไฟล์ (เหมือนในเครื่องตอน DB ปิด). ข้อบกพร่องจริงในโค้ด (SystemExit) รายงานเจ้าของแล้ว ยังไม่แก้
 - ทดสอบ: venv ใหม่ว่าง Python 3.14 (Windows) 86/86; python:3.13-slim (Linux, ไฟล์จาก git archive HEAD เหมือน CI checkout) ไม่มี .env = 23 error,
   มี .env จำลอง = 86/86
+
+## 2026-10-24 (ชื่อแท็บ + ไอคอนเว็บ KinRaiDee)
+- [frontend/public/{favicon.ico, favicon-32x32.png, apple-touch-icon.png, icon-192.png, icon-512.png}] — สร้างจากโลโก้ใน navbar
+  public/images/main/logo.png (800×800 เส้นขาวบนพื้น #6E1E1E): favicon (16/32/48 ใน .ico) + 32px = วงกลมโปร่งใสรอบนอก ครอป 700px รอบกลางเนื้อโลโก้
+  (640 ตัด K/ee) + MaxFilter ให้เส้นขาวหนาขึ้นตอนเล็ก; apple-touch/192/512 = สี่เหลี่ยมเต็มพื้นแดง (iOS/Android มนมุมเอง) เนื้อโลโก้ ~75% อยู่กลาง.
+  16px เห็นเป็นวงกลมแดงมีเส้นขาวจาง ๆ (โลโก้รายละเอียดเยอะ) — 32/48 ยังเห็นจาน/ช้อนและคำ KinRaiDee
+- [frontend/src/index.html] — lang="th", title "KinRaiDee — มื้อนี้กินไรดี", meta description, theme-color #6E1E1E (สีหลัก 68 จุดใน src),
+  link icon / apple-touch-icon, og:* (og:image = https://kinraidee.tech/icon-512.png แบบ absolute — LINE/Facebook ต้องการ URL เต็ม)
+- [frontend/src/app/app.routes.ts, pages/admin/admin.routes.ts] — เดิมไม่มี title ต่อหน้า → เพิ่ม title ทุก route ที่แสดงหน้า "<ชื่อหน้า> | KinRaiDee"
+  ตามเมนู navbar (หน้าหลัก/แนะนำ/วิเคราะห์/ประวัติ) + sidebar โปรไฟล์ (บัญชีของฉัน/Dashboard) + data.title ของหน้าแอดมิน (+ "(ผู้ดูแลระบบ)")
+- ทดสอบ: ng build ผ่าน (budget warning เดิม — initial +1.4 kB), npm run lint 0 error / 43 warning เท่าเดิม, ng test 11/11;
+  Playwright บน docker-compose.dev.yml: ชื่อแท็บเปลี่ยนตาม route 9 หน้า, ไฟล์ไอคอนทั้ง 5 ตอบ 200
