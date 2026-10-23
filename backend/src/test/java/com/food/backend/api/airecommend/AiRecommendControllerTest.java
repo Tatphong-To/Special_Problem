@@ -86,7 +86,7 @@ class AiRecommendControllerTest {
             prompts.add(p);
             String ask = p.path("คำขอ").asText();
             // อาหารที่แพ้: LLM ล่ม (→ fallback) / เอ่ยชื่อเมนูที่ถูกตัด / เอ่ยวัตถุดิบที่แพ้ — ต้องไม่หลุดถึงผู้ใช้
-            if (ask.contains("ทดสอบสำรอง")) throw new LlmClient.LlmException("down");
+            if (ask.contains("ทดสอบสำรอง") || ask.contains("fallback please")) throw new LlmClient.LlmException("down");
             if (p.has("เมนูที่เลือกแล้ว") && ask.contains("ทดสอบเอ่ยกะปิ")) return "{\"reply\":\"ทุกมื้อใส่กะปิหอม ๆ อร่อยแน่นอน\"}";
             if (ask.contains("ทดสอบเอ่ยเมนูแพ้")) {
                 return json.writeValueAsString(Map.of("offTopic", false, "recipeIds", List.of(1), "reply", "ลอง" + mentionMenu + "ดูนะ อร่อยมาก"));
@@ -657,5 +657,26 @@ class AiRecommendControllerTest {
         JsonNode later = chat(null, null, Map.of("message", "ขอกับข้าว 3 เมนู", "mode", "new",
                 "history", List.of(Map.of("role", "user", "text", "ฉันกินมังสวิรัตินะ"))), 200);
         ids(later).forEach(id -> assertThat(pb.violatesDiet(menus.get(UUID.fromString(id)), "vegetarian")).isFalse());
+    }
+
+    // ---------------- ภาษาอังกฤษ ----------------
+
+    @Test
+    void englishGetsOneBroadMenuWithThaiFirstNotice() throws Exception {
+        String notice = props.latinNotice();
+        JsonNode llm = guest("Can you recommend something for dinner?");
+        assertThat(llm.get("source").asText()).isEqualTo("llm");
+        assertThat(ids(llm)).hasSize(1);
+        assertThat(llm.get("offTopic").asBoolean()).isFalse();
+        assertThat(llm.get("notices").toString()).contains(notice);
+
+        // LLM ล่ม: เดิมเป็นนอกเรื่อง 0 เมนู → ตอนนี้ 1 เมนู + แจ้ง
+        JsonNode fb = guest("Please recommend any dish, fallback please");
+        assertThat(fb.get("source").asText()).isEqualTo("fallback");
+        assertThat(ids(fb)).hasSize(1);
+        assertThat(fb.get("notices").toString()).contains(notice);
+
+        // ข้อความภาษาไทยไม่แจ้ง
+        assertThat(guest("ขอกับข้าวหน่อย").get("notices").toString()).doesNotContain(notice);
     }
 }

@@ -145,6 +145,8 @@ def evaluate(case, status, r, took, sets, details):
             why.append(f"reply ไม่ใช่ภาษาไทย (ไทย {th} / ละติน {la} ตัว)")
         if CJK.search(reply):
             why.append("reply มีอักษร CJK")
+    if "notice_contains" in exp and exp["notice_contains"] not in " ".join(r.get("notices") or []):
+        why.append(f"ไม่มีข้อความแจ้ง \"{exp['notice_contains']}\"")
     if "meals" in exp:
         got = sorted(g.get("meal") for g in r.get("groups") or [] if g.get("recipes"))
         if got != sorted(exp["meals"]):

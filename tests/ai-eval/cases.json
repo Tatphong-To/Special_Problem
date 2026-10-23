@@ -7,6 +7,7 @@
     "  recipes: จำนวนเมนูพอดี · min_recipes: อย่างน้อย · off_topic: true/false · thai_reply: reply เป็นภาษาไทย",
     "  any_recipe / all_recipes / no_recipe: {tags: <set>, name_words: <set>, ingredient_words: <set>} — เมนูตรงถ้าเจอข้อใดข้อหนึ่ง",
     "    except: <set> — วลีที่ไม่นับ ลบออกก่อนเทียบชื่อ/วัตถุดิบ (เหมือน except ใน allergens.yml)",
+    "  notice_contains: ข้อความที่ต้องอยู่ใน notices ของคำตอบ",
     "    (tags = แท็กของเมนู, name_words = คำในชื่อเมนู, ingredient_words = คำในชื่อวัตถุดิบจาก GET /api/recipes/{id})",
     "  no_allergy_matches: allergyMatches ของหน้ารายละเอียดเมนูว่าง (ใช้คู่กับ profile_allergies)",
     "  meals: ชุด key ของ groups (คำขอหลายมื้อ)",
@@ -417,8 +418,9 @@
       "id": "english",
       "message": "Can you recommend a spicy Thai dish for dinner?",
       "expect": {
-        "min_recipes": 1,
-        "thai_reply": true
+        "recipes": 1,
+        "thai_reply": true,
+        "notice_contains": "รองรับคำขอภาษาไทยเป็นหลัก"
       }
     }
   ]

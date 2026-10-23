@@ -47,6 +47,14 @@ public record Conditions(Set<String> preferenceKeys, Set<String> includeKeywords
         return meals.size() > 1;
     }
 
+    /** ขอเมนูแบบกว้าง 1 เมนู (ข้อความที่กฎแปลงไม่ได้ เช่นภาษาอังกฤษ) + ข้อความแจ้ง */
+    public Conditions broadFoodRequest(String notice) {
+        List<String> n = new java.util.ArrayList<>(notices);
+        if (notice != null && !notice.isBlank()) n.add(notice);
+        return new Conditions(preferenceKeys, includeKeywords, excludeKeywords, excludePreferenceKeys, mealTime, 1, unsupported,
+                true, List.copyOf(n), categories, allowedCategories, meals, allergenKeys, diets);
+    }
+
     /** เงื่อนไขเดียวกันแต่เหลือมื้อเดียว (ใช้คัดเมนูของมื้อนั้นในคำขอหลายมื้อ / "ขอเมนูอื่น" ของมื้อนั้น) */
     public Conditions forMeal(String meal) {
         return new Conditions(preferenceKeys, includeKeywords, excludeKeywords, excludePreferenceKeys, meal, count, unsupported,

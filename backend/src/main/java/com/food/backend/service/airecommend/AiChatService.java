@@ -41,6 +41,16 @@ public class AiChatService {
     public static final String LIMIT_CODE = "AI_CHAT_LIMIT";
     public static final String LIMIT_MESSAGE = "วันนี้ถามครบแล้ว กลับมาใหม่พรุ่งนี้นะ";
     static final String NO_MATCH_REPLY = "ยังไม่พบเมนูที่ตรงกับที่ขอเลย ลองเปลี่ยนหรือลดเงื่อนไขดูนะ";
+    private static final java.util.regex.Pattern LATIN = java.util.regex.Pattern.compile("[A-Za-z]");
+    private static final java.util.regex.Pattern THAI_CHAR = java.util.regex.Pattern.compile("[\u0E00-\u0E7F]");
+
+    /** อักษรละตินเป็นส่วนใหญ่ (≥ 3 ตัว และมากกว่าอักษรไทย 2 เท่า) — "Can you recommend…" ใช่, "ขอเมนู KFC" ไม่ใช่ */
+    static boolean mostlyLatin(String msg) {
+        if (msg == null) return false;
+        long latin = LATIN.matcher(msg).results().count();
+        long thai = THAI_CHAR.matcher(msg).results().count();
+        return latin >= 3 && latin > thai * 2;
+    }
     /** ไม่พบเพราะอาหารที่แพ้ (ถ้าไม่ตัดจะเจอ) — %s = อาหารที่แพ้ที่เป็นสาเหตุ ไม่เกิน 3 รายการ */
     static final String ALLERGY_REASON = "เมนูที่ตรงกับที่ขอมี%sซึ่งคุณระบุว่าแพ้";
     static final String ALLERGY_REPLY = ALLERGY_REASON + " ลองบอกความต้องการแบบอื่นดูนะ";
@@ -203,7 +213,9 @@ public class AiChatService {
                 && nonMealRequest(props.nonMealRequest(), recommendable.hiddenPreferences(), parsed)) {
             return nonMealReply(parsed, more, started);
         }
-        Conditions c = withoutHiddenPreferences(parsed);
+        Conditions visible = withoutHiddenPreferences(parsed);
+        // ภาษาอังกฤษที่กฎภาษาไทยแปลงไม่ได้ → แนะนำกว้าง ๆ 1 เมนู + แจ้งว่ารองรับภาษาไทยเป็นหลัก (เดิม fallback = นอกเรื่อง 0 เมนู)
+        Conditions c = !more && !visible.foodRelated() && mostlyLatin(msg) ? visible.broadFoodRequest(props.latinNotice()) : visible;
         // หลายมื้อ → เลือกแยกต่อมื้อ; "ขอเมนูอื่น" ของมื้อเดียว → เฉพาะมื้อนั้น
         List<String> perMeal = null;
         if (more && meal != null && !meal.isBlank()) {

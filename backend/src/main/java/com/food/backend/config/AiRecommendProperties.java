@@ -66,7 +66,8 @@ public record AiRecommendProperties(
         List<Diet> diets,
         int dietFewMenus,
         String dietFewNotice,
-        String dietDataNotice
+        String dietDataNotice,
+        String latinNotice
 ) {
     public AiRecommendProperties {
         includeExceptions = includeExceptions == null ? List.of() : includeExceptions;
@@ -91,6 +92,7 @@ public record AiRecommendProperties(
         diets = diets == null ? List.of() : diets;
         dietFewNotice = dietFewNotice == null ? "" : dietFewNotice;
         dietDataNotice = dietDataNotice == null ? "" : dietDataNotice;
+        latinNotice = latinNotice == null ? "" : latinNotice;
         nonMealRequest = nonMealRequest == null ? new NonMealRequest(null, null, null) : nonMealRequest;
         for (String regex : timingPhrasePatterns) {
             try {
