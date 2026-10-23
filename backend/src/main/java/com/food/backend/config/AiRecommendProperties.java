@@ -62,7 +62,11 @@ public record AiRecommendProperties(
         List<String> allergyNegations,
         List<NegationNotAfter> negationNotBefore,
         List<String> negationSuffixes,
-        List<String> negationSuffixEnds
+        List<String> negationSuffixEnds,
+        List<Diet> diets,
+        int dietFewMenus,
+        String dietFewNotice,
+        String dietDataNotice
 ) {
     public AiRecommendProperties {
         includeExceptions = includeExceptions == null ? List.of() : includeExceptions;
@@ -84,6 +88,9 @@ public record AiRecommendProperties(
         negationNotBefore = negationNotBefore == null ? List.of() : negationNotBefore;
         negationSuffixes = negationSuffixes == null ? List.of() : negationSuffixes;
         negationSuffixEnds = negationSuffixEnds == null ? List.of() : negationSuffixEnds;
+        diets = diets == null ? List.of() : diets;
+        dietFewNotice = dietFewNotice == null ? "" : dietFewNotice;
+        dietDataNotice = dietDataNotice == null ? "" : dietDataNotice;
         nonMealRequest = nonMealRequest == null ? new NonMealRequest(null, null, null) : nonMealRequest;
         for (String regex : timingPhrasePatterns) {
             try {
@@ -116,6 +123,22 @@ public record AiRecommendProperties(
     }
 
     /** คำปฏิเสธ prefix ไม่นับเมื่อข้อความก่อนหน้าลงท้ายด้วยคำใน words (เช่น เบื่อ ← "ไม่เบื่อ", "ไม่เคยเบื่อ") */
+    /**
+     * อาหารตามหลักการกิน (มังสวิรัติ / เจ): words/patterns = คำในข้อความ, exclude-words/except = วัตถุดิบที่ห้าม (หลังลบ except),
+     * includes = key ของ diet อื่นที่ห้ามด้วย (เจ ⊃ มังสวิรัติ), exclude-names = ชื่อเมนูสั้นที่ตัด (ข้อมูลวัตถุดิบไม่ครบ)
+     */
+    public record Diet(String key, String label, List<String> words, List<String> patterns, List<String> includes,
+                       List<String> excludeWords, List<String> except, List<String> excludeNames) {
+        public Diet {
+            words = words == null ? List.of() : words;
+            patterns = patterns == null ? List.of() : patterns;
+            includes = includes == null ? List.of() : includes;
+            excludeWords = excludeWords == null ? List.of() : excludeWords;
+            except = except == null ? List.of() : except;
+            excludeNames = excludeNames == null ? List.of() : excludeNames;
+        }
+    }
+
     public record NegationNotAfter(String prefix, List<String> words) {
         public NegationNotAfter {
             words = words == null ? List.of() : words;

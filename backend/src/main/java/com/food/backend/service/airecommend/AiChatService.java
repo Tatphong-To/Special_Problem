@@ -372,7 +372,7 @@ public class AiChatService {
         hidden.forEach(prefs::remove);
         return new Conditions(Set.copyOf(prefs), c.includeKeywords(), c.excludeKeywords(), c.excludePreferenceKeys(),
                 c.mealTime(), c.count(), c.unsupported(), c.foodRelated(), c.notices(), c.categories(), c.allowedCategories(),
-                c.meals(), c.allergenKeys());
+                c.meals(), c.allergenKeys(), c.diets());
     }
 
     private Reply nonMealReply(Conditions c, boolean more, long started) {

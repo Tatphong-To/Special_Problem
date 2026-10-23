@@ -4,6 +4,7 @@ import com.food.backend.config.AiRecommendProperties;
 import com.food.backend.config.AiRecommendProperties.MenuCategory;
 import com.food.backend.domain.preference.FoodPreference;
 import com.food.backend.service.airecommend.MenuIndex.Menu;
+import com.food.backend.service.recipe.TextRule;
 
 import java.util.*;
 import java.util.function.ToDoubleFunction;
@@ -39,6 +40,11 @@ public class PoolBuilder {
     private final Map<String, List<Pattern>> mealKeepPatterns = new java.util.concurrent.ConcurrentHashMap<>();
     private final List<Category> categories;
     private final Map<String, Set<String>> releases = new HashMap<>();
+    /** diet key → กฎวัตถุดิบที่ห้าม (ของตัวเอง + includes) */
+    private final Map<String, List<TextRule>> dietRules = new HashMap<>();
+    private final Map<String, String> dietLabels = new HashMap<>();
+    /** diet key → ชื่อเมนูสั้นที่ตัด (ของตัวเอง + includes) */
+    private final Map<String, List<String>> dietNames = new HashMap<>();
 
     public PoolBuilder(AiRecommendProperties p) {
         this.p = p;
@@ -48,6 +54,19 @@ public class PoolBuilder {
         p.preferenceNameExceptions().forEach(e -> prefNameExceptions.computeIfAbsent(e.key(), k -> new ArrayList<>())
                 .addAll(e.except().stream().map(PoolBuilder::lower).sorted(Comparator.comparingInt(String::length).reversed()).toList()));
         categories.stream().filter(cat -> !cat.releases().isEmpty()).forEach(cat -> releases.put(cat.key(), cat.releases()));
+        Map<String, AiRecommendProperties.Diet> diets = new HashMap<>();
+        p.diets().forEach(d -> diets.put(d.key(), d));
+        p.diets().forEach(d -> {
+            dietLabels.put(d.key(), d.label());
+            List<TextRule> rules = new ArrayList<>();
+            rules.add(new TextRule(d.excludeWords(), List.of(), d.except()));
+            d.includes().stream().map(diets::get).filter(Objects::nonNull)
+                    .forEach(i -> rules.add(new TextRule(i.excludeWords(), List.of(), i.except())));
+            dietRules.put(d.key(), List.copyOf(rules));
+            List<String> names = new ArrayList<>(d.excludeNames());
+            d.includes().stream().map(diets::get).filter(Objects::nonNull).forEach(i -> names.addAll(i.excludeNames()));
+            dietNames.put(d.key(), names.stream().map(TextRule::norm).filter(x -> !x.isEmpty()).toList());
+        });
     }
 
     public Pool build(Collection<Menu> menus, Conditions c, Collection<String> allergies,
@@ -65,6 +84,14 @@ public class PoolBuilder {
         List<Menu> allowed = menus.stream().filter(m -> !forbidden(m, c, allergies))
                 .filter(m -> !strict || inMeal(m, c.mealTime())).toList();
         List<String> notices = new ArrayList<>();
+        // diet: แจ้งเสมอว่าข้อมูลวัตถุดิบอาจไม่ครบ (ผงปรุงรส/น้ำซุปไม่ได้ห้าม) + เมนูเหลือน้อย → ผลอาจซ้ำ/ไม่ตรงทุกเงื่อนไข
+        if (!c.diets().isEmpty()) {
+            if (allowed.size() < p.dietFewMenus() && !p.dietFewNotice().isBlank()) {
+                c.diets().stream().map(dietLabels::get).filter(Objects::nonNull).sorted()
+                        .forEach(l -> notices.add(String.format(p.dietFewNotice(), l)));
+            }
+            if (!p.dietDataNotice().isBlank()) notices.add(p.dietDataNotice());
+        }
         Conditions cur = c;
         while (true) {
             List<Menu> cands = strongOnly(allowed, cur);
@@ -87,7 +114,21 @@ public class PoolBuilder {
         }
         for (String a : allergies) if (!a.isBlank() && m.text().contains(a.strip().toLowerCase(Locale.ROOT))) return true;
         for (String key : c.excludePreferenceKeys()) if (matchesPreference(m, key)) return true;
+        for (String d : c.diets()) if (violatesDiet(m, d)) return true;
         return lockedCategory(m, c);
+    }
+
+    /** เมนูขัดกับ diet: วัตถุดิบตัวใดตัวหนึ่ง หรือชื่อเมนูสั้น ตรงกฎที่ห้าม (ไม่ใช้ชื่อบทความ — "เนื้อละมุน" ในคำโปรยไม่ใช่เนื้อสัตว์) */
+    public boolean violatesDiet(Menu m, String diet) {
+        List<TextRule> rules = dietRules.getOrDefault(diet, List.of());
+        if (rules.isEmpty()) return false;
+        String name = TextRule.norm(m.shortName());
+        if (dietNames.getOrDefault(diet, List.of()).stream().anyMatch(name::contains)) return true;
+        for (TextRule r : rules) {
+            if (!name.isEmpty() && r.hits(name)) return true;
+            for (String ing : m.ingredients()) if (ing != null && r.hits(TextRule.norm(ing))) return true;
+        }
+        return false;
     }
 
     /** มีประเภทที่ยังล็อกอยู่ไหม — ประเภทที่มี releases ไม่ล็อกเอง แต่ถ้าปลดล็อกแล้วจะปลดประเภทใน releases ของเมนูนั้นด้วย */
@@ -244,7 +285,7 @@ public class PoolBuilder {
     private static Conditions with(Conditions c, Set<String> prefs, Set<String> incl, String meal) {
         return new Conditions(Set.copyOf(prefs), Set.copyOf(incl), c.excludeKeywords(), c.excludePreferenceKeys(), meal,
                 c.count(), c.unsupported(), c.foodRelated(), c.notices(), c.categories(), c.allowedCategories(),
-                meal == null ? List.of() : List.of(meal), c.allergenKeys());
+                meal == null ? List.of() : List.of(meal), c.allergenKeys(), c.diets());
     }
 
     private static Category compile(MenuCategory mc) {

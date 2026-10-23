@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
  *   <li>คำปฏิเสธ ("ไม่กินหมู", "ไม่เผ็ด", "แพ้กุ้ง") → ข้อห้าม แล้วลบช่วงนั้นออกก่อนหาเงื่อนไขบวก;
  *       คำใน allergy-negations ("แพ้") → อาหารที่แพ้ตาม allergens.yml ด้วย (allergenKeys — ตัดวัตถุดิบแฝงเหมือนโปรไฟล์);
  *       คำปฏิเสธท้ายวลี (negation-suffixes: "กินเผ็ดไม่ได้") → ข้อห้ามของคำก่อนหน้า; ข้อความเดียวทั้งขอและห้าม → ห้ามชนะ</li>
- *   <li>วัตถุดิบ/เมนู (ยาวก่อน) → มื้อ → ความชอบ (คำพ้อง)</li>
+ *   <li>วัตถุดิบ/เมนู (ยาวก่อน) → มื้อ → ความชอบ (คำพ้อง); อาหารมังสวิรัติ/เจ (diets) จากข้อความเต็ม — ข้อห้ามสะสมเหมือนอาหารที่แพ้</li>
  *   <li>มื้อ: เก็บทุกมื้อตามลำดับที่พิมพ์ (คำมื้อมีเว้นวรรคแทรกได้, คำยืนเดี่ยวเช่น "กลาง", "ทั้งวัน" = เช้า+กลางวัน+เย็น);
  *       หลายมื้อ → count = จำนวนต่อมื้อ ไม่เกิน max-count-per-meal. คำสะกดผิดที่พบบ่อยแก้ก่อนแปลง (typo-fixes)</li>
  *   <li>ประเภทเมนูที่ปกติไม่แนะนำ (เครื่องดื่ม ซอส ขนมขบเคี้ยว ...) ถูกปลดล็อกเมื่อพูดถึงเอง — words = ขอประเภทนั้น,
@@ -53,6 +53,7 @@ public class ConditionParser {
     private final List<MealPattern> allDayPatterns;
     private final List<Pattern> timingPhrases;          // timing-phrase-patterns
     private final AllergenMatcher allergens;            // null = ไม่แปลง "แพ้X" เป็นอาหารที่แพ้ (ตัดแค่คำ)
+    private final Map<String, List<Pattern>> dietPatterns = new LinkedHashMap<>();
 
     public ConditionParser(AiRecommendProperties p, Collection<String> extraVocabulary) {
         this(p, extraVocabulary, null);
@@ -61,6 +62,7 @@ public class ConditionParser {
     public ConditionParser(AiRecommendProperties p, Collection<String> extraVocabulary, AllergenMatcher allergens) {
         this.p = p;
         this.allergens = allergens;
+        p.diets().forEach(d -> dietPatterns.put(d.key(), d.patterns().stream().map(Pattern::compile).toList()));
         this.timingPhrases = p.timingPhrasePatterns().stream().map(Pattern::compile).toList();
         Set<String> repeatIgnore = new HashSet<>();
         p.mealRepeatIgnoreWords().forEach(w -> repeatIgnore.add(norm(w).replace(" ", "")));
@@ -105,13 +107,14 @@ public class ConditionParser {
         Parsed cur = parseOne(prepare(message));
         Set<String> prefs = new LinkedHashSet<>(), incl = new LinkedHashSet<>(), excl = new LinkedHashSet<>(),
                 exclPref = new LinkedHashSet<>(), cats = new LinkedHashSet<>(), allowed = new LinkedHashSet<>(),
-                allergenKeys = new LinkedHashSet<>(cur.allergenKeys);
+                allergenKeys = new LinkedHashSet<>(cur.allergenKeys), diets = new LinkedHashSet<>(cur.diets);
         List<String> meals = List.of();
         boolean anyFood = cur.food;
         for (String prev : previousUserMessages == null ? List.<String>of() : previousUserMessages) {
             Parsed h = parseOne(prepare(prev));
             anyFood |= h.food;
             allergenKeys.addAll(h.allergenKeys);   // แพ้แล้วแพ้ตลอดบทสนทนา (ไม่ถูกล้างด้วยเงื่อนไขบวกใหม่)
+            diets.addAll(h.diets);
             apply(h, prefs, incl, excl, exclPref, cats, allowed);
             if (!h.meals.isEmpty()) meals = h.meals;
         }
@@ -135,10 +138,10 @@ public class ConditionParser {
             notices.add(String.format(meals.size() > 1 ? MAX_PER_MEAL_NOTICE_TEMPLATE : MAX_NOTICE_TEMPLATE, max));
         }
         boolean food = cur.food || (anyFood && cur.continuation) || cur.hasPositive() || !cur.excl.isEmpty()
-                || !cur.exclPref.isEmpty() || !cur.allergenKeys.isEmpty() || cur.count != null || cur.broad;
+                || !cur.exclPref.isEmpty() || !cur.allergenKeys.isEmpty() || !cur.diets.isEmpty() || cur.count != null || cur.broad;
         return new Conditions(Set.copyOf(prefs), Set.copyOf(incl), Set.copyOf(excl), Set.copyOf(exclPref), null, count,
                 List.copyOf(cur.unsupported), food, List.copyOf(notices), Set.copyOf(cats), Set.copyOf(allowed),
-                List.copyOf(meals), Set.copyOf(allergenKeys));
+                List.copyOf(meals), Set.copyOf(allergenKeys), Set.copyOf(diets));
     }
 
     // ---------------- one message ----------------
@@ -149,7 +152,7 @@ public class ConditionParser {
         boolean continuation;
         final Set<String> prefs = new LinkedHashSet<>(), incl = new LinkedHashSet<>(), excl = new LinkedHashSet<>(),
                 exclPref = new LinkedHashSet<>(), cats = new LinkedHashSet<>(), allowed = new LinkedHashSet<>(),
-                exclCats = new LinkedHashSet<>(), allergenKeys = new LinkedHashSet<>();
+                exclCats = new LinkedHashSet<>(), allergenKeys = new LinkedHashSet<>(), diets = new LinkedHashSet<>();
         List<String> meals = List.of();
         final List<String> unsupported = new ArrayList<>(), allergyNotices = new ArrayList<>();
         boolean food;
@@ -167,6 +170,14 @@ public class ConditionParser {
         p.unsupported().forEach((key, u) -> {
             if (u.matches(text)) r.unsupported.add(key);
         });
+
+        // มังสวิรัติ / เจ (ข้อความเต็ม — "ไม่กินเนื้อสัตว์" เป็นคำของ diet แม้มีคำปฏิเสธ)
+        for (var d : p.diets()) {
+            if (d.words().stream().anyMatch(w -> text.contains(norm(w)))
+                    || dietPatterns.getOrDefault(d.key(), List.of()).stream().anyMatch(x -> x.matcher(text).find())) {
+                r.diets.add(d.key());
+            }
+        }
 
         // วลีบอกเวลา ("หลังข้าว", "ก่อนกินข้าว", "หลังอาหาร") ไม่ใช่สิ่งที่อยากกิน → ลบออกก่อนหาเงื่อนไข
         for (Pattern tp : timingPhrases) {
@@ -285,7 +296,7 @@ public class ConditionParser {
         // ข้อความเดียวกันทั้งขอและไม่เอาสิ่งเดียวกัน ("ไม่เผ็ด … กินเผ็ดไม่ได้") → ข้อห้ามชนะ (ข้ามข้อความ apply() ทำอยู่แล้ว)
         r.prefs.removeAll(r.exclPref);
         r.incl.removeAll(r.excl);
-        r.food = r.hasPositive() || !r.excl.isEmpty() || !r.exclPref.isEmpty() || !r.allergenKeys.isEmpty()
+        r.food = r.hasPositive() || !r.excl.isEmpty() || !r.exclPref.isEmpty() || !r.allergenKeys.isEmpty() || !r.diets.isEmpty()
                 || p.foodWords().stream().anyMatch(text::contains);
         return r;
     }

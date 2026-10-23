@@ -360,7 +360,7 @@ class ConditionParserTest {
         assertThat(P.parse("ขอเมนูเย็น", List.of("ขอเมนูทั้งวัน")).meals()).containsExactly("dinner");
         // token เก่ามีแต่ mealTime → meals ตาม; forMeal → มื้อเดียว
         Conditions old = new Conditions(java.util.Set.of(), java.util.Set.of(), java.util.Set.of(), java.util.Set.of(), "lunch", 1,
-                List.of(), true, List.of(), null, null, null, null);
+                List.of(), true, List.of(), null, null, null, null, null);
         assertThat(old.meals()).containsExactly("lunch");
         Conditions one = c("ขอเมนูทั้งวัน").forMeal("dinner");
         assertThat(one.meals()).containsExactly("dinner");
@@ -470,5 +470,29 @@ class ConditionParserTest {
         assertThat(cannotCook.excludePreferenceKeys()).isEmpty();
         assertThat(c("ไม่เป็นไร ขอเมนูผัดหน่อย").excludePreferenceKeys()).isEmpty();
         assertThat(c("ไม่ได้อยากกินหมู").excludeKeywords()).contains("หมู");   // ไม่ได้อยาก… = ไม่เอา (prefix เดิม)
+    }
+
+    // ---------------- มังสวิรัติ / เจ ----------------
+
+    @Test
+    void dietsDetected() {
+        assertThat(c("ขอเมนูมังสวิรัติ").diets()).containsExactly("vegetarian");
+        assertThat(c("ไม่กินเนื้อสัตว์ ขอกับข้าวหน่อย").diets()).containsExactly("vegetarian");
+        assertThat(c("ช่วงนี้กินเจ ขอเมนูหน่อย").diets()).containsExactly("jay");
+        assertThat(c("ขออาหารเจ 2 เมนู").diets()).containsExactly("jay");
+        assertThat(c("ขอเมนู เจ หน่อย").diets()).containsExactly("jay");
+        assertThat(c("ขอเมนูมังสวิรัติ").foodRelated()).isTrue();
+    }
+
+    @Test
+    void jayOnlyAsAWord() {
+        assertThat(c("อยากกินไข่เจียว").diets()).isEmpty();
+        assertThat(c("เจ๊ขอเมนูผัดหน่อย").diets()).isEmpty();
+        assertThat(c("เจอเมนูอร่อยไหม").diets()).isEmpty();
+    }
+
+    @Test
+    void dietStaysForTheConversation() {
+        assertThat(P.parse("ขอกับข้าว 3 เมนู", List.of("ฉันกินมังสวิรัตินะ")).diets()).containsExactly("vegetarian");
     }
 }

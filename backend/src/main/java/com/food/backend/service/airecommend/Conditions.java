@@ -20,16 +20,18 @@ import java.util.Set;
  * @param meals                 มื้อที่ขอทั้งหมดตามลำดับที่พิมพ์ (ว่าง = ไม่ระบุ, 1 = เหมือน mealTime, >= 2 = แนะนำแยกต่อมื้อ)
  * @param allergenKeys          อาหารที่แพ้ที่พิมพ์ในแชต ("แพ้กุ้ง" → shrimp, key ของ allergens.yml) — ตัดเมนูด้วยกฎเดียวกับโปรไฟล์
  *                              (รวมวัตถุดิบแฝง) เป็นข้อห้ามเด็ดขาด สะสมตลอดบทสนทนา
+ * @param diets                 อาหารตามหลักการกินที่ขอ (vegetarian | jay — ai-recommend-rules.yml diets) — ข้อห้ามเด็ดขาด สะสมตลอดบทสนทนา
  */
 public record Conditions(Set<String> preferenceKeys, Set<String> includeKeywords, Set<String> excludeKeywords,
                          Set<String> excludePreferenceKeys, String mealTime, int count, List<String> unsupported,
                          boolean foodRelated, List<String> notices, Set<String> categories, Set<String> allowedCategories,
-                         List<String> meals, Set<String> allergenKeys) {
+                         List<String> meals, Set<String> allergenKeys, Set<String> diets) {
 
     public Conditions {
         categories = categories == null ? Set.of() : categories;   // token เก่า (ก่อนมี field นี้) → ว่าง
         allowedCategories = allowedCategories == null ? Set.of() : allowedCategories;
         allergenKeys = allergenKeys == null ? Set.of() : Set.copyOf(allergenKeys);   // token เก่า → ว่าง
+        diets = diets == null ? Set.of() : Set.copyOf(diets);
         // meals กับ mealTime ต้องตรงกันเสมอ: token เก่ามีแต่ mealTime; มื้อเดียว → mealTime = มื้อนั้น; หลายมื้อ → mealTime = null
         if (meals == null || meals.isEmpty()) meals = mealTime == null ? List.of() : List.of(mealTime);
         else meals = List.copyOf(meals);
@@ -48,6 +50,6 @@ public record Conditions(Set<String> preferenceKeys, Set<String> includeKeywords
     /** เงื่อนไขเดียวกันแต่เหลือมื้อเดียว (ใช้คัดเมนูของมื้อนั้นในคำขอหลายมื้อ / "ขอเมนูอื่น" ของมื้อนั้น) */
     public Conditions forMeal(String meal) {
         return new Conditions(preferenceKeys, includeKeywords, excludeKeywords, excludePreferenceKeys, meal, count, unsupported,
-                foodRelated, notices, categories, allowedCategories, List.of(meal), allergenKeys);
+                foodRelated, notices, categories, allowedCategories, List.of(meal), allergenKeys, diets);
     }
 }

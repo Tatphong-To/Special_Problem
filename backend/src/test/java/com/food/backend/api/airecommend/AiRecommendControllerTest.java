@@ -636,4 +636,26 @@ class AiRecommendControllerTest {
         assertThat(peanut.get("notices").toString()).doesNotContain("ตัดทั้งถั่วลิสงและถั่วเหลือง");
         assertThat(ids(peanut)).doesNotContainAnyElementsOf(blockedFor("peanut"));
     }
+
+    // ---------------- มังสวิรัติ / เจ ----------------
+
+    @Test
+    void vegetarianAndJayRequestsOnlyShowAllowedDishes() throws Exception {
+        PoolBuilder pb = new PoolBuilder(props);
+        Map<UUID, MenuIndex.Menu> menus = index.menus();
+        for (int i = 0; i < 2; i++) {
+            JsonNode veg = guest("ขอเมนูมังสวิรัติ 3 เมนู");
+            assertThat(ids(veg)).isNotEmpty();
+            ids(veg).forEach(id -> assertThat(pb.violatesDiet(menus.get(UUID.fromString(id)), "vegetarian"))
+                    .as(menus.get(UUID.fromString(id)).shortName()).isFalse());
+        }
+        JsonNode jay = guest("ขออาหารเจ 2 เมนู");
+        assertThat(ids(jay)).isNotEmpty();
+        ids(jay).forEach(id -> assertThat(pb.violatesDiet(menus.get(UUID.fromString(id)), "jay"))
+                .as(menus.get(UUID.fromString(id)).shortName()).isFalse());
+        // ประโยคถัดไปยังเป็นมังสวิรัติ (สะสมจาก history)
+        JsonNode later = chat(null, null, Map.of("message", "ขอกับข้าว 3 เมนู", "mode", "new",
+                "history", List.of(Map.of("role", "user", "text", "ฉันกินมังสวิรัตินะ"))), 200);
+        ids(later).forEach(id -> assertThat(pb.violatesDiet(menus.get(UUID.fromString(id)), "vegetarian")).isFalse());
+    }
 }
