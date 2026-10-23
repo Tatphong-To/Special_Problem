@@ -30,11 +30,22 @@
 Special_Problem/      # working dir (branch: Natcha-Update)
   docker-compose.yml   # postgres + pgadmin — อยู่ที่ root (orchestrate ทุก service)
   docker-compose.override.yml   # local เท่านั้น (.git/info/exclude) — postgres เป็น 5434 (5432 = PostgreSQL 18 native, 5433 = IT Project) ดูหัวข้อ "พอร์ตของโปรเจกต์"
+  docker-compose.dev.yml   # ทั้งระบบแบบ container ในเครื่อง (build เอง, project kinrai-dev, volume ของตัวเอง; เว็บ 8190 / backend 8180) — ไม่แตะ docker-compose.yml
+  .gitattributes       # *.sh, deploy/**, Dockerfile, compose, workflow = LF เสมอ
+  .github/workflows/{ci.yml, deploy.yml}   # CI (push/PR เข้า main): mvn verify บน seed (เทสต์ + JaCoCo gate + Checkstyle) + LLM none smoke,
+                       #   ESLint + ng build + ng test (coverage gate) + scraper unittest + docker build;
+                       # Deploy (CI ผ่านทุก job บน main / สั่งเอง): push GHCR sha-<7> → SSH VPS → deploy.sh up → smoke → last_good / rollback
+  deploy/              # production บน VPS — README.md = ขั้นตอนทั้งหมด
+    docker-compose.yml # compose production (image จาก GHCR, พอร์ต 127.0.0.1 เท่านั้น) — Deploy copy ไป ~/app ทุกครั้ง
+    deploy.sh          # บน VPS: up <sha-tag> / mark-good / rollback / status (image tag :deployed, ~/app/.last_good_tag)
+    .env.example, make-env.sh (--llm none|ollama), restore-seed.sh, backup-db.sh, nginx.conf (Nginx ของเครื่อง VPS)
+    export-seed.sh     # (ในเครื่อง) DB → database/seed/reference.sql.gz
   README.md            # ยังว่าง (PLAN 8.3)
   .gitignore
   CLAUDE.md            # ไฟล์สั้นๆ ชี้มาอ่าน docs/AGENTS.md (@docs/AGENTS.md) — อยู่ที่ root
   database/
     excel/food_database.xlsx   # ปลายทาง export ของ build_database.py (multi-sheet: recipes/products/nutrition)
+    seed/reference.sql.gz   # schema (ถึง Flyway ล่าสุด) + ข้อมูลอ้างอิงเท่านั้น ไม่มีผู้ใช้ — ใช้ตั้ง VPS, CI, docker-compose.dev.yml (สร้างด้วย deploy/export-seed.sh)
     backup/            # local เท่านั้น (.git/info/exclude) — pg_dump/CSV สำรองก่อนแก้ข้อมูลใน DB
   scraper/             # Python — เก็บ/ประมวลผลข้อมูลดิบ
     db.py              # ต่อ Postgres ของทุกสคริปต์ (API แบบ psycopg2 ผ่าน docker exec psql — psycopg2 ถูก Windows บล็อก)
@@ -87,7 +98,8 @@ Special_Problem/      # working dir (branch: Natcha-Update)
     __init__.py
     .venv/             # venv ของ scraper (ไม่ commit)
   backend/             # Java Spring Boot 3.5.5 (Maven, java.version 17, รันด้วย JDK 21) + PostgreSQL (Flyway)
-    pom.xml, mvnw, mvnw.cmd
+    pom.xml, mvnw, mvnw.cmd, Dockerfile (+ .dockerignore — JDK 21 build → JRE 21 alpine, non-root)
+    checkstyle.xml     # lint (mvn verify): error = fail, กฎที่โค้ดเดิมยังไม่ผ่านเป็น warning; JaCoCo gate อยู่ใน pom.xml (verify)
     .env (ไม่ commit), .env.example
     src/main/java/com/food/backend/
       BackendApplication.java
@@ -122,7 +134,8 @@ Special_Problem/      # working dir (branch: Natcha-Update)
         # V4 users_username · V5 normalize_usernames · V6 refresh_token_remember_me · V7 password_reset_otp
         # V8 users_email_unique_lower · V9 random_spin_and_food_preferences · V10 spin_history_guest_and_like_context
         # V11 users_avatar · V12 otp_purpose_and_email_change_ticket · V13 ingredient_food_group · V14 eating_analysis · V15 ai_recommend · V16 user_meal_log_review_edits · V17 eating_analysis_demo_flag · V18 recipe_cdn_image · V19 admin_role_and_audit (users.role / suspended_at, admin_audit_log) · V20 recipe_override (ชั้นทับเมนูของแอดมิน) · V21 app_setting (ค่าตั้งที่แอดมินแก้ได้)
-  frontend/            # Angular 19 (standalone components)
+  frontend/            # Angular 19 (standalone components) — Dockerfile + nginx.conf (static + SPA fallback + /api → backend ใน compose)
+    eslint.config.js   # npm run lint (angular-eslint; fail เฉพาะ error) · karma.conf.js = coverage threshold (ng test --code-coverage)
     src/environments/environment.ts   # สวิตช์ frontend: loadExternalMenuImages (false = ไม่โหลดรูปเมนูจาก aroifin.com)
     src/app/pages/
       homes/{analysis, history, home, login, reccommend, register}/
@@ -144,6 +157,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
     public/images/{banner, food-types, main}/
   recipe_images/       # รูปเมนูของเรา (แทนรูป aroifin) — README.md วิธีใช้; checklist.xlsx + manifest.csv เข้า git,
                        # incoming/ (รูปที่เจ้าของโหลดมา, ชื่อ {menu_id}.jpg) + backup/ + ไฟล์รูปทั้งหมดไม่เข้า git
+  tests/smoke/{smoke.sh, llm_none.py}   # smoke หลัง deploy (ไม่แตะ LLM) / backend LLM_PROVIDER=none ตอบด้วย template (CI)
   tests/e2e/           # ชุดเทสต์ API + Playwright (Python, venv ของ scraper) — README.md บอกวิธีเปิดระบบเทสต์และรัน
     e2e_config.py, stub_images.py, test_cleanup.py, quota_reset.py, login_helper.py, mock_ollama.py, mock_cloudinary.py,
     settings_guard.py,   # ชุดที่คาดค่าตั้งเริ่มต้น: คืนค่าเริ่มต้นผ่าน API ก่อนเทสต์ แล้วคืนแถว app_setting เดิมตอนจบ
@@ -294,6 +308,8 @@ python -m unittest discover -s scraper/tests -t .
 
 # backend (Maven) — ต้องเป็น JDK 21 (ดูหมายเหตุด้านบน)
 cd backend && ./mvnw -B -ntp compile
+cd backend && ./mvnw -B -ntp verify        # = CI: เทสต์ + JaCoCo gate (line ≥ 89%, branch ≥ 76%) + Checkstyle — ต้องมี DB ที่โหลด seed
+cd frontend && npm run lint && npx ng test --watch=false --browsers=ChromeHeadless --code-coverage   # = CI ฝั่ง frontend
 cd backend && ./mvnw -B -ntp test          # + รายงาน coverage JaCoCo → backend/target/site/jacoco/jacoco.xml (SonarQube: docs/sonarqube/README.md)
 #   เทสต์ที่สร้างผู้ใช้ใน DB จริงต้องลบเองใน @AfterEach ด้วย support/TestUsers.delete(...) + sweep(prefix) (ลบตัวนับโควตา/OTP ที่ไม่มี FK ด้วย)
 cd backend && ./mvnw -B -ntp spring-boot:run
@@ -338,6 +354,8 @@ docker exec -it mealrec-postgres psql -U mealrec_user -d mealrec
 | เครื่องมือเลือกรูปเมนู (`scraper.processing.images.picker`) | 8770 | หน้าเว็บในเครื่องให้เจ้าของเลือกรูปจาก Unsplash/Pixabay (127.0.0.1 เท่านั้น) |
 | Cloudinary จำลองสำหรับเทสต์ (agent) | 11502 | `tests/e2e/mock_cloudinary.py` — backend เทสต์ 8082 ชี้ด้วย `--app.cloudinary.url=cloudinary://mockkey:mocksecret@mockcloud?upload_prefix=http://localhost:11502` |
 | Mailpit (`kinrai-mailpit-test`) | 1025 (SMTP), 8025 (เว็บ/API) | SMTP ทดสอบตอนรันเทสต์ — backend เทสต์ชี้ด้วย env `MAIL_HOST=localhost MAIL_PORT=1025`; เปิดด้วย `docker run -d --rm --name kinrai-mailpit-test -p 1025:1025 -p 8025:8025 axllent/mailpit` |
+| ทั้งระบบแบบ container (`docker-compose.dev.yml`, project kinrai-dev) | 8190 (เว็บ + /api), 8180 (backend) | ทดลอง image ในเครื่องก่อน deploy — postgres ไม่เปิดพอร์ต |
+| VPS production (`deploy/docker-compose.yml`) | 127.0.0.1:8080 backend, 127.0.0.1:8081 frontend | Nginx ของ VPS รับ 80/443 แล้วส่งต่อ (deploy/nginx.conf) |
 
 > ⚠️ เครื่องนี้มีโปรเจกต์อื่นเปิดพร้อมกันบ่อย: **IT Project** (`itproject_db` ใช้ **5433**, `itproject_pgadmin` ใช้ **8081**)
 > และ PostgreSQL 18 native ใช้ **5432** — ห้ามใช้พอร์ตเหล่านี้ซ้ำ และห้ามแตะ container/volume ของ IT Project

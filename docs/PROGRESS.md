@@ -2399,3 +2399,55 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - ผล: backend 391/391, e2e ที่เกี่ยวข้อง 18 ชุดผ่านครบ (รวม ui_admin 150/150, ui_manual_fixes 46/46), automated-test CSV สร้างใหม่ (1,258 ข้อตรวจ e2e)
 - [docs/AGENTS.md] — โครงสร้าง (admin_test_users, settings_guard, ui_manual_fixes, ImageDimensions), รายการสคริปต์ที่เขียน DB ได้ (+admin_test_users),
   ค้นหาเพิ่มมื้อไม่เห็นเมนูที่ไม่ใช่มื้ออาหาร
+
+## 2026-10-23 (deploy: Docker + GitHub Actions → VPS kinraidee.tech — branch deploy-setup, ยังไม่ commit)
+- [backend/pom.xml, application.yml] — เพิ่ม spring-boot-starter-actuator: เปิดเฉพาะ health (show-details: never, ไม่นับ SMTP) ใช้เป็น healthcheck
+  (SecurityConfig permitAll /actuator/health อยู่แล้ว) — เจ้าของอนุมัติ (Q5)
+- [backend/Dockerfile, frontend/Dockerfile, frontend/nginx.conf, .dockerignore ×2] — multi-stage, non-root: JDK 21 + mvnw → JRE 21 alpine
+  (MaxRAMPercentage=60, layer แยก dependency); Angular → nginx-unprivileged (SPA fallback, gzip, cache 1 ปีเฉพาะไฟล์มี hash, index.html no-cache,
+  /api → service backend, client_max_body_size 8m เพราะ multipart สูงสุด 7MB)
+- [deploy/docker-compose.yml] — production: image GHCR (IMAGE_PREFIX/IMAGE_TAG จาก .env), พอร์ต 127.0.0.1 เท่านั้น (backend 8080, frontend 8081),
+  postgres ไม่เปิดพอร์ต + volume + healthcheck ทุก service, mem_limit 1200m/768m/128m, log จำกัดขนาด; env production: forward headers native
+  (IP จริงหลัง Nginx), show-sql ปิด, log WARN (+ com.food.backend INFO), Swagger ปิด, LLM none (RAM 4GB รัน Ollama ไม่ได้), manifest ว่าง
+- [deploy/make-env.sh, restore-seed.sh, backup-db.sh, nginx.conf, .env.example, README.md] — สร้าง .env (สุ่ม secret ตัวอักษร+ตัวเลข, ไม่เขียนทับ, chmod 600),
+  โหลด seed (กันทับข้อมูลจริง, --reset เฉพาะ schema ว่าง), pg_dump -Fc เก็บ 7 วัน + cron, Nginx ของ VPS (Host/X-Real-IP/X-Forwarded-*), ขั้นตอนทั้งหมด
+- [deploy/export-seed.sh → database/seed/reference.sql.gz (1.9MB)] — schema ทั้งหมด + flyway_schema_history (V21) + ข้อมูลอ้างอิงเท่านั้น
+  (recipe 711, recipe_step, recipe_ingredient, ingredient_master, product, food_item, food_nutrition_serving, ingredient_food_group)
+  + recipe_override / app_setting โดย updated_by = NULL; ตารางอื่น (ผู้ใช้ token OTP ประวัติ ถูกใจ ผลวิเคราะห์ audit) ไม่ export ข้อมูลเสมอ.
+  ตรวจ app_setting ก่อน export: 2 แถว (random.guest-daily-limit, non-meal.categories) ไม่มี secret/ค่าเฉพาะเครื่อง; สแกน seed ไม่พบค่าจาก backend/.env
+- [docker-compose.dev.yml] — ทั้งระบบแบบ container ในเครื่อง (project kinrai-dev แยกจาก docker-compose.yml เดิม, seed โหลดผ่าน initdb, เว็บ 8190 / backend 8180)
+- [.github/workflows/ci.yml, deploy.yml] — CI เฉพาะ push/PR เข้า main: backend mvn test บน Postgres service + seed (+ Mailpit), frontend
+  check:breakpoints + ng build + ng test (continue-on-error: spec เก่า 9/11 ล้ม NullInjectorError HttpClient — มีมาก่อน ไม่ได้แก้), scraper unittest,
+  docker build ไม่ push; cache Maven/npm/pip/GHA. Deploy: workflow_run หลัง CI ผ่าน (push main) / dispatch จาก main → push latest + sha-<7>
+  → (มี vars.APP_URL) copy deploy/docker-compose.yml → ~/app, docker login ด้วย GITHUB_TOKEN ทาง stdin → pull/up → logout → health ผ่าน $APP_URL.
+  actionlint + shellcheck ผ่าน
+- [.gitattributes] — *.sh / deploy/** / Dockerfile / compose / workflow เป็น LF
+- [docs/AGENTS.md] — โครงสร้าง (deploy/, seed, Dockerfile, workflows, compose dev) + พอร์ต dev/prod
+- ผลทดสอบในเครื่อง: image backend 428MB / frontend 85MB; docker-compose.dev.yml ขึ้น healthy ทุก service (Flyway validate 21 migration จาก seed,
+  backend เริ่ม 5.5 วิ, RAM 336MiB/1.17GiB); เว็บ + SPA fallback + /api ผ่าน nginx, cache header (hash 1 ปี / index no-cache), gzip,
+  multipart 7MB ไม่โดน 413, cookie kr_anon Secure เฉพาะ X-Forwarded-Proto https, ip_hash ตาม X-Forwarded-For;
+  backend mvn test บน Postgres ใหม่ + seed (แบบ CI): 391/391 (ครั้งแรกล้ม 3 เพราะตั้ง LLM_PROVIDER=none ใน CI — เอาออกแล้ว);
+  scraper 86/86; ng build ผ่าน, ng test 2/11 (spec เก่า); ซ้อมขั้นตอน VPS ด้วย deploy/docker-compose.yml จริง (พอร์ตเลื่อนผ่าน override ในโฟลเดอร์ซ้อม):
+  make-env (ไม่ทับ/ตัวพิมพ์ใหญ่ถูกปฏิเสธ/secret ตัวอักษร+ตัวเลข), restore-seed (schema ว่างต้อง --reset, มีข้อมูล = ปฏิเสธ), Swagger 404,
+  สมัคร/login, --app.admin.grant ผ่าน docker compose run, backup-db.sh
+
+## 2026-10-23 (deploy รอบ 2: quality gate, smoke/rollback, LLM 2 โหมด — branch deploy-setup)
+- [frontend/src/**/*.spec.ts ×9] — spec เดิมล้ม NullInjectorError HttpClient → provideHttpClient + provideHttpClientTesting + provideRouter([]) (แก้เฉพาะ spec);
+  app.component.spec คาด <h1>Hello, frontend</h1> ของ template ng new ที่ไม่มีแล้ว → ตรวจ router-outlet แทน. ng test 11/11 (เดิม 2/11)
+- [LLM none] — เทสต์ 3 ข้อที่ล้มเมื่อ CI ตั้ง LLM_PROVIDER=none (AiRecommendControllerTest ×2, AnalysisControllerTest ×1) mock LlmClient แล้วคาด
+  source/adviceSource = "llm" แต่ AdviceService / AiAnswerWriter ตรวจ llmProps.enabled() ก่อนเรียก client → none ไม่เรียกเลย = template ตามออกแบบ
+  (ไม่ใช่ข้อบกพร่อง). [tests/smoke/llm_none.py] + CI step: jar + LLM_PROVIDER=none → ผลวิเคราะห์ DONE adviceSource=template, แชต AI มื้อเดียว/หลายมื้อ 200 < 10 วิ
+- [quality gate] backend: JaCoCo check ที่ verify (ค่าจริง line 91.05% / branch 78.38% / instruction 90.24% → gate 89 / 76 / 88),
+  Checkstyle 3.6.0 + checkstyle 10.21.4 (checkstyle.xml: 23 กฎจับข้อผิดพลาด ไม่ใช่การจัดหน้า; โค้ดเดิมมี 29 จุดใน 4 กฎ → warning);
+  frontend: angular-eslint 19.8.1 / eslint 9.39.5 / typescript-eslint 8.71.0 (โค้ดเดิม 43 error ใน 3 กฎ → warn: template/eqeqeq 30,
+  no-unused-expressions 9, no-unused-vars 4), karma.conf.js coverage check (ค่าจริง statements 18.3 / branches 3.97 / functions 10.47 /
+  lines 20.12 → gate 17 / 3 / 9 / 19), ChromeHeadlessCI (--no-sandbox); CI ใช้ mvn verify + npm run lint
+- [deploy/deploy.sh + deploy/docker-compose.yml] — deploy ด้วย sha-<7> (image tag :deployed ในเครื่อง, pull_policy never), up --wait,
+  mark-good → ~/app/.last_good_tag + เก็บ image 3 เวอร์ชัน, rollback (ไม่มี last_good = แสดง log + exit 1); compose ส่งค่า LLM ทั้งชุด
+- [tests/smoke/smoke.sh] — health, หน้าแรก, SPA route, GET /api/tags, GET /api/recipes (ไม่แตะ LLM) ลองซ้ำ ≤ 120 วิ
+- [.github/workflows/deploy.yml] — workflow_run: conclusion success + head_branch main + event push; environment production;
+  VPS_KNOWN_HOSTS บังคับ (ไม่ keyscan); up → smoke → mark-good / rollback + fail; concurrency deploy-production
+- [deploy/make-env.sh] — --llm none (ค่าเริ่มต้น) | ollama (http://100.75.70.33:11434, qwen3.5:9b); ไม่มี IMAGE_TAG แล้ว
+- [deploy/README.md] — known_hosts + เทียบ fingerprint, branch protection / required reviewers (private repo ต้อง GitHub Pro — Student Pack),
+  rollback ด้วยมือ, เข้า DB ผ่าน docker compose exec / SSH tunnel, restore จาก backup, สลับ LLM
+- [frontend/nginx.conf] — /actuator/health ส่งต่อ backend เหมือน deploy/nginx.conf (smoke test ใช้ได้ทั้ง dev compose และ VPS)
