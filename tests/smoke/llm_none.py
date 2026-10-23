@@ -6,7 +6,6 @@
 - แชต AI (guest): คำขอมื้อเดียว + หลายมื้อ → 200, มี reply, source ไม่ใช่ llm
 ใช้ stdlib อย่างเดียว (CI ไม่ต้องติดตั้งอะไรเพิ่ม). สร้างบัญชีทดสอบ smoke_<สุ่ม>@example.com ทิ้งไว้ — ใช้กับ DB ที่ทิ้งได้ (CI / ซ้อมในเครื่อง)
 """
-import datetime
 import http.cookiejar
 import json
 import random
@@ -71,8 +70,15 @@ def analysis(opener):
         st, _ = call(opener, "POST", f"/api/recipes/{r['id']}/like", {"source": "DETAIL"}, token)
         check(f"like {r['id'][:8]}", st in (200, 201, 204), f"HTTP {st}")
 
+    # "วันนี้" ต้องเป็นวันของ backend (Asia/Bangkok — DayMeals.today) ไม่ใช่วันของเครื่องที่รันสคริปต์:
+    # runner ของ CI เป็น UTC → 17:00–24:00 UTC วันที่ต่างกัน 1 วัน แล้วถูกใจที่เพิ่งกดไม่อยู่ในวันที่ส่งไป (400 "date")
+    st, config = call(opener, "GET", "/api/analyses/config", token=token)
+    today = (config or {}).get("today") if isinstance(config, dict) else None
+    check("GET /api/analyses/config today", st == 200 and bool(today), f"HTTP {st} {config}")
+    if not today:
+        return
     st, created = call(opener, "POST", "/api/analyses", {
-        "date": datetime.date.today().isoformat(), "weightKg": 60.0, "heightCm": 165.0, "age": 30, "gender": "other",
+        "date": today, "weightKg": 60.0, "heightCm": 165.0, "age": 30, "gender": "other",
         # แบบสอบถามบังคับตอบครบ — ชุดเดียวกับ AnalysisControllerTest
         "answers": {"snack": "once", "sweet_drink": "1", "extra_seasoning": "some",
                     "breakfast": "yes", "on_time": "yes", "grazing": "some"}}, token)

@@ -2479,3 +2479,14 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   ตามเมนู navbar (หน้าหลัก/แนะนำ/วิเคราะห์/ประวัติ) + sidebar โปรไฟล์ (บัญชีของฉัน/Dashboard) + data.title ของหน้าแอดมิน (+ "(ผู้ดูแลระบบ)")
 - ทดสอบ: ng build ผ่าน (budget warning เดิม — initial +1.4 kB), npm run lint 0 error / 43 warning เท่าเดิม, ng test 11/11;
   Playwright บน docker-compose.dev.yml: ชื่อแท็บเปลี่ยนตาม route 9 หน้า, ไฟล์ไอคอนทั้ง 5 ตอบ 200
+
+## 2026-10-24 (CI "backend LLM_PROVIDER=none" ล้มช่วง 17:00–24:00 UTC)
+- สาเหตุ (ยืนยัน): backend Clock = systemUTC แต่ "วันนี้" = LocalDate.ofInstant(..., Asia/Bangkok) (DayMeals.today) และถูกใจจัดวันตามเวลาไทย;
+  tests/smoke/llm_none.py ส่ง date = datetime.date.today() ของ runner (UTC) → 17:46 UTC = วันถัดไปของไทย, วันที่ส่ง (เมื่อวานของไทย) ยังอยู่ในช่วง
+  review-days จึงไม่โดน "date" ผิดช่วง แต่ไม่มีถูกใจในวันนั้น → 400 "ไม่มีเมนูที่บันทึกในวันที่เลือก"
+- [tests/smoke/llm_none.py] — อ่าน today จาก GET /api/analyses/config (AnalysisConfig.today ของ backend) แทนวันที่ของเครื่องที่รัน
+- ทดสอบ (เวลาจริงอยู่ในช่วงปัญหา 00:49 ไทย): python:3.13-slim TZ=UTC + faketime "<วันก่อน> 17:46 UTC" → เวอร์ชันเดิมล้ม 400 แบบเดียวกับ CI,
+  เวอร์ชันใหม่ผ่าน; เวอร์ชันใหม่ผ่านที่เวลา runner วันเดียวกัน (05:00 UTC) และวันถัดไป (03:00 UTC) ด้วย
+- ตรวจเทสต์อื่น (รายงานอย่างเดียว): backend JUnit ใช้ LocalDate.now(TH) / เวลาไทยใน like() / HistoryControllerTest ตรึง 17:30Z ไว้ทดสอบขอบวันโดยตั้งใจ /
+  SQL ใช้ AT TIME ZONE 'Asia/Bangkok' — รันครบ 391/391 ในช่วงปัญหา (00:51 ไทย, JVM -Duser.timezone=UTC); e2e ใช้ UTC+7 / AT TIME ZONE 'Asia/Bangkok'
+  ทุกจุด (ไม่มี CURRENT_DATE เปล่า ๆ — DB ใน container เป็น UTC); scraper tests ไม่ใช้วันที่ปัจจุบัน
