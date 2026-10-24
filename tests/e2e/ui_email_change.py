@@ -114,7 +114,7 @@ with sync_playwright() as p:
     page.click(".section >> nth=0 >> .edit-link"); page.wait_for_selector("#pf-age")
     check("edit mode: email is read-only text + 'เปลี่ยนอีเมล' button (no input)",
           page.locator("#pf-email").count() == 0 and page.inner_text(".email-value").strip() == U_OLD
-          and page.inner_text(".email-readonly .email-action").strip() == "เปลี่ยนอีเมล")
+          and page.get_attribute(".email-readonly .email-action", "aria-label") == "เปลี่ยนอีเมล")
     page.fill("#pf-age", "33")
     page.click(".email-readonly .email-action"); page.wait_for_selector(".ce-dialog")
     check("step 0: dialog a11y + heading + no stepper", page.get_attribute(".ce-dialog", "role") == "dialog"
@@ -196,7 +196,7 @@ with sync_playwright() as p:
     check("reopen → starts at step 0", page.locator("#ce-password").count() == 1)
     page.click(".ce-close"); page.wait_for_timeout(150)
     check("step 0 X closes immediately", page.locator(".ce-dialog").count() == 0)
-    page.click(".section >> nth=0 >> .state-btn"); page.wait_for_selector(".toast")  # บันทึกข้อมูลที่แก้ค้าง
+    page.click(".section >> nth=0 >> .form-save"); page.wait_for_selector(".toast")  # บันทึกข้อมูลที่แก้ค้าง
     check("pending edit still saves separately (PATCH)", sql(f"select age from users where username = '{U}'") == "33")
     logout(page)
 

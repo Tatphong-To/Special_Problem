@@ -11,7 +11,7 @@
 *{ box-sizing:border-box; }
 
 /* ---------- การ์ด ---------- */
-.card{ background:var(--cream); border-radius:4px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+.card{ background:var(--cream); border-radius:4px; overflow:clip; box-shadow:0 1px 3px rgba(0,0,0,.06); }   /* clip ไม่ใช่ hidden — ปุ่มบันทึก sticky ต้องอิงหน้าจอ */
 .card-head{
   display:flex; align-items:center; gap:22px;
   padding:20px clamp(18px, 4vw, 54px);

@@ -262,7 +262,7 @@ def user_states(page, w, u, tok, aid, body):
     if page.locator(".email-readonly .email-action").count():
         page.click(".email-readonly .email-action"); page.wait_for_selector("[role=dialog]"); page.wait_for_timeout(300)
         record(page, "popup-change-email", w, "user"); page.keyboard.press("Escape"); page.wait_for_timeout(300)
-    page.click(".section >> nth=0 >> .state-btn"); page.wait_for_timeout(400)
+    page.click(".section >> nth=0 >> .form-cancel"); page.wait_for_timeout(400)
     if page.locator("#pw-edit-btn").count():
         page.click("#pw-edit-btn"); page.wait_for_timeout(500)
         if page.locator("[role=dialog]").count():

@@ -41,13 +41,10 @@ def ui_login(page, user, pw=PW):
     page.fill("#login-username", user); page.fill("#login-password", pw); page.click(".auth-submit")
 
 
-def state_btn(page, idx=0):
-    return page.locator(".section").nth(idx).locator(".state-btn")
-
-
-def btn_text(page, idx=0):
+def save_btn(page):
+    """ปุ่ม "บันทึก" ท้ายฟอร์ม (โหมดแก้ไข) — กดไม่ได้จนกว่าจะแก้ / มี error"""
     page.wait_for_timeout(120)
-    return state_btn(page, idx).inner_text().strip()
+    return page.locator(".section >> nth=0 >> .form-save")
 
 
 def shot(page, name):
@@ -95,16 +92,17 @@ with sync_playwright() as p:
     # ---------- edit-mode button states ----------
     page.click(".section >> nth=0 >> .edit-link")
     page.wait_for_selector("#pf-username")
-    check("enter edit → button 'ยกเลิก'", btn_text(page) == "ยกเลิก", btn_text(page))
+    check("enter edit → footer 'ยกเลิก' + 'บันทึก' (disabled until changed)", save_btn(page).is_disabled()
+          and save_btn(page).inner_text().strip() == "บันทึก" and page.locator(".form-actions .form-cancel").inner_text().strip() == "ยกเลิก")
     check("username counter n/20", page.inner_text(".counter") == f"{len(U)}/20", page.inner_text(".counter"))
     page.fill("#pf-username", U + "x")
-    check("typing → 'บันทึกการเปลี่ยนแปลง'", btn_text(page) == "บันทึกการเปลี่ยนแปลง", btn_text(page))
+    check("typing → 'บันทึก' enabled", save_btn(page).is_enabled())
     page.fill("#pf-username", U + " ")
-    check("revert (trailing space) → 'ยกเลิก'", btn_text(page) == "ยกเลิก", btn_text(page))
+    check("revert (trailing space) → 'บันทึก' disabled again", save_btn(page).is_disabled())
     page.fill("#pf-username", U)
     page.fill("#pf-age", "200")
     check("error → save visible but disabled + error under field",
-          btn_text(page) == "บันทึกการเปลี่ยนแปลง" and state_btn(page).is_disabled()
+          save_btn(page).is_visible() and save_btn(page).is_disabled()
           and "1-120" in page.inner_text(".field:has(#pf-age) .field-error"))
     page.fill("#pf-age", "")
     page.keyboard.press("Escape")
@@ -116,6 +114,15 @@ with sync_playwright() as p:
     check("Esc with change → discard confirm", "ทิ้งการแก้ไข" in page.inner_text(".cd-dialog"))
     page.click(".cd-cancel"); page.wait_for_timeout(150)
     check("'แก้ไขต่อ' keeps edit + value", page.input_value("#pf-age") == "20")
+    page.click(".form-actions .form-cancel"); page.wait_for_selector(".cd-dialog")
+    check("footer 'ยกเลิก' with change → same discard confirm", "ทิ้งการแก้ไข" in page.inner_text(".cd-dialog"))
+    page.click(".cd-cancel"); page.wait_for_timeout(150)
+    page.set_viewport_size({"width": 390, "height": 844}); page.wait_for_timeout(250)
+    page.evaluate("document.querySelector('.field:has(#pf-weight)').scrollIntoView({block: 'center'})"); page.wait_for_timeout(250)
+    fa = page.evaluate("(() => { const r = document.querySelector('.form-actions').getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; })()")
+    check("390 edit mode: 'ยกเลิก' / 'บันทึก' stuck to the bottom of the screen while scrolling the form",
+          fa[1] <= fa[2] + 1 and fa[2] - fa[1] <= 2 and page.locator(".form-save").is_enabled(), fa)
+    page.set_viewport_size({"width": 1440, "height": 900}); page.wait_for_timeout(200)
     shot(page, "02_edit_save_state")
 
     # ---------- leave page while dirty ----------
@@ -127,9 +134,9 @@ with sync_playwright() as p:
     # ---------- save profile ----------
     NEWU = f"Prof{R}b"
     page.fill("#pf-username", NEWU)
-    page.check("input[name=gender][value=female]")
+    page.click(".gender-opt[data-value=female]")
     page.fill("#pf-weight", "60.5"); page.fill("#pf-height", "165")
-    page.click(".section >> nth=0 >> .state-btn")
+    page.click(".section >> nth=0 >> .form-save")
     page.wait_for_selector(".toast")
     check("save → toast 'บันทึกข้อมูลแล้ว'", "บันทึกข้อมูลแล้ว" in page.inner_text(".toast"))
     info = page.inner_text(".section >> nth=0")
@@ -143,22 +150,23 @@ with sync_playwright() as p:
 
     # ---------- duplicate username 409 ----------
     page.click(".section >> nth=0 >> .edit-link"); page.wait_for_selector("#pf-username")
-    page.fill("#pf-username", OTHER.upper()); page.click(".section >> nth=0 >> .state-btn")
+    page.fill("#pf-username", OTHER.upper()); page.click(".section >> nth=0 >> .form-save")
     page.wait_for_selector(".field:has(#pf-username) .field-error")
     check("username taken (other case) → 409 at field", "ถูกใช้แล้ว" in page.inner_text(".field:has(#pf-username) .field-error"))
     page.fill("#pf-username", NEWU)
     shot(page, "03_edit_cancel_state")
 
     # ---------- other field without email → no pop-up ----------
-    page.fill("#pf-age", "21"); page.click(".section >> nth=0 >> .state-btn")
+    page.fill("#pf-age", "21"); page.click(".section >> nth=0 >> .form-save")
     page.wait_for_selector(".info")
     check("save personal data → no email pop-up", page.locator(".ce-dialog").count() == 0
           and sql(f"select age from users where username='{NEWU}'") == "21")
 
     # ---------- email change (pop-up 2 ชั้น — รายละเอียดอยู่ใน ui_email_change.py) ----------
     page.click(".section >> nth=0 >> .edit-link"); page.wait_for_selector(".email-readonly")
-    check("edit mode: email read-only + 'เปลี่ยนอีเมล' (no input)", page.locator("#pf-email").count() == 0
-          and page.inner_text(".email-readonly .email-action").strip() == "เปลี่ยนอีเมล")
+    check("edit mode: email read-only + small 'เปลี่ยน' button in the box (aria-label 'เปลี่ยนอีเมล', no input)",
+          page.locator("#pf-email").count() == 0 and page.inner_text(".email-readonly .email-action").strip() == "เปลี่ยน"
+          and page.get_attribute(".email-readonly .email-action", "aria-label") == "เปลี่ยนอีเมล")
     NEW_EMAIL = f"new.{R}@example.com"
     page.fill("#pf-age", "22")
     page.click(".email-readonly .email-action"); page.wait_for_selector("#ce-password")
@@ -179,7 +187,7 @@ with sync_playwright() as p:
     check("email changed via OTP; pending edit (age 22) untouched until saved",
           sql(f"select email||'|'||age from users where username='{NEWU}'") == f"{NEW_EMAIL}|21"
           and page.input_value("#pf-age") == "22" and page.inner_text(".email-value").strip() == NEW_EMAIL)
-    page.click(".section >> nth=0 >> .state-btn"); page.wait_for_selector(".toast")
+    page.click(".section >> nth=0 >> .form-save"); page.wait_for_selector(".toast")
     page.wait_for_timeout(300)
     check("then save personal data separately", sql(f"select age from users where username='{NEWU}'") == "22")
 

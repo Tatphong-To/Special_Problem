@@ -185,13 +185,32 @@ export class AccountComponent implements OnInit, OnDestroy, LeaveGuarded {
     setTimeout(() => document.getElementById('pf-username')?.focus());
   }
 
-  /** ปุ่มมุมขวา: ยังไม่แก้ = ออกจากโหมดแก้ไข, แก้แล้ว = บันทึก */
-  primaryAction(): void {
-    if (!this.dirty) {
-      this.exitEdit();
-      return;
-    }
-    if (this.hasErrors || this.saving) return;
+  /** ตัวเลือกเพศในโหมดแก้ไข — '' = ไม่ระบุ */
+  readonly genderOptions: { value: Gender | ''; label: string }[] = [
+    { value: 'female', label: 'หญิง' }, { value: 'male', label: 'ชาย' }, { value: 'other', label: 'อื่นๆ' }, { value: '', label: 'ไม่ระบุ' }
+  ];
+
+  /** [ส่วนหน้า @, "@โดเมน"] — ให้ตัดบรรทัดหลัง @ */
+  emailParts(email: string): [string, string] {
+    const at = email.indexOf('@');
+    return at < 0 ? [email, ''] : [email.slice(0, at), email.slice(at)];
+  }
+
+  setGender(g: Gender | ''): void {
+    this.form.gender = g;
+    this.onFieldChange('gender');
+  }
+
+  /** "ยกเลิก" ท้ายฟอร์ม: แก้ค้าง → ถามทิ้งก่อน (เหมือน Esc) */
+  async cancelEdit(): Promise<void> {
+    if (this.saving) return;
+    if (this.dirty && !(await this.askDiscard())) return;
+    this.exitEdit();
+  }
+
+  /** "บันทึก" ท้ายฟอร์ม (และ Enter) — ยังไม่แก้ / มี error / กำลังบันทึก → ไม่ทำอะไร */
+  save(): void {
+    if (!this.dirty || this.hasErrors || this.saving) return;
     this.saving = true;
     this.accounts.updateProfile(this.profileFields()).subscribe({
       next: acc => this.saved(acc),

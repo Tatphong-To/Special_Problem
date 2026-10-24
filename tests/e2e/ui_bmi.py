@@ -112,7 +112,7 @@ with sync_playwright() as p:
     check("edit: invalid weight → '-'", badge(page, ".bmi-field")[0] == "-")
     page.fill("#pf-weight", "74"); page.wait_for_timeout(120)
     page.locator(".section").first.screenshot(path=os.path.join(SHOTS, "profile_edit_bmi_1440.png"))
-    page.click(".state-btn"); page.wait_for_selector(".edit-link", timeout=10000); page.wait_for_selector(".bmi-row")
+    page.click(".form-save"); page.wait_for_selector(".edit-link", timeout=10000); page.wait_for_selector(".bmi-row")
     check("saved → view shows 18.5 ปกติ (green) + 'เกณฑ์สำหรับคนเอเชีย'", badge(page, ".bmi-row") == ("18.5", "ปกติ", "good")
           and page.inner_text(".bmi-row .bmi-note").strip() == "เกณฑ์สำหรับคนเอเชีย")
     page.locator(".section").first.screenshot(path=os.path.join(SHOTS, "profile_view_bmi_1440.png"))
