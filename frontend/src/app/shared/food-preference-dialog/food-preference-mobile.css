@@ -1,6 +1,6 @@
 /*
  * มือถือ (≤ 767px): pop-up กะทัดรัด เห็นพื้นหลังจางรอบ ๆ — ขั้นที่ 1 และ 2 พอดีจอ 390×844 ไม่ต้องเลื่อน
- * แบนเนอร์แถวเดียว, การ์ด 3 คอลัมน์, ปุ่ม ✕ พื้นทึบ. จอเตี้ยกว่านั้น: เนื้อหาเลื่อนในตัว pop-up และปุ่มล่าง (ไปกันต่อ /
+ * แบนเนอร์แถวเดียวสูงตามจอ, การ์ด 3 คอลัมน์, ปุ่ม ✕ พื้นทึบ. จอเตี้ยกว่านั้น: เนื้อหาเลื่อนในตัว pop-up และปุ่มล่าง (ไปกันต่อ /
  * ย้อนกลับ + เริ่มสุ่มเมนู) ติดอยู่ด้านล่างเสมอ (sticky + เงาสีพื้นบังเนื้อหาที่เลื่อนลอดใต้)
  */
 @media (max-width:767.98px){
@@ -13,8 +13,8 @@
     border-radius:16px;
   }
 
-  .fpd-banner{ flex:none; height:96px; }
-  .fpd-banner.short{ height:64px; }
+  /* แบนเนอร์สูงตามความสูงจอ: 390×844 = 140px, จอเตี้ยลดเอง (360×640 ≈ 109px) — ขั้น 1 และ 2 สูงเท่ากัน */
+  .fpd-banner, .fpd-banner.short{ flex:none; height:clamp(88px, 17vh, 140px); height:clamp(88px, 17dvh, 140px); }
   .fpd-collage{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
   .fpd-collage img:nth-child(n+4){ display:none; }
   .fpd-close{ top:8px; right:8px; width:36px; height:36px; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.3); }

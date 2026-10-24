@@ -2655,3 +2655,6 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   (ตัวเลขคือ % มื้อที่มีหมู่นั้น). ค้นทั้งเว็บแล้ว: ช่อง calories / nutrition ทุกจุด backend ส่ง null → ซ่อน; แชต AI กันคำอ้างแคลอรี่/สารอาหารอยู่แล้ว;
   "ขาดสารอาหารในหมวด…" และ "โภชนาการเบื้องต้น" อิงหมู่อาหารจริง — คงไว้. ui_dashboard_data / ui_trends ปรับข้อความหัวข้อ.
   ผ่าน: ui_random 47/47, ui_pref_allergy 35/35, ui_spin2 42/42, ui_dashboard_data 31/31, ui_trends 24/24, ui_non_meal 18/18, ng test, lint 0 error, ng build
+- [shared/food-preference-dialog/food-preference-mobile.css] — pop-up ความชอบบนมือถือ: แบนเนอร์สูง clamp(88px, 17dvh, 140px) ทั้งขั้น 1 และ 2
+  (เดิม 96 / 64): 390×844 = 140px (pop-up 587 / 593px ไม่ต้องเลื่อน), 360×640 = 109px (573 / 608px ไม่ต้องเลื่อน), 360×560 = 95px เนื้อหาเลื่อนในตัว
+  ปุ่มล่าง sticky ตามเดิม. 1440 ภาพก่อน-หลังตรงกันทุกพิกเซล. ui_pref_allergy 35/35, ui_random 47/47, ng build ผ่าน
