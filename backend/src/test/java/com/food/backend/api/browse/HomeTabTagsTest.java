@@ -29,7 +29,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /**
  * แท็บหน้าแรก (2026-10-24): "เมนูอาหารไทย" = tag เมนูผัด ตัดเมนูที่มี tag อาหารต่างชาติ (excludeTags, อ่าน tag ที่แอดมิน/สคริปต์ทับด้วย);
  * เอา tag ออกผ่าน recipe_override แล้วเมนูยังค้นหาเจอ; แชต AI "ขอเมนูผัด" ยังได้ข้าวผัดกิมจิ (tag เมนูผัดไม่ได้ถูกเอาออก).
- * ชั้นทับที่ใส่ในเทสต์ลบคืนทุกครั้ง (ฐานข้อมูลเทสต์ไม่มี override ของเมนูเหล่านี้มาก่อน — ตรวจก่อนใส่)
+ * ชั้นทับที่ใส่ในเทสต์ลบคืนทุกครั้ง; DB ที่รันไฟล์แก้ tag (database/fixes/2026-10-24_home_tab_tags.sql) แล้วมีชั้นทับอยู่ก่อน
+ * → ไม่ใส่ซ้ำ ตรวจผลอย่างเดียว (ไม่ลบชั้นทับเดิม)
  */
 @SpringBootTest
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
@@ -61,6 +62,11 @@ class HomeTabTagsTest {
         jdbc.update("INSERT INTO recipe_override (menu_id, tags, updated_at) VALUES (?::uuid, ?::jsonb, now())", id, tagsJson);
         inserted.add(id);
         overrides.reload();
+    }
+
+    private boolean hasOverride(String id) {
+        Integer n = jdbc.queryForObject("SELECT count(*) FROM recipe_override WHERE menu_id = ?::uuid", Integer.class, id);
+        return n != null && n > 0;
     }
 
     private String sourceTagsWithout(String id, String tag) {
@@ -105,6 +111,12 @@ class HomeTabTagsTest {
         assertThat(thai).isNotEmpty().doesNotContain(kimchiId()).doesNotContainAnyElementsOf(foreignIds());
         assertThat(all).containsAll(thai);
         // ทาโก้ยังไม่มี tag สัญชาติในข้อมูลต้นทาง → ติดผ่านชั้นทับแล้วแท็บไทยตัดออก
+        // (DB ที่รัน database/fixes/2026-10-24_home_tab_tags.sql แล้ว มีชั้นทับนี้อยู่ก่อน → ตรวจผลอย่างเดียว)
+        if (hasOverride(TACO)) {
+            assertThat(thai).doesNotContain(TACO);
+            assertThat(all).contains(TACO);
+            return;
+        }
         assertThat(thai).contains(TACO);
         overrideTags(TACO, sourceTagsWith(TACO, "อาหารเม็กซิกัน"));
         assertThat(ids("tags=เมนูผัด&excludeTags=" + THAI_TAB_EXCLUDE)).doesNotContain(TACO);
@@ -113,8 +125,10 @@ class HomeTabTagsTest {
 
     @Test
     void removedTagMenuStillSearchable() throws Exception {
-        assertThat(ids("tags=อาหารตามสั่ง")).contains(OXTAIL_SOUP);
-        overrideTags(OXTAIL_SOUP, sourceTagsWithout(OXTAIL_SOUP, "อาหารตามสั่ง"));
+        if (!hasOverride(OXTAIL_SOUP)) {   // DB ที่รันไฟล์แก้ tag แล้ว → ชั้นทับมีอยู่แล้ว ตรวจผลด้านล่างอย่างเดียว
+            assertThat(ids("tags=อาหารตามสั่ง")).contains(OXTAIL_SOUP);
+            overrideTags(OXTAIL_SOUP, sourceTagsWithout(OXTAIL_SOUP, "อาหารตามสั่ง"));
+        }
         assertThat(ids("tags=อาหารตามสั่ง")).doesNotContain(OXTAIL_SOUP);
         assertThat(ids("search=ซุปหางวัว")).contains(OXTAIL_SOUP);
         JsonNode found = json.readTree(mvc.perform(get("/api/recipes/search?q=ซุปหางวัว")).andReturn().getResponse().getContentAsString());

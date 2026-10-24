@@ -139,6 +139,29 @@ with sync_playwright() as p:
     page.press("#ai-input", "Enter"); page.wait_for_selector(".loading"); shot(page, "3_loading_390.png")
     page.wait_for_selector(".row.bot:not([aria-busy]) .menu", timeout=20000)
     requests.get(f"{MOCK}/__mode?delay=0.3")
+
+    # ขอ "เมนูแกง" → ได้เมนูแกง (เดิมได้ต้มเล้ง / ต้มกระดูกหมู — "แกง" เป็นความชอบเดียวกับ "ต้ม" และต้มบางเมนูติด tag เมนูแกง)
+    ask(page, "ขอเมนูแกง แซ่บๆ เผ็ดสุดๆ")
+    curry = page.eval_on_selector_all(".row.bot >> nth=-1 >> .menu-name", "els => els.map(e => e.textContent.trim())")
+    check("'ขอเมนูแกง แซ่บๆ เผ็ดสุดๆ' → curry menus only (no ต้ม)", len(curry) >= 1
+          and all(any(w in n.replace("พริกแกง", "") for w in ("แกง", "พะแนง", "มัสมั่น", "ฉู่ฉี่")) and not n.startswith("ต้ม") for n in curry), curry)
+    ask(page, "ขอ 3 เมนูมื้อเย็น")   # แชตยาวกว่าจอ
+    page.wait_for_timeout(500)
+    # ส่งแล้วเลื่อนไปข้อความล่าสุด + ช่องพิมพ์ติดขอบล่างของจอเสมอ + ข้อความสุดท้ายไม่ถูกบัง
+    box = lambda: page.evaluate("""() => { const c = document.querySelector('.composer').getBoundingClientRect(),
+        last = [...document.querySelectorAll('.thread .row')].pop().getBoundingClientRect();
+        return {top: Math.round(c.top), bottom: Math.round(c.bottom), vh: innerHeight, lastBottom: Math.round(last.bottom),
+                scrollable: document.documentElement.scrollHeight > innerHeight + 50, atEnd: Math.round(innerHeight + scrollY) >= document.documentElement.scrollHeight - 2}; }""")
+    end = box()
+    check("390 after send: scrolled to the newest reply, composer on screen, last message above composer",
+          end["scrollable"] and end["atEnd"] and end["bottom"] <= end["vh"] and end["lastBottom"] <= end["top"] + 1, end)
+    shot(page, "4b_long_chat_390.png")
+    page.evaluate("window.scrollTo(0, 0)"); page.wait_for_timeout(250)
+    top = box()
+    check("390 long chat scrolled to top: composer still stuck to the bottom of the screen",
+          top["top"] >= 0 and top["bottom"] <= top["vh"] and top["vh"] - top["bottom"] <= 40, top)
+    page.screenshot(path=os.path.join(SHOTS, "4c_long_chat_top_390.png"))
+    page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
     ctx.close()
 
     # ================= login: หลายเมนู / ไม่ซ้ำ / ถามต่อ / ถูกใจ =================
@@ -172,7 +195,9 @@ with sync_playwright() as p:
     texts_before = page.locator(".row").all_inner_texts()
     page.set_viewport_size({"width": 1440, "height": 360})   # จอเตี้ย → หน้าเลื่อนได้จริง
     page.wait_for_timeout(200)
-    page.evaluate("window.__noReload = 1; window.scrollTo(0, Math.round((document.documentElement.scrollHeight - innerHeight) / 2))")
+    # ปุ่มที่จะกดอยู่กลางจอ — ช่องพิมพ์ติดขอบล่าง ถ้าปุ่มอยู่ใต้ช่องพิมพ์ Playwright จะเลื่อนหน้าเองก่อนกด (ตำแหน่งที่บันทึกจะเปลี่ยน)
+    page.evaluate("""window.__noReload = 1; document.querySelectorAll('.row.bot')[document.querySelectorAll('.row.bot').length - 1]
+        .querySelector('.menu .btn-liked').scrollIntoView({block: 'center'})""")
     page.wait_for_timeout(250)
     y_before = page.evaluate("window.scrollY")
     tabs_before = len(ctx.pages)

@@ -37,6 +37,15 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   readonly auth = inject(AuthService);
   private subs = new Subscription();
   private scrollPending = false;
+  private host: ElementRef<HTMLElement> = inject(ElementRef);
+  /**
+   * คีย์บอร์ดมือถือ: visualViewport หดแต่ layout viewport (ที่ sticky อิง) ไม่หด → ยกช่องพิมพ์ขึ้นเท่าส่วนที่ถูกบัง (--kb)
+   */
+  private readonly onViewport = () => {
+    const vv = window.visualViewport;
+    const kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+    this.host.nativeElement.style.setProperty('--kb', `${kb}px`);
+  };
   /** กลับมาจากหน้าอื่น → เลื่อนไปตำแหน่งเดิมหลัง render */
   private restoreScroll = 0;
 
@@ -66,6 +75,8 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     // สถานะชั่วคราวของคำขอที่ค้าง (ปุ่มกำลังโหลด) ไม่ต้องคืนกลับ
     this.messages.forEach(m => { m.likeBusy = new Set(); m.groupBusy = undefined; });
     this.restoreScroll = this.messages.length ? this.state.scrollY : 0;
+    window.visualViewport?.addEventListener('resize', this.onViewport);
+    window.visualViewport?.addEventListener('scroll', this.onViewport);
     this.subs.add(this.api.config().subscribe({
       next: c => { this.chips = c.chips?.length ? c.chips : DEFAULT_CHIPS; this.maxLength = c.maxLength || 300; },
       error: () => { /* ใช้ค่าเริ่มต้น */ }
@@ -73,6 +84,8 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   ngOnDestroy(): void {
+    window.visualViewport?.removeEventListener('resize', this.onViewport);
+    window.visualViewport?.removeEventListener('scroll', this.onViewport);
     this.state.scrollY = window.scrollY;
     this.subs.unsubscribe();
     // ออกจากหน้าระหว่างรอคำตอบ → คำขอถูกยกเลิก: แทนสถานะโหลดด้วยข้อความ ไม่ให้ค้างตอนกลับมา
@@ -95,7 +108,7 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
       this.scrollPending = false;
       const el = this.thread.nativeElement;
       el.scrollTop = el.scrollHeight;
-      window.scrollTo({ top: document.body.scrollHeight });
+      window.scrollTo({ top: document.documentElement.scrollHeight });
     }
   }
 

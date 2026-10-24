@@ -360,7 +360,7 @@ class ConditionParserTest {
         assertThat(P.parse("ขอเมนูเย็น", List.of("ขอเมนูทั้งวัน")).meals()).containsExactly("dinner");
         // token เก่ามีแต่ mealTime → meals ตาม; forMeal → มื้อเดียว
         Conditions old = new Conditions(java.util.Set.of(), java.util.Set.of(), java.util.Set.of(), java.util.Set.of(), "lunch", 1,
-                List.of(), true, List.of(), null, null, null, null, null);
+                List.of(), true, List.of(), null, null, null, null, null, null);
         assertThat(old.meals()).containsExactly("lunch");
         Conditions one = c("ขอเมนูทั้งวัน").forMeal("dinner");
         assertThat(one.meals()).containsExactly("dinner");

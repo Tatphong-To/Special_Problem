@@ -2,6 +2,7 @@ package com.food.backend.service.airecommend;
 
 import com.food.backend.config.AiRecommendProperties;
 import com.food.backend.service.allergy.AllergenMatcher;
+import com.food.backend.service.recipe.TextRule;
 
 import java.util.*;
 import java.util.regex.Matcher;
@@ -42,6 +43,8 @@ public class ConditionParser {
     private final AiRecommendProperties p;
     private final List<String> vocabulary;              // วัตถุดิบ/เมนู เรียงยาว → สั้น
     private final List<Map.Entry<String, String>> prefWords;   // คำ → key เรียงยาว → สั้น
+    /** ประเภทย่อยของความชอบ + กฎคำในข้อความ (words หลังลบ except) */
+    private final List<Map.Entry<AiRecommendProperties.PreferenceSubtype, TextRule>> subtypeRules;
     private final List<String> negations;
     private final List<String> suffixes;                // negation-suffixes ยาว → สั้น
     private final List<Map.Entry<String, String>> categoryWords;   // คำ → key (ขอประเภทนั้น) เรียงยาว → สั้น
@@ -82,6 +85,8 @@ public class ConditionParser {
         p.preferenceWords().forEach((key, words) -> words.forEach(w -> pw.add(Map.entry(w, key))));
         pw.sort(Comparator.comparingInt((Map.Entry<String, String> e) -> -e.getKey().length()));
         this.prefWords = pw;
+        this.subtypeRules = p.preferenceSubtypes().stream()
+                .map(st -> Map.entry(st, new TextRule(st.words(), List.of(), st.except()))).toList();
         this.negations = p.negationPrefixes().stream().sorted(byLengthDesc()).toList();
         this.suffixes = p.negationSuffixes().stream().sorted(byLengthDesc()).toList();
         List<Map.Entry<String, String>> cw = new ArrayList<>(), aw = new ArrayList<>();
@@ -107,7 +112,8 @@ public class ConditionParser {
         Parsed cur = parseOne(prepare(message));
         Set<String> prefs = new LinkedHashSet<>(), incl = new LinkedHashSet<>(), excl = new LinkedHashSet<>(),
                 exclPref = new LinkedHashSet<>(), cats = new LinkedHashSet<>(), allowed = new LinkedHashSet<>(),
-                allergenKeys = new LinkedHashSet<>(cur.allergenKeys), diets = new LinkedHashSet<>(cur.diets);
+                allergenKeys = new LinkedHashSet<>(cur.allergenKeys), diets = new LinkedHashSet<>(cur.diets),
+                subtypes = new LinkedHashSet<>();
         List<String> meals = List.of();
         boolean anyFood = cur.food;
         for (String prev : previousUserMessages == null ? List.<String>of() : previousUserMessages) {
@@ -116,9 +122,11 @@ public class ConditionParser {
             allergenKeys.addAll(h.allergenKeys);   // แพ้แล้วแพ้ตลอดบทสนทนา (ไม่ถูกล้างด้วยเงื่อนไขบวกใหม่)
             diets.addAll(h.diets);
             apply(h, prefs, incl, excl, exclPref, cats, allowed);
+            subtypes.addAll(h.subtypes);
             if (!h.meals.isEmpty()) meals = h.meals;
         }
         if (cur.hasPositive()) {   // ข้อความใหม่มีเงื่อนไขบวก → ใช้ของใหม่แทน
+            subtypes.clear();
             prefs.clear();
             incl.clear();
             cats.clear();
@@ -126,6 +134,9 @@ public class ConditionParser {
             meals = List.of();
         }
         apply(cur, prefs, incl, excl, exclPref, cats, allowed);
+        subtypes.addAll(cur.subtypes);
+        // ประเภทย่อยใช้ได้เมื่อความชอบหลักยังเป็นสิ่งที่ขอ ("แกง" แล้ว "ไม่เอาแกง" → ไม่มี soup_curry → ทิ้ง)
+        subtypes.removeIf(k -> p.preferenceSubtypes().stream().noneMatch(st -> st.key().equals(k) && prefs.contains(st.preference())));
         if (!cur.meals.isEmpty()) meals = cur.meals;
 
         List<String> notices = new ArrayList<>(cur.allergyNotices);
@@ -141,7 +152,7 @@ public class ConditionParser {
                 || !cur.exclPref.isEmpty() || !cur.allergenKeys.isEmpty() || !cur.diets.isEmpty() || cur.count != null || cur.broad;
         return new Conditions(Set.copyOf(prefs), Set.copyOf(incl), Set.copyOf(excl), Set.copyOf(exclPref), null, count,
                 List.copyOf(cur.unsupported), food, List.copyOf(notices), Set.copyOf(cats), Set.copyOf(allowed),
-                List.copyOf(meals), Set.copyOf(allergenKeys), Set.copyOf(diets));
+                List.copyOf(meals), Set.copyOf(allergenKeys), Set.copyOf(diets), Set.copyOf(subtypes));
     }
 
     // ---------------- one message ----------------
@@ -152,7 +163,8 @@ public class ConditionParser {
         boolean continuation;
         final Set<String> prefs = new LinkedHashSet<>(), incl = new LinkedHashSet<>(), excl = new LinkedHashSet<>(),
                 exclPref = new LinkedHashSet<>(), cats = new LinkedHashSet<>(), allowed = new LinkedHashSet<>(),
-                exclCats = new LinkedHashSet<>(), allergenKeys = new LinkedHashSet<>(), diets = new LinkedHashSet<>();
+                exclCats = new LinkedHashSet<>(), allergenKeys = new LinkedHashSet<>(), diets = new LinkedHashSet<>(),
+                subtypes = new LinkedHashSet<>();
         List<String> meals = List.of();
         final List<String> unsupported = new ArrayList<>(), allergyNotices = new ArrayList<>();
         boolean food;
@@ -286,6 +298,13 @@ public class ConditionParser {
         Set<String> meals = new LinkedHashSet<>();
         mealAt.values().forEach(meals::addAll);
         r.meals = List.copyOf(meals);
+        // ประเภทย่อยของความชอบ ("แกง" ไม่ใช่ "ต้ม") — ตรวจจากข้อความส่วนที่ไม่ถูกปฏิเสธ ก่อนลบคำของความชอบ
+        String positive = t.toString();
+        for (var st : subtypeRules) {
+            if (st.getValue().hits(positive) && st.getKey().unlessWords().stream().noneMatch(w -> positive.contains(norm(w)))) {
+                r.subtypes.add(st.getKey().key());
+            }
+        }
         for (Map.Entry<String, String> pw : prefWords) {
             int i = t.indexOf(pw.getKey());
             if (i >= 0) {

@@ -419,4 +419,50 @@ class AiAnswerWriterTest {
         llmSays("{\"offTopic\":false,\"recipeIds\":[2],\"reply\":\"ยำวุ้นเส้นใส่กะปิหน่อย หอมอร่อย\"}");
         assertThat(writer(true).write("x", List.of(), cond("ขอเมนูคลีน"), CANDS, Set.of(), 1).source()).isEqualTo("llm");
     }
+
+    // ---------- ประโยคปิดท้ายซ้ำในแชตเดียวกัน ("รับรองว่าแซ่บสุดๆ ตามที่อยากได้แน่นอน" ทุกคำตอบ) ----------
+
+    private static final String CLOSING = "รับรองว่าแซ่บสุดๆ ตามที่อยากได้แน่นอน";
+
+    @Test
+    void closingCopiedFromEarlierReplyIsTrimmed() {
+        List<AiAnswerWriter.ChatTurn> h = List.of(new AiAnswerWriter.ChatTurn("user", "ขอเมนูแกง แซ่บๆ เผ็ดสุดๆ"),
+                new AiAnswerWriter.ChatTurn("assistant", "ขอแนะนำเมนู 'ต้มเล้ง' เลยครับ เป็นต้มรสเผ็ดจัดจ้าน " + CLOSING));
+        llmSays("{\"offTopic\":false,\"recipeIds\":[2],\"reply\":\"ขอแนะนำเมนู 'ยำวุ้นเส้น' เลยครับ เป็นยำรสจัดจ้านเปรี้ยวหวาน "
+                + CLOSING + "\"}");
+        Answer a = writer(true).write("ขอเมนูอื่น", h, cond("ขอเมนูคลีน"), CANDS, Set.of(), 1);
+        assertThat(a.source()).isEqualTo("llm");
+        assertThat(a.reply()).isEqualTo("ขอแนะนำเมนู 'ยำวุ้นเส้น' เลยครับ เป็นยำรสจัดจ้านเปรี้ยวหวาน").doesNotContain("รับรองว่า");
+        // แชตแรก (ยังไม่มีคำตอบก่อนหน้า) → ไม่ตัด
+        llmSays("{\"offTopic\":false,\"recipeIds\":[2],\"reply\":\"ลอง 'ยำวุ้นเส้น' ดูนะ " + CLOSING + "\"}");
+        assertThat(writer(true).write("x", List.of(), cond("ขอเมนูคลีน"), CANDS, Set.of(), 1).reply()).endsWith(CLOSING);
+    }
+
+    @Test
+    void dropRepeatedEndingOnlyTrimsLongTailsAndKeepsEnoughText() {
+        var h = List.of(new AiAnswerWriter.ChatTurn("assistant", "ลองต้มจืดเต้าหู้ดูนะ เลยครับ เป็นเมนูที่อร่อยมากและทำง่ายสุดๆ"));
+        // ท้ายซ้ำแต่สั้น ("เลยครับ") → คงเดิม
+        assertThat(AiAnswerWriter.dropRepeatedEnding("ลองยำวุ้นเส้นที่สดชื่นเบาท้องดูนะ เลยครับ", h))
+                .isEqualTo("ลองยำวุ้นเส้นที่สดชื่นเบาท้องดูนะ เลยครับ");
+        // ตัดแล้วเหลือสั้นเกิน → คงเดิม
+        assertThat(AiAnswerWriter.dropRepeatedEnding("ยำวุ้นเส้น เป็นเมนูที่อร่อยมากและทำง่ายสุดๆ", h))
+                .isEqualTo("ยำวุ้นเส้น เป็นเมนูที่อร่อยมากและทำง่ายสุดๆ");
+        // ซ้ำเฉพาะช่วงกลาง (ไม่ใช่ท้าย) → คงเดิม; ข้อความของผู้ใช้ไม่นับ
+        assertThat(AiAnswerWriter.dropRepeatedEnding("ขอแนะนำเมนูที่อร่อยมากและทำง่ายสุดๆ อย่างยำวุ้นเส้นรสจัด", h))
+                .isEqualTo("ขอแนะนำเมนูที่อร่อยมากและทำง่ายสุดๆ อย่างยำวุ้นเส้นรสจัด");
+        var userOnly = List.of(new AiAnswerWriter.ChatTurn("user", "ลองยำวุ้นเส้นหน่อย " + CLOSING));
+        assertThat(AiAnswerWriter.dropRepeatedEnding("ขอแนะนำยำวุ้นเส้นรสจัดจ้านเลย " + CLOSING, userOnly)).endsWith(CLOSING);
+    }
+
+    @Test
+    void systemNoticeRepeatedOnPurposeIsNotTrimmed() {
+        String notice = ConditionParserTest.PROPS.unsupported().get("calories").reply();
+        List<AiAnswerWriter.ChatTurn> h = List.of(new AiAnswerWriter.ChatTurn("assistant", "ลองสลัดอกไก่ดูนะ สดชื่นดี " + notice));
+        llmSays("{\"offTopic\":false,\"recipeIds\":[2],\"reply\":\"ลองยำวุ้นเส้นดูนะ สดชื่นและเบาท้องดีมากเลย\"}");
+        Answer a = writer(true).write("ขอเมนูคลีนแคลอรี่ต่ำ", h, cond("ขอเมนูคลีนแคลอรี่ต่ำ"), CANDS, Set.of(), 1);
+        assertThat(a.source()).isEqualTo("llm");
+        assertThat(a.reply()).endsWith(notice);   // ระบบเติมหลังตัดซ้ำ
+        assertThat(AiAnswerWriter.SYSTEM).contains(AiAnswerWriter.NO_REPEAT_RULE);
+        assertThat(AiAnswerWriter.MULTI_SYSTEM).contains(AiAnswerWriter.NO_REPEAT_RULE);
+    }
 }

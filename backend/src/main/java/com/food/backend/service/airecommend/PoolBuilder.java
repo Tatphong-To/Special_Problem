@@ -20,6 +20,8 @@ import java.util.regex.Pattern;
  *       มีเมนูตรงมาก >= strong-match-min (ชื่อไม่ซ้ำ) → ใช้เฉพาะกลุ่มตรงมาก</li>
  *   <li>คะแนน = ความชอบที่ตรง + วัตถุดิบ/เมนูที่ตรง (ตามระดับ) + ประเภทที่ขอ + มื้อ + โปรไฟล์ความชอบ (น้ำหนักเบา)</li>
  *   <li>ใกล้เคียงพอ = ตรงเงื่อนไขหลักอย่างน้อย 1 ข้อ และคะแนน >= ratio × คะแนนสูงสุด; ไม่มีเงื่อนไข = ทุกเมนูที่ผ่านข้อห้าม</li>
+ *   <li>ประเภทย่อยที่ขอ (preference-subtypes เช่น "แกง") → คัดจากเมนูที่ตรงประเภทย่อยก่อน ด้วยเงื่อนไขเดิมทั้งหมด (ไม่ผ่อน);
+ *       ไม่มีเลย → ใช้ทั้งความชอบ (รวมต้ม) + fallback-notice</li>
  *   <li>ว่าง → ผ่อนเงื่อนไขบวกทีละข้อ (มื้อ → วัตถุดิบ → ความชอบ) พร้อม notice; ว่างจริง → pool ว่าง</li>
  * </ul>
  */
@@ -45,6 +47,8 @@ public class PoolBuilder {
     private final Map<String, String> dietLabels = new HashMap<>();
     /** diet key → ชื่อเมนูสั้นที่ตัด (ของตัวเอง + includes) */
     private final Map<String, List<String>> dietNames = new HashMap<>();
+    /** ประเภทย่อย key → (config, กฎชื่อเมนูสั้น) */
+    private final Map<String, Map.Entry<AiRecommendProperties.PreferenceSubtype, TextRule>> subtypes = new LinkedHashMap<>();
 
     public PoolBuilder(AiRecommendProperties p) {
         this.p = p;
@@ -54,6 +58,7 @@ public class PoolBuilder {
         p.preferenceNameExceptions().forEach(e -> prefNameExceptions.computeIfAbsent(e.key(), k -> new ArrayList<>())
                 .addAll(e.except().stream().map(PoolBuilder::lower).sorted(Comparator.comparingInt(String::length).reversed()).toList()));
         categories.stream().filter(cat -> !cat.releases().isEmpty()).forEach(cat -> releases.put(cat.key(), cat.releases()));
+        p.preferenceSubtypes().forEach(st -> subtypes.put(st.key(), Map.entry(st, new TextRule(st.nameWords(), List.of(), st.except()))));
         Map<String, AiRecommendProperties.Diet> diets = new HashMap<>();
         p.diets().forEach(d -> diets.put(d.key(), d));
         p.diets().forEach(d -> {
@@ -92,6 +97,18 @@ public class PoolBuilder {
             }
             if (!p.dietDataNotice().isBlank()) notices.add(p.dietDataNotice());
         }
+        // ประเภทย่อย: ลองเฉพาะเมนูที่ตรงก่อน (เงื่อนไขเดิม) — ไม่มี → ใช้ทั้งความชอบ + แจ้ง
+        List<Map.Entry<AiRecommendProperties.PreferenceSubtype, TextRule>> wanted = c.subtypes().stream().sorted()
+                .map(subtypes::get).filter(Objects::nonNull).toList();
+        if (!wanted.isEmpty()) {
+            List<Menu> narrowed = allowed.stream().filter(m -> wanted.stream().allMatch(st -> isSubtype(m, st))).toList();
+            List<Menu> cands = strongOnly(narrowed, c);
+            List<UUID> pool = close(cands == null ? narrowed : cands, c, profileScore);
+            if (!pool.isEmpty()) return new Pool(pool, notices, c, cands != null);
+            wanted.forEach(st -> {
+                if (!st.getKey().fallbackNotice().isBlank()) notices.add(st.getKey().fallbackNotice());
+            });
+        }
         Conditions cur = c;
         while (true) {
             List<Menu> cands = strongOnly(allowed, cur);
@@ -101,6 +118,13 @@ public class PoolBuilder {
             if (relaxed == null) return new Pool(List.of(), notices, cur, false);
             cur = relaxed;
         }
+    }
+
+    /** เมนูเป็นประเภทย่อยนั้น: ชื่อเมนูสั้นมีคำใน name-words (หลังลบ except) หรือมี tag ใน tags */
+    private static boolean isSubtype(Menu m, Map.Entry<AiRecommendProperties.PreferenceSubtype, TextRule> st) {
+        String name = TextRule.norm(m.shortName());
+        if (!name.isEmpty() && st.getValue().hits(name)) return true;
+        return !st.getKey().tags().isEmpty() && m.tags().stream().anyMatch(st.getKey().tags()::contains);
     }
 
     /** ข้อห้ามเด็ดขาด */
@@ -285,7 +309,7 @@ public class PoolBuilder {
     private static Conditions with(Conditions c, Set<String> prefs, Set<String> incl, String meal) {
         return new Conditions(Set.copyOf(prefs), Set.copyOf(incl), c.excludeKeywords(), c.excludePreferenceKeys(), meal,
                 c.count(), c.unsupported(), c.foodRelated(), c.notices(), c.categories(), c.allowedCategories(),
-                meal == null ? List.of() : List.of(meal), c.allergenKeys(), c.diets());
+                meal == null ? List.of() : List.of(meal), c.allergenKeys(), c.diets(), c.subtypes());
     }
 
     private static Category compile(MenuCategory mc) {

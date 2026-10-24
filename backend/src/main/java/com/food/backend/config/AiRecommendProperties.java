@@ -67,7 +67,8 @@ public record AiRecommendProperties(
         int dietFewMenus,
         String dietFewNotice,
         String dietDataNotice,
-        String latinNotice
+        String latinNotice,
+        List<PreferenceSubtype> preferenceSubtypes
 ) {
     public AiRecommendProperties {
         includeExceptions = includeExceptions == null ? List.of() : includeExceptions;
@@ -93,6 +94,7 @@ public record AiRecommendProperties(
         dietFewNotice = dietFewNotice == null ? "" : dietFewNotice;
         dietDataNotice = dietDataNotice == null ? "" : dietDataNotice;
         latinNotice = latinNotice == null ? "" : latinNotice;
+        preferenceSubtypes = preferenceSubtypes == null ? List.of() : preferenceSubtypes;
         nonMealRequest = nonMealRequest == null ? new NonMealRequest(null, null, null) : nonMealRequest;
         for (String regex : timingPhrasePatterns) {
             try {
@@ -114,6 +116,23 @@ public record AiRecommendProperties(
                     }
                 }
             });
+        }
+    }
+
+    /**
+     * ประเภทย่อยของความชอบ (เช่น "แกง" ใน soup_curry ที่รวม ต้ม/แกง/ซุป): ข้อความมีคำใน words (หลังลบ except — "พริกแกง")
+     * และไม่มี unless-words ("ต้ม") → คัดจากเมนูที่ตรงประเภทย่อยก่อน (tag ใน tags หรือชื่อเมนูสั้นมีคำใน name-words);
+     * ไม่มีเมนูที่ตรงเงื่อนไขอื่นด้วย → ใช้ทั้งความชอบ + แจ้ง fallback-notice
+     */
+    public record PreferenceSubtype(String key, String preference, List<String> words, List<String> except,
+                                    List<String> unlessWords, List<String> tags, List<String> nameWords, String fallbackNotice) {
+        public PreferenceSubtype {
+            words = words == null ? List.of() : words;
+            except = except == null ? List.of() : except;
+            unlessWords = unlessWords == null ? List.of() : unlessWords;
+            tags = tags == null ? List.of() : tags;
+            nameWords = nameWords == null ? List.of() : nameWords;
+            fallbackNotice = fallbackNotice == null ? "" : fallbackNotice;
         }
     }
 

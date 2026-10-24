@@ -2670,3 +2670,13 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   390×844: ขั้น 1 สูง 562 / ขั้น 2 779 ไม่ต้องเลื่อน (เดิม 828 + เลื่อน, ปุ่มล่างอยู่นอกจอ); 360×640 ขั้น 2 เลื่อนในตัว ปุ่มติดล่าง.
   ปุ่ม "เริ่มทำงาน" → "เริ่มวิเคราะห์" ทุกขนาดจอ. 1440 เหมือนเดิม (ต่างเฉพาะข้อความปุ่ม + anti-alias ≤ 40/255 ตรงคำโปรยขั้น 2).
   ui_analysis ปรับข้อตรวจความกว้าง pop-up 390 (≥ 370 → ขอบ 16px = 358) — ผ่าน 68/68, ui_review_edit 36/36, ng test, lint 0 error, ng build
+- [ai-chat (frontend) + AiAnswerWriter / ConditionParser / PoolBuilder / Conditions / ai-recommend-rules.yml] — แชต AI 3 เรื่อง:
+  1) ช่องพิมพ์ไม่ติดขอบล่าง: สาเหตุ .page มี overflow-x:hidden (กลายเป็น scroll container → sticky อิง .page ที่ไม่เลื่อน) → overflow-x:clip;
+     bottom = 12px + env(safe-area-inset-bottom) + --kb (ความสูงคีย์บอร์ดจาก visualViewport), thread เว้นท้ายเท่ากัน. แชตยาวเลื่อนขึ้นบนสุด:
+     เดิมช่องพิมพ์อยู่ y=1878 (นอกจอ) → ตอนนี้ 764–836 / 844. ส่งแล้วเลื่อนไปข้อความล่าสุด + คืนตำแหน่ง scroll ทำงานเหมือนเดิม
+  2) "รับรองว่าแซ่บสุดๆ ตามที่อยากได้แน่นอน" ทุกคำตอบ: ไม่ได้มาจาก template — LLM ลอกจากคำตอบก่อนหน้าที่อยู่ใน "ข้อความก่อนหน้า" ของ prompt →
+     กติกา NO_REPEAT_RULE ใน prompt ทั้งสองโหมด + dropRepeatedEnding ตัดท้ายที่ซ้ำกับคำตอบก่อนหน้า (≥ 12 ตัวอักษร, เหลือ ≥ 20) ก่อนเติมข้อความแจ้ง
+  3) "ขอเมนูแกง แซ่บๆ เผ็ดสุดๆ" ได้ต้มเล้ง/ต้มกระดูกหมู: สาเหตุ "แกง" แปลงเป็นความชอบ soup_curry (ต้ม/แกง/ซุป) และต้มเล้งติด tag เมนูแกงด้วย →
+     preference-subtypes (curry): คัดจากชื่อเมนูที่เป็นแกงก่อน ไม่มีที่ตรง → ต้ม + แจ้ง. Conditions เพิ่ม subtypes (token เก่า → ว่าง)
+  เทสต์: CurrySubtypeTest, CurryRequestDataTest (ข้อมูลจริง), AiAnswerWriterTest +3; HomeTabTagsTest รองรับ DB ที่รันไฟล์แก้ tag แล้ว;
+  ui_ai_chat +3 ข้อ (แกง / ช่องพิมพ์ในจอ) และปรับข้อคืนตำแหน่ง scroll ให้ปุ่มที่กดไม่อยู่ใต้ช่องพิมพ์ — 63/63; mvn verify 430 ผ่าน, ng build/test/lint ผ่าน
