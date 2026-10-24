@@ -17,14 +17,14 @@ export interface FoodPreferenceOption {
 }
 
 /**
- * ตัวเลือกใน pop-up — รูปรสชาติยังไม่มีใน assets: วางไฟล์จริงที่ public/images/preferences/{key}.png
- * (ระหว่างนี้แสดง emoji). ประเภทอาหารใช้รูปเดิมใน public/images/food-types/.
+ * ตัวเลือกใน pop-up — รูปรสชาติ public/images/preferences/{key}.webp (128×128, ต้นฉบับใน frontend/images_originals/preferences/);
+ * โหลดไม่ได้ → แสดง emoji. ประเภทอาหารใช้รูปเดิมใน public/images/food-types/.
  */
 export const FOOD_PREFERENCE_OPTIONS: FoodPreferenceOption[] = [
-  { key: 'spicy', label: 'รสเผ็ด', image: 'images/preferences/spicy.png', fallback: '🌶️' },
-  { key: 'sour', label: 'รสเปรี้ยว', image: 'images/preferences/sour.png', fallback: '🍋' },
-  { key: 'sweet', label: 'รสหวาน', image: 'images/preferences/sweet.png', fallback: '🍯' },
-  { key: 'salty', label: 'รสเค็ม', image: 'images/preferences/salty.png', fallback: '🧂' },
+  { key: 'spicy', label: 'รสเผ็ด', image: 'images/preferences/spicy.webp', fallback: '🌶️' },
+  { key: 'sour', label: 'รสเปรี้ยว', image: 'images/preferences/sour.webp', fallback: '🍋' },
+  { key: 'sweet', label: 'รสหวาน', image: 'images/preferences/sweet.webp', fallback: '🍯' },
+  { key: 'salty', label: 'รสเค็ม', image: 'images/preferences/salty.webp', fallback: '🧂' },
   { key: 'clean', label: 'อาหารคลีน', image: 'images/food-types/clean.jpg', fallback: '🥗' },
   { key: 'stir_fry', label: 'อาหารผัด', image: 'images/food-types/stirfry.jpg', fallback: '🍳' },
   { key: 'fried', label: 'อาหารทอด', image: 'images/food-types/fried.jpg', fallback: '🍗' },

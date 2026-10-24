@@ -2645,3 +2645,13 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - [docs/images-needed.md] — ตรวจรูปทุกไฟล์ที่หน้าเว็บอ้างถึง (HTML/TS/CSS/index.html + path ที่สร้างจากโค้ด; ไม่นับ Cloudinary) เทียบกับ frontend/public:
   ขาด 5 (images/preferences/spicy|sour|sweet|salty.png → emoji, banner.jpg → ภาพปะติด food-types), ไม่มีใครใช้ 0, มีแล้ว 46;
   ตารางแยกตามหน้า + ของที่แสดงแทนเมื่อขาด + ขนาด/พื้นใส/นามสกุลที่แนะนำ. ยังไม่แก้โค้ด/ไฟล์รูป
+- [frontend/public/images/preferences/*.webp, food-preference.service.ts, shared/food-preference-dialog] — รูป pop-up ความชอบที่เจ้าของวาง:
+  รสชาติ 4 รูป ครอปจัตุรัสกลางภาพ 128×128 WebP (2–5 KB), banner 1120×520 WebP (148 KB); ต้นฉบับ JPG ย้ายไป frontend/images_originals/preferences/.
+  path ในโค้ดชี้ .webp; โหลดไม่ได้ → emoji / ภาพต่อกันเหมือนเดิม (ตรวจโดยตอบ 404 ทุกไฟล์ใน images/preferences). ภาพต่อกันเหลือ 5 รูปแถวเดียว
+  (มือถือ 3) → images/food-types/single.jpg ไม่มีใครใช้ ย้ายไป images_originals/food-types/ (+ สำเนาก่อน re-encode จาก git b296bf1).
+  เปิด pop-up ทั้ง 2 ขั้นที่ 390 / 1440: ไม่มี HTTP ≥ 400 / console error. docs/images-needed.md อัปเดต (ขาด 0, ไม่มีใครใช้ 0, มี 50)
+- [random-mode.component.html, profile-dashboard.component.html] — ข้อความที่อ้างข้อมูลที่ระบบไม่มี: กล่อง "สุขภาพดี: ปริมาณแคลอรี่ที่เหมาะสม" →
+  "ปลอดภัยสำหรับคุณ: ไม่แนะนำเมนูที่มีอาหารที่คุณแพ้" (ไอคอนโล่); หัวข้อ Dashboard "ปริมาณสารอาหารที่ได้รับ…" → "สัดส่วนหมู่อาหารที่ได้รับ…"
+  (ตัวเลขคือ % มื้อที่มีหมู่นั้น). ค้นทั้งเว็บแล้ว: ช่อง calories / nutrition ทุกจุด backend ส่ง null → ซ่อน; แชต AI กันคำอ้างแคลอรี่/สารอาหารอยู่แล้ว;
+  "ขาดสารอาหารในหมวด…" และ "โภชนาการเบื้องต้น" อิงหมู่อาหารจริง — คงไว้. ui_dashboard_data / ui_trends ปรับข้อความหัวข้อ.
+  ผ่าน: ui_random 47/47, ui_pref_allergy 35/35, ui_spin2 42/42, ui_dashboard_data 31/31, ui_trends 24/24, ui_non_meal 18/18, ng test, lint 0 error, ng build

@@ -81,12 +81,12 @@
   <!-- ---------- แนวโน้มของคุณ (ช่วง 7 / 30 วันของส่วนนี้เอง) ---------- -->
   <app-dashboard-trends></app-dashboard-trends>
 
-  <!-- ---------- สัดส่วนหมู่อาหาร / ปริมาณสารอาหาร ---------- -->
+  <!-- ---------- สัดส่วนหมู่อาหาร (มื้อที่มีหมู่ ÷ มื้อทั้งหมด — ยังไม่มีปริมาณสารอาหารจริงต่อเมนู) ---------- -->
   <section class="panel nutrients" aria-labelledby="nt-title">
     <header class="panel-head">
       <span class="ph-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14c.9 1.4 2.1 2.1 3.5 2.1s2.6-.7 3.5-2.1M9 9.5v.5M15 9.5v.5"/></svg></span>
       <div>
-        <h2 id="nt-title">ปริมาณสารอาหารที่ได้รับ{{ rangeWord }}</h2>
+        <h2 id="nt-title">สัดส่วนหมู่อาหารที่ได้รับ{{ rangeWord }}</h2>
         @if (data.nutrientNote) { <p class="note">{{ data.nutrientNote }}</p> }
       </div>
     </header>

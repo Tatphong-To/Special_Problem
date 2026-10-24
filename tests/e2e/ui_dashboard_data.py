@@ -97,7 +97,7 @@ with sync_playwright() as p:
           and page.inner_text(".c-groups .pill").strip() == "พอใช้" and page.locator(".dot.on").count() == 3
           and page.locator(".dot").count() == 5 and page.get_attribute(".dot >> nth=0", "title") == "เนื้อสัตว์ (มี)")
     check("1d meals card: 3 รายการ", norm(page.inner_text(".c-meals .big")) == "3 รายการ")
-    check("1d nutrient title 'ในวันนี้' + share note (no grams)", "ปริมาณสารอาหารที่ได้รับในวันนี้" in page.inner_text("#nt-title")
+    check("1d nutrient title 'ในวันนี้' + share note (no grams)", "สัดส่วนหมู่อาหารที่ได้รับในวันนี้" in page.inner_text("#nt-title")
           and "ยังไม่ใช่ปริมาณสารอาหารจริง" in page.inner_text(".nutrients") and "กรัม" not in page.inner_text(".nutrients"))
     pr = nutrient(page, "protein"); mi = nutrient(page, "mineral"); vi = nutrient(page, "vitamin")
     check("1d protein 67% 'มีโปรตีนใน 2 จาก 3 มื้อ' เพียงพอ", pr == {"pct": "67%", "detail": "มีโปรตีนใน 2 จาก 3 มื้อ", "pill": "เพียงพอ"}, pr)

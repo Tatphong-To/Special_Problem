@@ -51,7 +51,8 @@ export class FoodPreferenceDialogComponent implements OnInit, AfterViewInit, OnD
   /** รูปไอคอนที่โหลดไม่ได้ → แสดง emoji แทน */
   brokenIcons = new Set<FoodPreferenceKey>();
   bannerBroken = false;
-  readonly collage = ['clean', 'stirfry', 'noodle', 'soup', 'fried', 'single'];
+  /** ภาพต่อกันแถวเดียว — แสดงเฉพาะเมื่อโหลด banner.webp ไม่ได้ (มือถือ 3 รูปแรก) */
+  readonly collage = ['clean', 'stirfry', 'noodle', 'soup', 'fried'];
 
   /** ขั้นที่ 2 — แก้ผ่าน app-allergy-picker (ตัวเดียวกับหน้าโปรไฟล์) */
   allergyValue: AllergyValue = NO_ALLERGIES;

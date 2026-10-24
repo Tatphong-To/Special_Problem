@@ -98,7 +98,7 @@ with sync_playwright() as p:
 
     order = page.evaluate("""(() => { const all = [...document.querySelectorAll('.cards, app-dashboard-trends, .nutrients')];
         return all.map(e => e.className || e.tagName.toLowerCase()); })()""")
-    check("position: under the 3 summary cards, before 'ปริมาณสารอาหาร'",
+    check("position: under the 3 summary cards, before 'สัดส่วนหมู่อาหาร'",
           len(order) == 3 and "cards" in order[0] and order[1] == "app-dashboard-trends" and "nutrients" in order[2], order)
     check("own toggle 7 วัน / 30 วัน, default 7 วัน (top toggle still 1 วัน)",
           page.inner_text(".ttg.on").strip() == "7 วัน" and page.get_attribute(".ttg.on", "aria-pressed") == "true"

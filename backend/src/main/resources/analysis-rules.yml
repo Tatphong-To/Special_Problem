@@ -142,7 +142,7 @@ app:
         - { min: 5, label: ครบถ้วน,  tone: good }
         - { min: 3, label: พอใช้,    tone: warn }
         - { min: 0, label: ควรระวัง, tone: bad }
-      # "ปริมาณสารอาหารที่ได้รับ" — ยังไม่มีปริมาณสารอาหารจริงต่อเมนู (ingredient_food_mapping ว่าง)
+      # การ์ด "สัดส่วนหมู่อาหารที่ได้รับ" (เดิมชื่อ "ปริมาณสารอาหาร…") — ยังไม่มีปริมาณสารอาหารจริงต่อเมนู (ingredient_food_mapping ว่าง)
       # จึงใช้สัดส่วนหมู่อาหาร: % = มื้อที่มีหมู่นั้น ÷ มื้อทั้งหมดในช่วง
       nutrients:
         order: [protein, carb, vitamin, mineral, fat]
