@@ -38,7 +38,8 @@
         <div class="bubble" aria-hidden="true"><span>เมนูแนะนำ<br>สำหรับคุณ</span></div>
       }
       <div class="plate" aria-hidden="true"></div>
-      <div class="dish" [class.no-anim]="reducedMotion" [class.is-rolling]="rolling">
+      <div class="dish" [class.no-anim]="reducedMotion" [class.is-rolling]="rolling" [class.landed]="landed"
+           [style.transform]="'rotate(' + dishAngle + 'deg)'" [style.transition]="dishTransition">
         @if (rolling && rollSrc) {
           <img [src]="rollSrc" alt="" class="dish-img active roll-img" referrerpolicy="no-referrer">
         } @else if (view === 'result' && result) {
@@ -55,6 +56,11 @@
           }
         }
       </div>
+      @if (confetti.length) {
+        <div class="confetti" aria-hidden="true">
+          @for (c of confetti; track $index) { <i [style]="c.style"></i> }
+        </div>
+      }
     </section>
 
     <!-- ---------- ขวา ---------- -->
@@ -129,7 +135,7 @@
     </section>
     } @else if (result) {
     <!-- ---------- การ์ดผลการสุ่ม ---------- -->
-    <section class="card result-card" aria-labelledby="result-title">
+    <section class="card result-card" aria-labelledby="result-title" [class.dimmed]="rolling" [class.reveal]="revealing">
       <h1 id="result-title" class="result-title">{{ result.recipe.name }}</h1>
 
       @if (result.recipe.calories || result.recipe.highlights.length) {

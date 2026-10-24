@@ -97,7 +97,7 @@ with sync_playwright() as p:
     page.set_viewport_size({"width": 390, "height": 844}); page.wait_for_timeout(100)
     cols_m = page.evaluate("getComputedStyle(document.querySelector('.fpd-grid')).gridTemplateColumns.split(' ').length")
     page.set_viewport_size({"width": 1440, "height": 900})
-    check("grid columns desktop/tablet/mobile = 4/3/2", (cols, cols_t, cols_m) == (4, 3, 2), (cols, cols_t, cols_m))
+    check("grid columns desktop/tablet/mobile = 4/3/3", (cols, cols_t, cols_m) == (4, 3, 3), (cols, cols_t, cols_m))
     stayed = True
     for _ in range(14):
         page.keyboard.press("Tab")

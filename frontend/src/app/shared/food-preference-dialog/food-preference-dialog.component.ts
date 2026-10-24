@@ -31,7 +31,7 @@ export interface FoodPreferenceChoice {
   standalone: true,
   imports: [AllergyPickerComponent],
   templateUrl: './food-preference-dialog.component.html',
-  styleUrls: ['./food-preference-dialog.component.css', './food-preference-allergy.css']
+  styleUrls: ['./food-preference-dialog.component.css', './food-preference-allergy.css', './food-preference-mobile.css']
 })
 export class FoodPreferenceDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 

@@ -10,10 +10,16 @@ import { FoodPreferenceChoice, FoodPreferenceDialogComponent } from '../../../sh
 import { AllergyValue, NO_ALLERGIES } from '../../../allergy.service';
 
 const SLIDE_INTERVAL_MS = 3000;
-/** ตู้สุ่ม: เปลี่ยนรูปทุก 80ms อย่างน้อย 1.5 วิ แล้วชะลอตามลำดับนี้ก่อนหยุดที่รูปจริง */
-const ROLL_FAST_MS = 80;
-const ROLL_MIN_MS = 1500;
-const ROLL_SLOWDOWN_MS = [110, 150, 200, 260, 330, 420];
+/**
+ * ตู้สุ่มแบบสล็อตแมชชีน: เปลี่ยนรูปทุก 70ms อย่างน้อย 1.4 วิ (จานหมุน 0.8°/ms) → ได้ผลแล้วชะลอ (รูปช้าลงตามสัดส่วน ROLL_SLOWDOWN_MS,
+ * จานหมุนต่อแบบ ease-out จนหยุดตั้งตรงที่รอบเต็มถัดไป ≥ 1 รอบ) → เวลารวมราว 2.3–3.2 วิ → จานเด้ง + การ์ดผลค่อย ๆ ปรากฏ + confetti
+ */
+const ROLL_FAST_MS = 70;
+const ROLL_MIN_MS = 1400;
+const ROLL_DEG_PER_MS = 0.8;
+const ROLL_SLOWDOWN_MS = [90, 120, 160, 210, 270, 340];
+const CONFETTI_COLORS = ['#FFEBAC', '#A9C6F0', '#F28B82', '#FDD663', '#81C995', '#6E1E1E'];
+const CONFETTI_MS = 1600;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** ผลการสุ่มที่กำลังแสดง */
@@ -36,8 +42,8 @@ interface ShownResult {
   standalone: true,
   imports: [MenuImageComponent, RouterLink, NavbarComponent, FoodPreferenceDialogComponent],
   templateUrl: './random-mode.component.html',
-  // หน้าผลการสุ่มแยกไฟล์ (budget CSS ต่อไฟล์ 8kB)
-  styleUrls: ['./random-mode.component.css', './random-result.css']
+  // หน้าผลการสุ่ม / animation ตู้สุ่ม + มือถือ แยกไฟล์ (budget CSS ต่อไฟล์ 8kB)
+  styleUrls: ['./random-mode.component.css', './random-result.css', './random-spin.css']
 })
 export class RandomModeComponent implements OnInit, OnDestroy {
 
@@ -82,10 +88,18 @@ export class RandomModeComponent implements OnInit, OnDestroy {
   paused = false;
   rolling = false;
   rollSrc: string | null = null;
+  /** จานหมุน: มุม + transition ของช่วงนั้น (หยุดที่รอบเต็มเสมอ → รูปผลตั้งตรง) */
+  dishAngle = 0;
+  dishTransition = 'none';
+  /** หลังหยุด: จานเด้ง, การ์ดผลค่อย ๆ ปรากฏ, confetti (ไม่เล่นเมื่อเปิดหน้ามาเจอผลเดิม / reduced motion) */
+  landed = false;
+  revealing = false;
+  confetti: { style: string }[] = [];
   readonly reducedMotion =
     typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   private timer: ReturnType<typeof setInterval> | null = null;
   private rollTimer: ReturnType<typeof setTimeout> | null = null;
+  private effectTimers: ReturnType<typeof setTimeout>[] = [];
 
   constructor(
     private auth: AuthService,
@@ -113,6 +127,7 @@ export class RandomModeComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.stopTimer();
     this.stopRoll();
+    this.effectTimers.forEach(clearTimeout);
   }
 
   /** ปุ่มทุกปุ่มกดไม่ได้ระหว่างรอ/หมุน */
@@ -257,6 +272,7 @@ export class RandomModeComponent implements OnInit, OnDestroy {
     // N ล่าสุดจาก backend เป็น 0 → ยังส่ง request แต่ไม่หมุนจนกว่าจะรู้ผล (ส่วนใหญ่ได้ 429 = ไม่หมุนเลย)
     const rollNow = !this.reducedMotion && !this.exhausted;
     const roll = rollNow ? this.startRoll() : null;
+    if (rollNow) this.centerDish();
 
     this.api.spin(this.loggedIn ? null : this.preferences).subscribe({
       next: (res: SpinResult) => {
@@ -264,7 +280,8 @@ export class RandomModeComponent implements OnInit, OnDestroy {
         this.quota = { remaining: res.remaining, limit: res.limit, resetsAt: res.resetsAt };
         const shown = { spinId: res.spinId, recipe: res.recipe, liked: res.liked };
         if (this.reducedMotion) {
-          this.showResult(shown, true);
+          this.showResult(shown, false);   // ไม่มีหมุน/เด้ง/confetti — แสดงผลทันที แล้วเลื่อนจอทันทีให้เห็นจาน + ปุ่ม
+          this.later(() => this.revealIntoView('auto'), 0);
         } else {
           (roll ?? this.startRoll()).finish(shown);
         }
@@ -284,12 +301,16 @@ export class RandomModeComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * เริ่มหมุน: เปลี่ยนรูปจากชุดแบนเนอร์ทุก 80ms; finish(result) = ได้ผลแล้ว → หมุนให้ครบ 1.5 วิ แล้วชะลอ
-   * จนหยุดที่รูปเมนูจริง (preload ทันที); cancel() = error → กลับไปแสดงรูปเดิม
+   * เริ่มหมุน: เปลี่ยนรูปจากชุดแบนเนอร์ (= เมนูที่แนะนำได้ ไม่มีอาหารที่แพ้, preload แล้ว) ทุก 70ms + จานหมุน;
+   * finish(result) = ได้ผลแล้ว → หมุนให้ครบ ROLL_MIN_MS แล้วชะลอจนหยุดที่รูปเมนูจริง (preload ทันที);
+   * cancel() = error → กลับไปแสดงรูปเดิม
    */
   private startRoll(): { finish: (r: ShownResult) => void; cancel: () => void } {
     this.stopTimer();
     this.showBubble = false;
+    this.landed = false;
+    this.revealing = false;
+    this.confetti = [];
     this.rolling = true;
     // ชุดรูปคำนวณใหม่ทุกเฟรม — รูปแบนเนอร์ที่โหลดเสร็จระหว่างหมุนจะเข้ามาร่วมด้วย
     const pool = (): string[] => {
@@ -300,15 +321,29 @@ export class RandomModeComponent implements OnInit, OnDestroy {
     let i = 0;
     let pending: ShownResult | null = null;
     let slowStep = -1;
+    let slowScale = 1;
 
-    const tick = () => {
+    const swap = () => {
       const urls = pool();
       if (urls.length) {
         i = (i + 1) % urls.length;
         this.rollSrc = urls[i];
       }
+    };
+    const tick = () => {
+      swap();
       if (pending && slowStep < 0 && Date.now() - startedAt >= ROLL_MIN_MS) {
+        // ชะลอ: จานหมุนต่อแบบ ease-out (ความเร็วเริ่ม = ความเร็วเดิม) ไปหยุดที่รอบเต็มถัดไปที่ห่าง ≥ 1 รอบ;
+        // ระยะเวลาชะลอ = 2 × ระยะ / ความเร็ว แล้วยืด/หดจังหวะเปลี่ยนรูปให้จบพร้อมกัน
+        const target = Math.ceil((this.dishAngle + 360) / 360) * 360;
+        const slowMs = (2 * (target - this.dishAngle)) / ROLL_DEG_PER_MS;
+        slowScale = slowMs / ROLL_SLOWDOWN_MS.reduce((a, b) => a + b, 0);
+        this.dishTransition = `transform ${Math.round(slowMs)}ms cubic-bezier(.5, 1, .89, 1)`;
+        this.dishAngle = target;
         slowStep = 0;
+      } else if (slowStep < 0) {
+        this.dishTransition = `transform ${ROLL_FAST_MS}ms linear`;
+        this.dishAngle += ROLL_DEG_PER_MS * ROLL_FAST_MS;
       }
       if (slowStep >= ROLL_SLOWDOWN_MS.length) {
         const done = pending!;
@@ -316,9 +351,10 @@ export class RandomModeComponent implements OnInit, OnDestroy {
         this.showResult(done, true);
         return;
       }
-      const delay = slowStep >= 0 ? ROLL_SLOWDOWN_MS[slowStep++] : ROLL_FAST_MS;
+      const delay = slowStep >= 0 ? Math.round(ROLL_SLOWDOWN_MS[slowStep++] * slowScale) : ROLL_FAST_MS;
       this.rollTimer = setTimeout(tick, delay);
     };
+    swap();
     this.rollTimer = setTimeout(tick, ROLL_FAST_MS);
 
     return {
@@ -344,6 +380,9 @@ export class RandomModeComponent implements OnInit, OnDestroy {
     }
     this.rolling = false;
     this.rollSrc = null;
+    // มุมเป็นรอบเต็ม (หยุดปกติ) หรือหยุดกลางทาง (error) → กลับตั้งตรงทันที ไม่มีภาพกระตุก (รอบเต็มเท่ากับ 0°)
+    this.dishTransition = 'none';
+    this.dishAngle = 0;
   }
 
   private showResult(r: ShownResult, animate: boolean): void {
@@ -353,9 +392,57 @@ export class RandomModeComponent implements OnInit, OnDestroy {
     this.limitReached = false;
     this.announcement = `เมนูแนะนำสำหรับคุณ: ${r.recipe.name}`;
     this.showBubble = !animate;
+    this.landed = animate;
+    this.revealing = animate;
     if (animate) {
-      setTimeout(() => (this.showBubble = true), 60);
+      this.later(() => (this.showBubble = true), 60);
+      this.burstConfetti();
+      // การ์ดผลปรากฏครบแล้ว → ถ้าปุ่มยังอยู่นอกจอ เลื่อนให้เห็น (จานยังอยู่ในจอ)
+      this.later(() => this.revealIntoView(), 650);
     }
+  }
+
+  private later(fn: () => void, ms: number): void {
+    this.effectTimers.push(setTimeout(fn, ms));
+  }
+
+  /** confetti สั้น ๆ จากกลางจาน (ไม่เล่นเมื่อ reduced motion — showResult(animate) ไม่ถูกเรียกแบบ animate อยู่แล้ว) */
+  private burstConfetti(): void {
+    this.confetti = Array.from({ length: 26 }, (_, k) => {
+      const angle = (k / 26) * Math.PI * 2 + Math.random() * .4;
+      const dist = 90 + Math.random() * 90;
+      const dx = Math.round(Math.cos(angle) * dist);
+      const dy = Math.round(Math.sin(angle) * dist * .7 - 50);
+      const color = CONFETTI_COLORS[k % CONFETTI_COLORS.length];
+      const delay = Math.round(Math.random() * 120);
+      const rot = Math.round(Math.random() * 720 - 360);
+      return { style: `--dx:${dx}px; --dy:${dy}px; --rot:${rot}deg; --delay:${delay}ms; background:${color}` };
+    });
+    this.later(() => (this.confetti = []), CONFETTI_MS);
+  }
+
+  /** กดสุ่มตอนจานอยู่นอกจอ (มือถือ: ปุ่มอยู่ใต้จาน) → เลื่อนให้จานอยู่กลางจอ */
+  private centerDish(): void {
+    const dish = document.querySelector<HTMLElement>('.showcase .dish');
+    if (!dish) return;
+    const r = dish.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight) {
+      dish.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }
+
+  /**
+   * หลังเผยผล: จานหลุดขอบบน → เลื่อนขึ้นให้เห็นจาน; ปุ่มถูกใจ/สุ่มใหม่อยู่ใต้จอ → เลื่อนลงเท่าที่จำเป็น แต่ไม่ให้จานหลุดขอบบน
+   * (reduced motion: เลื่อนทันที ไม่ smooth)
+   */
+  private revealIntoView(behavior: ScrollBehavior = 'smooth'): void {
+    const dish = document.querySelector<HTMLElement>('.showcase .dish');
+    const actions = document.querySelector<HTMLElement>('.result-card .actions');
+    if (!dish || !actions) return;
+    const top = dish.getBoundingClientRect().top - 8;
+    const below = actions.getBoundingClientRect().bottom + 12 - innerHeight;
+    const delta = top < 0 ? top : below > 0 ? Math.min(below, top) : 0;
+    if (delta) window.scrollBy({ top: delta, behavior });
   }
 
   // ---------- ถูกใจ ----------

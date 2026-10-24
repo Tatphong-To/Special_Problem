@@ -213,7 +213,7 @@
 @media (max-width:1023.98px){
   .fpd-grid{ grid-template-columns:repeat(3, 1fr); }
 }
-/* มือถือ 2 คอลัมน์ เกือบเต็มจอ เลื่อนได้ */
+/* มือถือ — ขนาดกะทัดรัด 3 คอลัมน์อยู่ที่ food-preference-mobile.css */
 @media (max-width:767.98px){
   .fpd-backdrop{ padding:10px 8px; align-items:flex-start; }
   .fpd-dialog{ border-radius:14px; }
