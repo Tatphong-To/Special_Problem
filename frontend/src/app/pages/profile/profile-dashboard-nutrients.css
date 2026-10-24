@@ -19,7 +19,7 @@
   height: 34px;
   flex: none;
   border-radius: 50%;
-  background: #6E1E1E;
+  background: var(--color-primary);
   display: flex;
   align-items: center;
   justify-content: center;

@@ -1,6 +1,6 @@
 :host{
-  --maroon:#7A1D1D;
-  --maroon-dark:#6E1E1E;
+  --maroon:var(--color-primary);
+  --maroon-dark:var(--color-primary);
   --navy:#1F2D4D;
   --cream:#FFFDF7;
   --blue-line:#A9C6F0;
@@ -189,13 +189,13 @@
 /* แถบเตือนอาหารที่แพ้ (login + เมนูมีอาหารที่แพ้) */
 .allergy-warn{
   display:flex; align-items:flex-start; gap:8px; max-width:640px; margin:10px auto 0; padding:10px 14px;
-  border-radius:12px; background:#FDE8E6; color:#9B2C2C; font-size:15px; font-weight:600; line-height:1.5; text-align:left;
+  border-radius:12px; background:var(--color-danger-bg); color:var(--color-danger-text); font-size:15px; font-weight:600; line-height:1.5; text-align:left;
 }
 .allergy-warn svg{ flex:none; width:20px; height:20px; margin-top:2px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 /* วัตถุดิบที่ผู้ใช้แพ้ (ส่วนประกอบ — คลาส allergen จาก isAllergen) */
 .ingredients li.allergen .ing-img{ border:3px solid #E07A7A; }
 .ingredients li.allergen .ing-name-text{ color:#B42318; }
-.ing-chips li.allergen .ing-chip{ background:#FDE8E6; color:#B42318; box-shadow:inset 0 0 0 1.5px #E07A7A; }
+.ing-chips li.allergen .ing-chip{ background:var(--color-danger-bg); color:#B42318; box-shadow:inset 0 0 0 1.5px #E07A7A; }
 
 /* ตัวอักษรบนมือถือ (≤ 767px): เนื้อหาหลัก 14px, ข้อความรอง ≥ 12px */
 @media (max-width:767.98px){

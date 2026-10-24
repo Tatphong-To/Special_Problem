@@ -9,6 +9,21 @@
   --bp-md:767.98px;
   --bp-lg:1023.98px;
   --bp-xl:1199.98px;
+
+  /* สีแดงหลักของแบรนด์ — แหล่งเดียวของทั้งเว็บ (หน้าผู้ใช้, แอดมิน, pop-up, ปุ่ม, กราฟ). เปลี่ยนสีหลัก = แก้ที่นี่ + meta theme-color ใน index.html
+     เฉด: hover = สว่างขึ้น (L 33%), active = เข้มขึ้น (L 21%), soft = พื้นจาง (L 95%), accent = โทนกลางสำหรับกราฟ/จุดตกแต่ง (L 42%)
+     contrast: ขาว/ครีมบน primary 11:1, hover 9:1, accent 6.7:1; primary บนครีม #FFF5DE 10:1, บน soft 9.8:1 */
+  --color-primary:#6E1E1E;
+  --color-primary-rgb:110, 30, 30;          /* ใช้กับ rgba(var(--color-primary-rgb), .12) — เงา/พื้นโปร่ง */
+  --color-primary-hover:#842424;
+  --color-primary-active:#541717;
+  --color-primary-soft:#F9ECEC;
+  --color-primary-accent:#A13636;
+
+  /* สีแดงบอกสถานะ (error, ข้อมูลไม่ครบ, อันตราย) — แยกจากสีแบรนด์ ห้ามผูกกับ --color-primary */
+  --color-danger:#C62828;                   /* ข้อความ error / กรอบช่องที่ผิด (บนขาว 5.6:1) */
+  --color-danger-text:#9B2C2C;              /* ข้อความบนพื้น --color-danger-bg (6.4:1) */
+  --color-danger-bg:#FDE8E6;
 }
 
 html, body {

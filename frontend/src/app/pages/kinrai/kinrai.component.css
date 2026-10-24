@@ -1,8 +1,8 @@
 /* ---------- Host ทั้งหมด ---------- */
 :host{
-  --maroon-deep:#670300;
-  --maroon:#6E1E1E;
-  --maroon-light:#670300;
+  --maroon-deep:var(--color-primary-active);
+  --maroon:var(--color-primary);
+  --maroon-light:var(--color-primary-active);
   --cream:#F7E8C4;
   --cream-dim:#FFEBAC;
   --periwinkle:#A9C6F0;

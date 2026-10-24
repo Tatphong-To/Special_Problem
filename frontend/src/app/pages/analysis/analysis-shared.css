@@ -1,5 +1,5 @@
 /* ใช้ร่วมทุกหน้าในฟีเจอร์วิเคราะห์ (review / processing / result) */
-:host{ --maroon:#6E1E1E; --maroon-deep:#5E0F0F; --navy:#1F2D4D; --cream:#FFFDF7; display:block; font-family:'Prompt', sans-serif;
+:host{ --maroon:var(--color-primary); --maroon-deep:var(--color-primary); --navy:#1F2D4D; --cream:#FFFDF7; display:block; font-family:'Prompt', sans-serif;
   /* สีระดับ (tone ใน analysis-rules.yml) ชุดเดียวกับป้ายระดับ/หน้าประวัติ — ตัวอักษรบนพื้นขาว ≥ 4.5:1 (เขียว ~10:1, แดง ~7.6:1) */
   --tone-good-fg:#2F4A10; --tone-good-bg:#E6F4C8; --tone-bad-fg:#9b1c1c; --tone-bad-bg:#FCDADA; }
 *{ box-sizing:border-box; }
@@ -23,8 +23,8 @@
 
 .btn-primary, .btn-soft{ display:inline-flex; align-items:center; justify-content:center; gap:10px; padding:11px 30px; border-radius:8px;
   font:inherit; font-size:15px; font-weight:700; text-decoration:none; cursor:pointer; border:none; }
-.btn-primary{ background:#8B0F0F; color:#fff; box-shadow:0 3px 8px rgba(139,15,15,.25); }
-.btn-primary:hover:not(:disabled){ background:#A01515; }
+.btn-primary{ background:var(--color-primary); color:#fff; box-shadow:0 3px 8px rgba(var(--color-primary-rgb),.25); }
+.btn-primary:hover:not(:disabled){ background:var(--color-primary-hover); }
 .btn-primary:disabled{ background:#C9A3A3; box-shadow:none; cursor:not-allowed; }
 .btn-soft{ background:#FFEBAC; color:var(--navy); }
 .btn-soft:hover{ background:#FFE38A; }

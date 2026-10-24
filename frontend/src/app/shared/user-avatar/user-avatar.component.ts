@@ -21,7 +21,7 @@ import { Component, Input, OnChanges } from '@angular/core';
     .ua-img{ display:block; border-radius:50%; object-fit:cover; background:#F5E6C8; }
     .ua-initial{
       display:flex; align-items:center; justify-content:center; border-radius:50%;
-      background:#FFF3D6; color:#6E1E1E; font-family:'Prompt', sans-serif; font-weight:700;
+      background:#FFF3D6; color:var(--color-primary); font-family:'Prompt', sans-serif; font-weight:700;
       text-transform:uppercase; user-select:none;
     }
   `]

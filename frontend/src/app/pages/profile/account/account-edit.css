@@ -35,7 +35,7 @@
   transition:border-color .15s ease, box-shadow .15s ease;
 }
 .input-box:focus-within{ border-color:var(--navy); box-shadow:0 0 0 3px rgba(157,189,235,.45); }
-.input-box.invalid{ border-color:#C62828; }
+.input-box.invalid{ border-color:var(--color-danger); }
 .input-box input{
   flex:1; min-width:0; border:none; background:transparent; outline:none;
   padding:10px 14px; font:inherit; font-size:17px; color:var(--navy); text-align:center;
@@ -46,7 +46,7 @@
 
 .radios{ display:flex; align-items:center; flex-wrap:wrap; gap:6px 26px; min-height:46px; }
 .radio{ display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:17px; }
-.radio input{ width:16px; height:16px; margin:0; accent-color:#6E1E1E; cursor:pointer; }
+.radio input{ width:16px; height:16px; margin:0; accent-color:var(--color-primary); cursor:pointer; }
 .clear-gender{ border:none; background:none; padding:2px 0; font:inherit; font-size:12.5px; color:#555; text-decoration:underline; cursor:pointer; }
 .radios .email-readonly{ display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; min-height:46px; }
 .email-value{ flex:1 1 220px; min-width:0; padding:10px 14px; border-radius:6px; background:#EFE7DA;
@@ -55,9 +55,9 @@
 
 .field-error{ flex-basis:100%; }
 
-.field-error{ margin:5px 2px 0; font-size:12.5px; line-height:1.4; color:#C62828; }
+.field-error{ margin:5px 2px 0; font-size:12.5px; line-height:1.4; color:var(--color-danger); }
 .field-hint{ margin:5px 2px 0; font-size:12px; color:#6b6b6b; }
-.form-error{ margin:4px 0 0; font-size:13px; color:#C62828; }
+.form-error{ margin:4px 0 0; font-size:13px; color:var(--color-danger); }
 .full{ grid-column:1 / -1; }
 
 button:focus-visible, .radio input:focus-visible{ outline:3px solid #A9C6F0; outline-offset:2px; }

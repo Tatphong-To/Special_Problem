@@ -28,7 +28,7 @@ interface Toast { text: string; detail: string; undoId: string | null; }
   standalone: true,
   imports: [MenuImageComponent, NavbarComponent, RouterLink, ArtImageComponent, AnalysisDialogComponent, AddMealDialogComponent],
   templateUrl: './analysis-review.component.html',
-  styleUrls: ['../analysis-shared.css', './analysis-review.component.css']
+  styleUrls: ['../analysis-shared.css', './analysis-review.component.css', './analysis-review-edit.css']
 })
 export class AnalysisReviewComponent implements OnInit, OnDestroy {
 

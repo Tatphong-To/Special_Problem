@@ -6,15 +6,15 @@
 
 .fpd-steps{ display:flex; align-items:center; gap:6px; margin:0 0 8px; }
 .fpd-dot{ width:8px; height:8px; border-radius:50%; background:#E7CFCF; transition:width .15s ease, background .15s ease; }
-.fpd-dot.on{ width:22px; border-radius:999px; background:#7A1D1D; }
+.fpd-dot.on{ width:22px; border-radius:999px; background:var(--color-primary); }
 .fpd-step-no{ margin-left:4px; font-size:12px; font-weight:600; color:#9B6A6A; }
 
 .fpa-picker{ width:100%; }
 
 .fpa-actions{ width:100%; display:flex; gap:12px; margin-top:22px; }
 .fpa-actions .fpd-submit{ flex:1; margin-top:0; }
-.fpa-back{ display:inline-flex; align-items:center; gap:4px; padding:11px 18px; border:1.5px solid #7A1D1D; border-radius:8px;
-  background:#fff; color:#7A1D1D; font-family:inherit; font-size:15px; font-weight:700; cursor:pointer; }
+.fpa-back{ display:inline-flex; align-items:center; gap:4px; padding:11px 18px; border:1.5px solid var(--color-primary); border-radius:8px;
+  background:#fff; color:var(--color-primary); font-family:inherit; font-size:15px; font-weight:700; cursor:pointer; }
 .fpa-back svg{ width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
 .fpa-back:disabled{ opacity:.5; cursor:not-allowed; }
 .fpa-back:focus-visible{ outline:3px solid #8FB4EE; outline-offset:2px; }

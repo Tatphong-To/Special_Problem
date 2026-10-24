@@ -44,12 +44,12 @@ import { LikedRecipe } from '../../../history.service';
     .lc-cal{ flex:none; font-size:11px; color:#B77A82; }
     .lc-detail, .lc-unlike{ display:flex; align-items:center; justify-content:center; gap:6px; width:100%;
       padding:7px 10px; border-radius:999px; font:inherit; font-size:13px; font-weight:600; text-decoration:none; cursor:pointer; }
-    .lc-detail{ margin-top:auto; background:#5E0F0F; color:#fff; border:none; }
-    .lc-detail:hover{ background:#7A1D1D; }
-    .lc-unlike{ border:1.5px solid #6E1E1E; background:transparent; color:#6E1E1E; }
+    .lc-detail{ margin-top:auto; background:var(--color-primary); color:#fff; border:none; }
+    .lc-detail:hover{ background:var(--color-primary-hover); }
+    .lc-unlike{ border:1.5px solid var(--color-primary); background:transparent; color:var(--color-primary); }
     .lc-unlike:hover:not(:disabled){ background:#FCEBEC; }
     .lc-unlike:disabled{ opacity:.6; cursor:progress; }
-    .lc-unlike svg{ width:15px; height:15px; fill:#C62828; }
+    .lc-unlike svg{ width:15px; height:15px; fill:var(--color-danger); }
     .lc-detail:focus-visible, .lc-unlike:focus-visible{ outline:3px solid #A9C6F0; outline-offset:2px; }
     /* ตัวอักษรบนมือถือ (≤ 767px): ปุ่ม 14px, แคลอรี่ 12px */
     @media (max-width:767.98px){ .lc-detail, .lc-unlike{ font-size:14px; } .lc-cal{ font-size:12px; } }

@@ -68,7 +68,7 @@
   box-shadow:0 1px 6px rgba(0,0,0,.2);
   transition:background .15s ease, transform .15s ease;
 }
-.fpd-close svg{ width:16px; height:16px; stroke:#7A1D1D; stroke-width:2; stroke-linecap:round; fill:none; }
+.fpd-close svg{ width:16px; height:16px; stroke:var(--color-primary); stroke-width:2; stroke-linecap:round; fill:none; }
 .fpd-close:hover{ background:#fff; transform:scale(1.06); }
 .fpd-close:focus-visible{ outline:3px solid #8FB4EE; outline-offset:2px; }
 
@@ -89,7 +89,7 @@
   margin:4px 0 22px;
   font-size:clamp(18px, 2.6vw, 21px);
   font-weight:700;
-  color:#7A1D1D;
+  color:var(--color-primary);
   text-align:center;
 }
 
@@ -105,7 +105,7 @@
   aspect-ratio:97 / 104;
   min-width:0;
   padding:14px 6px 10px;
-  border:1.5px solid #7A1D1D;
+  border:1.5px solid var(--color-primary);
   border-radius:10px;
   background:#fff;
   display:flex;
@@ -117,12 +117,12 @@
   font-family:inherit;
   transition:background .15s ease, border-color .15s ease, box-shadow .15s ease, transform .1s ease;
 }
-.fpd-card:hover{ box-shadow:0 4px 12px rgba(122,29,29,.15); }
+.fpd-card:hover{ box-shadow:0 4px 12px rgba(var(--color-primary-rgb),.15); }
 .fpd-card:active{ transform:scale(.98); }
 .fpd-card:focus-visible{ outline:3px solid #8FB4EE; outline-offset:2px; }
 .fpd-card.selected{
   background:#F8E4E2;
-  border-color:#7A1D1D;
+  border-color:var(--color-primary);
   border-width:3px;
   padding:12.5px 4.5px 8.5px; /* ขอบหนาขึ้น 1.5px → ชดเชยไม่ให้เนื้อหาขยับ */
 }
@@ -156,7 +156,7 @@
   width:20px;
   height:20px;
   border-radius:50%;
-  background:#7A1D1D;
+  background:var(--color-primary);
   display:grid;
   place-items:center;
   opacity:0;
@@ -194,7 +194,7 @@
 .fpd-submit:hover:not(:disabled){ background:#7AA2DF; }
 .fpd-submit:disabled{ opacity:.5; cursor:not-allowed; }
 .fpd-submit[aria-busy="true"]{ cursor:progress; }
-.fpd-submit:focus-visible{ outline:3px solid #7A1D1D; outline-offset:2px; }
+.fpd-submit:focus-visible{ outline:3px solid var(--color-primary); outline-offset:2px; }
 
 .fpd-spinner{
   width:16px;

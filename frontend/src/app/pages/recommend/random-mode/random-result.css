@@ -1,6 +1,6 @@
 :host{
-  --maroon:#7A1D1D;
-  --maroon-btn:#930400;
+  --maroon:var(--color-primary);
+  --maroon-btn:var(--color-primary);
   --blue-line:#A9C6F0;
   --ink:#3a0c0c;
 }
@@ -124,7 +124,7 @@
 .dice.dark{ stroke:var(--maroon-btn); width:22px; height:22px; }
 .dice.dark circle{ fill:var(--maroon-btn); }
 .spinner.light{ width:18px; height:18px; border-width:2px; }
-.spinner.dark{ width:18px; height:18px; border-width:2px; border-color:rgba(147,4,0,.25); border-top-color:var(--maroon-btn); }
+.spinner.dark{ width:18px; height:18px; border-width:2px; border-color:rgba(var(--color-primary-rgb),.25); border-top-color:var(--maroon-btn); }
 
 /* pop-up เล็ก (guest กดถูกใจ) */
 .mini-backdrop{

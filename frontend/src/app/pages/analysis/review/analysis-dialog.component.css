@@ -9,18 +9,18 @@
 .ad-close svg{ width:16px; height:16px; fill:none; stroke:#fff; stroke-width:2.4; stroke-linecap:round; }
 .ad-banner{ height:170px; border-radius:10px 10px 0 0; overflow:hidden; }
 .ad-body{ padding:14px 18px 20px; }
-.ad-kicker{ display:flex; align-items:center; justify-content:center; gap:6px; margin:0; font-size:10.5px; color:#6E1E1E; }
+.ad-kicker{ display:flex; align-items:center; justify-content:center; gap:6px; margin:0; font-size:10.5px; color:var(--color-primary); }
 .kicker-icon{ width:22px; height:22px; border-radius:50%; background:#F7DDE1; display:flex; align-items:center; justify-content:center; }
-.kicker-icon svg{ width:13px; height:13px; fill:none; stroke:#8B1A1A; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.kicker-icon svg{ width:13px; height:13px; fill:none; stroke:var(--color-primary); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .step-no{ margin-left:6px; padding:1px 8px; border-radius:999px; background:#F2E6E6; color:#5a3a3a; }
-h2{ margin:8px 0 4px; text-align:center; font-size:19px; font-weight:700; color:#8B1A1A; }
+h2{ margin:8px 0 4px; text-align:center; font-size:19px; font-weight:700; color:var(--color-primary); }
 .ad-desc{ margin:0 0 14px; text-align:center; font-size:10.5px; color:#8a8a8a; line-height:1.5; }
 
 .grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .field-card{ display:grid; grid-template-columns:auto 1fr; align-items:start; gap:4px 8px; padding:10px; border-radius:8px;
   border:1px solid #F0E6E6; background:#FFFBF7; min-width:0; }
 .field-card.invalid{ border-color:#E0A3A3; }
-.fc-icon{ width:26px; height:26px; border-radius:5px; background:#6E1E1E; display:flex; align-items:center; justify-content:center; }
+.fc-icon{ width:26px; height:26px; border-radius:5px; background:var(--color-primary); display:flex; align-items:center; justify-content:center; }
 .fc-icon svg{ width:17px; height:17px; fill:none; stroke:#fff; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
 .fc-label{ display:flex; flex-direction:column; font-size:13px; font-weight:700; color:#3a0c0c; }
 .fc-label small{ font-size:9.5px; font-weight:400; color:#8a8a8a; }
@@ -31,13 +31,13 @@ h2{ margin:8px 0 4px; text-align:center; font-size:19px; font-weight:700; color:
 .unit{ flex:none; padding:0 12px; font-size:11px; color:#5a3a3a; }
 .genders{ grid-column:1 / -1; display:flex; gap:8px; margin-top:6px; }
 .gender-btn{ flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 2px; border:1px solid #E7D9D9; border-radius:6px;
-  background:#fff; color:#6E1E1E; font:inherit; font-size:11px; cursor:pointer; }
-.gender-btn svg{ width:22px; height:22px; fill:#6E1E1E; stroke:none; }
-.gender-btn:nth-child(3) svg{ fill:none; stroke:#6E1E1E; stroke-width:1.6; stroke-linecap:round; }
-.gender-btn.selected{ background:#6E1E1E; border-color:#6E1E1E; color:#fff; }
+  background:#fff; color:var(--color-primary); font:inherit; font-size:11px; cursor:pointer; }
+.gender-btn svg{ width:22px; height:22px; fill:var(--color-primary); stroke:none; }
+.gender-btn:nth-child(3) svg{ fill:none; stroke:var(--color-primary); stroke-width:1.6; stroke-linecap:round; }
+.gender-btn.selected{ background:var(--color-primary); border-color:var(--color-primary); color:#fff; }
 .gender-btn.selected svg{ fill:#fff; }
 .gender-btn.selected:nth-child(3) svg{ fill:none; stroke:#fff; }
-.err{ grid-column:1 / -1; min-height:0; margin:2px 0 0; font-size:10.5px; color:#C62828; }
+.err{ grid-column:1 / -1; min-height:0; margin:2px 0 0; font-size:10.5px; color:var(--color-danger); }
 .err:empty{ display:none; }
 .err.block{ margin:10px 0 0; font-size:12.5px; text-align:center; }
 
@@ -46,23 +46,23 @@ h2{ margin:8px 0 4px; text-align:center; font-size:19px; font-weight:700; color:
 .q-card.invalid{ border-color:#E0A3A3; }
 fieldset{ border:none; margin:0; padding:0; min-width:0; }
 legend{ display:flex; gap:8px; padding:0; font-size:12.5px; font-weight:600; color:#3a0c0c; }
-.q-no{ width:20px; height:20px; flex:none; border-radius:50%; background:#6E1E1E; color:#fff; font-size:11px;
+.q-no{ width:20px; height:20px; flex:none; border-radius:50%; background:var(--color-primary); color:#fff; font-size:11px;
   display:inline-flex; align-items:center; justify-content:center; }
 .options{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; padding-left:28px; }
 .opt{ position:relative; display:inline-flex; }
 .opt input{ position:absolute; opacity:0; width:1px; height:1px; }
 .opt span{ padding:5px 14px; border:1px solid #E0CFCF; border-radius:999px; background:#fff; color:#5a3a3a; font-size:12px; cursor:pointer; }
-.opt.selected span{ background:#6E1E1E; border-color:#6E1E1E; color:#fff; }
+.opt.selected span{ background:var(--color-primary); border-color:var(--color-primary); color:#fff; }
 .opt input:focus-visible + span{ outline:3px solid #A9C6F0; outline-offset:2px; }
 
 .ad-actions{ display:flex; justify-content:center; margin-top:16px; }
 .ad-actions.two{ justify-content:space-between; gap:10px; }
-.ad-primary{ flex:1; max-width:330px; padding:9px 20px; border:none; border-radius:999px; background:#5E0F0F; color:#fff; font:inherit;
+.ad-primary{ flex:1; max-width:330px; padding:9px 20px; border:none; border-radius:999px; background:var(--color-primary); color:#fff; font:inherit;
   font-size:14px; font-weight:600; cursor:pointer; }
 .ad-actions.two .ad-primary{ max-width:none; }
 .ad-primary:disabled{ opacity:.7; cursor:progress; }
-.ad-back{ display:inline-flex; align-items:center; gap:4px; padding:9px 16px; border:1.5px solid #5E0F0F; border-radius:999px; background:#fff;
-  color:#5E0F0F; font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+.ad-back{ display:inline-flex; align-items:center; gap:4px; padding:9px 16px; border:1.5px solid var(--color-primary); border-radius:999px; background:#fff;
+  color:var(--color-primary); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
 .ad-back svg{ width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
 .ad-close:focus-visible, .ad-primary:focus-visible, .ad-back:focus-visible, .gender-btn:focus-visible{ outline:3px solid #A9C6F0; outline-offset:2px; }
 

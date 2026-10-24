@@ -33,7 +33,7 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), a[href], [tabi
     .cd-actions{ display:flex; gap:10px; justify-content:center; margin-top:20px; flex-wrap:wrap; }
     button{ min-width:120px; padding:10px 18px; border-radius:999px; font:inherit; font-weight:600; font-size:14px; cursor:pointer; }
     .cd-confirm{ border:none; background:#1F2D4D; color:#FFEBAC; }
-    .cd-confirm.danger{ background:#6E1E1E; }
+    .cd-confirm.danger{ background:var(--color-primary); }
     .cd-cancel{ border:1.5px solid #1F2D4D; background:transparent; color:#1F2D4D; }
     button:focus-visible{ outline:3px solid #A9C6F0; outline-offset:2px; }
     @keyframes cd-fade{ from{ opacity:0; } }

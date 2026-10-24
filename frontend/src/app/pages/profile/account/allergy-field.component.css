@@ -4,5 +4,5 @@
 .tag{
   display:inline-flex; align-items:center; gap:6px;
   padding:4px 12px; border-radius:999px;
-  background:#FDE8E6; color:#9B2C2C; font-size:14px; font-weight:600; line-height:1.4;
+  background:var(--color-danger-bg); color:var(--color-danger-text); font-size:14px; font-weight:600; line-height:1.4;
 }

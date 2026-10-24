@@ -1,6 +1,6 @@
 :host{
-  --maroon:#7A1D1D;
-  --maroon-btn:#930400;
+  --maroon:var(--color-primary);
+  --maroon-btn:var(--color-primary);
   --cream:#FFFDF7;
   --pink:#C47E80;
   --blue-line:#A9C6F0;
@@ -20,7 +20,7 @@
 }
 
 .breadcrumb{
-  background:#6E1E1E;
+  background:var(--color-primary);
   color:#fff;
   font-weight:700;
   font-size:18px;
@@ -127,9 +127,9 @@
   position:relative;
   z-index:1;
   background:#fff;
-  border:1.5px solid rgba(122,29,29,.55);
+  border:1.5px solid rgba(var(--color-primary-rgb),.55);
   border-radius:24px;
-  box-shadow:0 10px 30px rgba(122,29,29,.12);
+  box-shadow:0 10px 30px rgba(var(--color-primary-rgb),.12);
   padding:44px clamp(16px, 3vw, 24px) 36px;
   display:flex;
   flex-direction:column;
@@ -233,10 +233,10 @@
   justify-content:center;
   gap:12px;
   cursor:pointer;
-  box-shadow:0 6px 16px rgba(147,4,0,.25);
+  box-shadow:0 6px 16px rgba(var(--color-primary-rgb),.25);
   transition:background .15s ease, transform .1s ease, opacity .15s ease;
 }
-.spin-btn:hover:not(:disabled){ background:#7a0300; }
+.spin-btn:hover:not(:disabled){ background:var(--color-primary-hover); }
 .spin-btn:active:not(:disabled){ transform:translateY(1px); }
 .spin-btn:disabled{ opacity:.55; cursor:not-allowed; box-shadow:none; }
 .spin-btn[aria-busy="true"]{ cursor:progress; }

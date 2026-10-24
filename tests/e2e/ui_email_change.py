@@ -266,8 +266,8 @@ with sync_playwright() as p:
     page.goto(f"{BASE}/login", wait_until="domcontentloaded"); page.wait_for_selector("#login-username")
     page.click("text=ลืมรหัสผ่าน?"); page.wait_for_selector(".fp-dialog")
     bg = page.evaluate("getComputedStyle(document.querySelector('.fp-dialog')).backgroundColor")
-    check("Login forgot pop-up still dark maroon", page.locator(".fp-backdrop.theme-light-blue").count() == 0
-          and bg == "rgb(107, 28, 28)" and page.get_attribute("#fp-email", "readonly") is None, bg)
+    check("Login forgot pop-up still dark maroon (--color-primary #6E1E1E)", page.locator(".fp-backdrop.theme-light-blue").count() == 0
+          and bg == "rgb(110, 30, 30)" and page.get_attribute("#fp-email", "readonly") is None, bg)
     b.close()
 
 for e in CLEAN_EMAILS:

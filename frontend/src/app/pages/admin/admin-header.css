@@ -24,7 +24,7 @@
   color:var(--adm-red-800);
   cursor:pointer;
 }
-.icon-btn:hover{ background:rgba(111, 30, 32, .07); }
+.icon-btn:hover{ background:rgba(var(--color-primary-rgb), .07); }
 .icon-btn svg{ width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .icon-btn:focus-visible, .range-btn:focus-visible, .admin-btn:focus-visible{ outline:2px solid var(--adm-red-700); outline-offset:2px; }
 .badge{
@@ -148,7 +148,7 @@
   cursor:pointer;
 }
 .user-pop button:hover, .user-pop button:focus-visible{ background:var(--adm-bg); }
-.user-pop .danger{ color:#c62828; }
+.user-pop .danger{ color:var(--color-danger); }
 
 @media (max-width:1199.98px){
   .admin-name{ display:none; }

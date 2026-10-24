@@ -38,7 +38,7 @@
   margin: 0;
   font-size: clamp(22px, 2.4vw, 28px);
   font-weight: 700;
-  color: #6E1E1E;
+  color: var(--color-primary);
 }
 
 .ban-text p {
@@ -69,7 +69,7 @@
 }
 
 .tg.on {
-  background: #6E1E1E;
+  background: var(--color-primary);
   color: #fff;
 }
 
@@ -102,7 +102,7 @@
   width: 34px;
   height: 34px;
   fill: none;
-  stroke: #6E1E1E;
+  stroke: var(--color-primary);
   stroke-width: 1.6;
   stroke-linecap: round;
 }
@@ -120,7 +120,7 @@
   gap: 8px;
   padding: 8px 26px;
   border-radius: 999px;
-  background: #5E0F0F;
+  background: var(--color-primary);
   color: #fff;
   font-size: 14px;
   font-weight: 600;
@@ -129,7 +129,7 @@
 }
 
 .btn-maroon:hover {
-  background: #7A1D1D;
+  background: var(--color-primary-hover);
 }
 
 .btn-maroon:focus-visible,
@@ -188,7 +188,7 @@
 }
 
 .c-score .ci {
-  background: #6E1E1E;
+  background: var(--color-primary);
 }
 
 .c-groups {
@@ -220,7 +220,7 @@
 
 .big {
   margin: 0;
-  color: #6E1E1E;
+  color: var(--color-primary);
   line-height: 1.2;
 }
 
@@ -277,7 +277,7 @@
 
 .tone-bad {
   background: #E7A1A6;
-  color: #6E1E1E;
+  color: var(--color-primary);
 }
 
 .tone-low {
@@ -297,7 +297,7 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: #6E1E1E;
+  background: var(--color-primary);
   transition: width .5s ease;
 }
 

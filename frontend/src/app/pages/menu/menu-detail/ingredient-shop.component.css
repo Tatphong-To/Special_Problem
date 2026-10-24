@@ -1,5 +1,5 @@
 /* กล่องเปรียบเทียบสินค้า: popover (desktop) / bottom sheet (<600px) */
-:host{ --maroon:#7A1D1D; --navy:#1F2D4D; }
+:host{ --maroon:var(--color-primary); --navy:#1F2D4D; }
 
 .shop{
   position:absolute;

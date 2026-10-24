@@ -1,5 +1,5 @@
 :host{
-  --maroon:#6E1E1E;
+  --maroon:var(--color-primary);
   --navy:#1F2D4D;
   --cream:#FFFDF7;
   --cream-text:#FFEBAC;
@@ -65,8 +65,8 @@
   width:50px; height:50px; flex:none; border-radius:50%;
   display:flex; align-items:center; justify-content:center; background:#fff;
 }
-.menu-icon svg{ width:24px; height:24px; fill:#C62828; }
-.menu-icon svg.line{ fill:none; stroke:#C62828; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.menu-icon svg{ width:24px; height:24px; fill:var(--color-danger); }
+.menu-icon svg.line{ fill:none; stroke:var(--color-danger); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .menu-item.active .menu-icon{ background:var(--navy); }
 .menu-item.active .menu-icon svg{ fill:#fff; }
 .menu-item.active .menu-icon svg.line{ fill:none; stroke:#fff; }
@@ -76,7 +76,7 @@
 .content{ min-width:0; background:var(--cream); display:flex; flex-direction:column; }
 .top-strip{ height:16px; background:var(--navy); }
 .content-inner{ flex:1; padding:38px clamp(16px, 2.2vw, 32px) 60px clamp(16px, 3vw, 46px); border-bottom:16px solid #FFE9A6; }
-.load-error{ margin:40px 0; text-align:center; color:#C62828; }
+.load-error{ margin:40px 0; text-align:center; color:var(--color-danger); }
 
 .sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 

@@ -139,6 +139,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
   frontend/            # Angular 19 (standalone components) — Dockerfile + nginx.conf (static + SPA fallback + /api → backend ใน compose)
     eslint.config.js   # npm run lint (angular-eslint; fail เฉพาะ error) · karma.conf.js = coverage threshold (ng test --code-coverage)
     src/environments/environment.ts   # สวิตช์ frontend: loadExternalMenuImages (false = ไม่โหลดรูปเมนูจาก aroifin.com)
+    src/styles.css   # สีแดงหลัก --color-primary (#6E1E1E) + hover/active/soft/accent/-rgb และสีสถานะ --color-danger* — ทุกไฟล์ใช้ตัวแปร ห้ามเขียน hex สีแดงหลักตรง ๆ (meta theme-color ใน index.html ต้องตรงกัน)
     src/app/pages/
       homes/{analysis, history, home, login, reccommend, register}/
         # analysis/ = /analysis หน้าแรกวิเคราะห์ (ไม่ login → หน้าชวนเข้าสู่ระบบ guest-empty-state; /analysis/* ตอนไม่ login ถูกส่งมาที่นี่พร้อม returnUrl)

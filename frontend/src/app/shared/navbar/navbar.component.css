@@ -1,6 +1,6 @@
 :host{
-  --maroon-deep:#6E1E1E;
-  --maroon-darker:#670300;
+  --maroon-deep:var(--color-primary);
+  --maroon-darker:var(--color-primary-active);
   --cream:#FFFDF7;
   --periwinkle:#A9C6F0;
   --ink:#3a0c0c;
@@ -52,8 +52,8 @@
 .nav-link.active,
 .nav-link.active-section{
   opacity:1;
-  color:#930400;
-  border-bottom-color:#930400;
+  color:var(--color-primary);
+  border-bottom-color:var(--color-primary);
 }
 
 /* ---------- Login button (guest) ---------- */
@@ -199,7 +199,7 @@
     border-left:4px solid transparent;
     border-radius:6px;
   }
-  .nav-link.active, .nav-link.active-section{ border-left-color:#930400; background:rgba(147,4,0,.06); }
+  .nav-link.active, .nav-link.active-section{ border-left-color:var(--color-primary); background:rgba(var(--color-primary-rgb),.06); }
   .profile-btn{ font-size:15px; padding-left:14px; max-width:170px; }
   .dropdown{ min-width:200px; }
 }

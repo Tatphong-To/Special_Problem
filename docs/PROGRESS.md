@@ -2620,3 +2620,14 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   → ฟอร์มพื้นแดงไม่ min-height ทั้งจอ (ไม่มีพื้นที่ว่างท้ายหน้า; Register เลื่อนได้ ท้ายหน้าเหลือ 24px). ปุ่มหลักบนมือถือ margin-top 28px
   (เฉพาะใน app-auth-layout — pop-up ไม่เปลี่ยน). Login พอดีจอ 390×844 และ 360×740; ช่องกรอก 56px, ตัวอักษร ≥ 14px ตามเดิม.
   768 / 1440 ภาพก่อน-หลังตรงกันทุกพิกเซล. ui_test3 48/48, ui_close 20/20, ng test, lint (0 error), ng build ผ่าน
+- [frontend/src/styles.css + 47 ไฟล์ CSS/TS ใน src/app] — สีแดงหลักของทั้งเว็บเป็นตัวแปรเดียว --color-primary #6E1E1E
+  (+ -hover #842424, -active #541717, -soft #F9ECEC, -accent #A13636, -rgb สำหรับ rgba) แทนเฉดเดิม 10 ค่า
+  (#6E1E1E, #6B1C1C, #7A1D1D, #8B1A1A, #8B0F0F, #930400, #8A1F1F, #7A1414, #5E0F0F, แอดมิน #6f1e20) + hover/เข้ม (#A01515, #7a0300, #8c2a2e, #670300, #4f1216)
+  + เงา rgba ของเฉดเหล่านั้น; ตัวแปรเดิมในไฟล์ (--maroon*, --adm-red-*) ชี้มาที่ตัวแปรกลาง. สีสถานะแยก: --color-danger #C62828,
+  --color-danger-text #9B2C2C, --color-danger-bg #FDE8E6 (ค่าเดิม); สีสถานะอื่น (#b3261e แอดมิน, #A12A2A/#D64545 ผลไม่ดี, #A3262E แนวโน้มลง,
+  #B42318 วัตถุดิบที่แพ้, จุดหมู่อาหาร #7A0F1F, ระดับ IMPROVE) และโทนหมึกเข้ม #3a0c0c / #2B1616 ไม่เปลี่ยน. ไม่แตะไฟล์รูป/โลโก้; อีเมล OTP เป็นข้อความล้วน.
+  contrast (Playwright 15 หน้า × 390/1440, ข้อความที่ตัวอักษรหรือพื้นเป็นโทนแดง): ต่ำสุด 6.44:1 (หัวข้อฟ้าบนแดง), ไม่มีคู่ไหนต่ำกว่า 4.5.
+  analysis-review.component.css เกิน budget error 8kB หลังใช้ var() → แยกส่วน "แก้รายการมื้อ" เป็น analysis-review-edit.css.
+  เทสต์ที่ตรวจค่าสี: ui_email_change (pop-up ลืมรหัสผ่าน rgb(110, 30, 30)), ui_admin (แถบด้านข้าง 110,30,30 → 84,23,23).
+  ผ่าน: ng build, ng test, lint 0 error, ui_test3 48/48, ui_close 20/20, ui_email_change 47/47, ui_random 47/47, ui_admin 150/150,
+  ui_review_edit 36/36, ui_analysis 68/68

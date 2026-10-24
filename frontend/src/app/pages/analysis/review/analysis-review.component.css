@@ -1,13 +1,13 @@
 /* ---------- การ์ดหัว ---------- */
 .head-card{ display:flex; align-items:center; gap:18px; padding:18px 26px; border-radius:10px; background:#F7E6EE; margin-bottom:26px; }
-.head-icon{ width:58px; height:58px; flex:none; border-radius:50%; background:#6E1E1E; display:flex; align-items:center; justify-content:center; }
+.head-icon{ width:58px; height:58px; flex:none; border-radius:50%; background:var(--color-primary); display:flex; align-items:center; justify-content:center; }
 .head-icon svg{ width:30px; height:30px; fill:none; stroke:#fff; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
-.head-text{ flex:1; min-width:0; padding-left:18px; border-left:2px solid #8B1A1A; }
+.head-text{ flex:1; min-width:0; padding-left:18px; border-left:2px solid var(--color-primary); }
 .head-text h1{ margin:0; font-size:clamp(22px, 2.6vw, 30px); font-weight:700; color:#3a0c0c; }
 .head-text p{ margin:2px 0 0; font-size:14px; color:#3a2a2a; }
 .date-select{ position:relative; display:flex; align-items:center; flex:none; }
-.date-select svg{ position:absolute; left:14px; width:17px; height:17px; fill:none; stroke:#6E1E1E; stroke-width:1.8; pointer-events:none; }
-.date-select select{ appearance:none; padding:7px 40px 7px 40px; border:1.5px solid #6E1E1E; border-radius:999px; font:inherit; font-size:14px;
+.date-select svg{ position:absolute; left:14px; width:17px; height:17px; fill:none; stroke:var(--color-primary); stroke-width:1.8; pointer-events:none; }
+.date-select select{ appearance:none; padding:7px 40px 7px 40px; border:1.5px solid var(--color-primary); border-radius:999px; font:inherit; font-size:14px;
   font-weight:600; color:#3a0c0c; cursor:pointer;
   background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%236E1E1E' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center / 16px; }
 .date-select select:focus-visible{ outline:3px solid #A9C6F0; outline-offset:2px; }
@@ -19,7 +19,7 @@
 .panel-head{ display:flex; align-items:center; gap:12px; margin-bottom:12px; }
 .panel-head h2{ margin:0; flex:1; font-size:clamp(18px, 2vw, 22px); font-weight:700; color:#3a0c0c; }
 .ph-icon{ width:30px; height:30px; flex:none; fill:none; stroke:#3a0c0c; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
-.ph-icon.lines{ stroke:#8B1A1A; stroke-width:2.2; }
+.ph-icon.lines{ stroke:var(--color-primary); stroke-width:2.2; }
 .count-pill{ padding:4px 14px; border-radius:999px; background:#DCE7F7; color:#1F2D4D; font-size:12.5px; white-space:nowrap; }
 
 .meal-list{ list-style:none; margin:0; padding:0; }
@@ -37,7 +37,7 @@
 
 .empty{ display:flex; flex-direction:column; align-items:center; gap:12px; padding:34px 10px; text-align:center; }
 .empty p{ margin:0; font-weight:600; color:#3a0c0c; }
-.empty-btn{ padding:8px 24px; border-radius:999px; background:#5E0F0F; color:#fff; font-size:14px; font-weight:600; text-decoration:none; }
+.empty-btn{ padding:8px 24px; border-radius:999px; background:var(--color-primary); color:#fff; font-size:14px; font-weight:600; text-decoration:none; }
 .empty-btn:focus-visible{ outline:3px solid #A9C6F0; outline-offset:2px; }
 
 .marks{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:10px 14px; }
@@ -47,7 +47,7 @@
 .mk-icon{ width:22px; height:22px; flex:none; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; text-align:center; }
 .overview hr{ border:none; border-top:1.5px solid #D9D9D9; margin:18px 0; }
 .alert{ display:flex; align-items:center; gap:14px; margin:0; padding:16px 18px; border-radius:8px; background:#F4E1E5; color:#3a0c0c; font-size:14px; font-weight:600; }
-.alert svg{ width:28px; height:28px; flex:none; fill:none; stroke:#6E1E1E; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.alert svg{ width:28px; height:28px; flex:none; fill:none; stroke:var(--color-primary); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
 .alert.ok{ background:#E6F4C8; color:#2F4A10; }
 .alert.ok svg{ stroke:#2F4A10; }
 .alert.muted{ background:#F2F2F2; color:#6b6b6b; font-weight:500; }
@@ -71,60 +71,3 @@
   .chips{ order:3; flex-basis:100%; padding-left:56px; }
 }
 
-/* ---------- แก้รายการมื้อ ---------- */
-.list-tools{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:0 0 6px; }
-.tools-hint{ flex:1; min-width:180px; margin:0; font-size:12.5px; color:#7a6464; }
-.tools-hint.full{ flex-basis:100%; color:#8B1A1A; }
-.add-btn{ padding:8px 18px; border:1.5px solid #8B0F0F; border-radius:999px; background:#fff; color:#8B0F0F; font:inherit; font-size:14px;
-  font-weight:700; cursor:pointer; white-space:nowrap; }
-.add-btn:hover:not(:disabled){ background:#FFF1EE; }
-.add-btn:disabled{ border-color:#D9BDBD; color:#B89A9A; cursor:not-allowed; }
-.add-btn:focus-visible{ outline:3px solid #A9C6F0; outline-offset:2px; }
-.edit-error{ margin:0 0 10px; padding:8px 12px; border-radius:8px; background:#FDE8E6; color:#9B2C2C; font-size:13px; font-weight:600; }
-
-.row{ display:flex; align-items:center; gap:8px; }
-.row .meal{ flex:1; min-width:0; }
-.meal-name{ width:150px; gap:3px; align-items:flex-start; }
-.meal-name b{ max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.badge-manual{ padding:1px 8px; border-radius:999px; background:#DCE7F7; color:#1F2D4D; font-size:11px; font-weight:600; }
-.row-ctl{ display:flex; align-items:center; gap:6px; flex:none; }
-.slot-select select{ appearance:none; padding:6px 28px 6px 12px; border:1.5px solid #D9C4C4; border-radius:999px; font:inherit; font-size:13px;
-  font-weight:600; color:#3a0c0c; cursor:pointer;
-  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%236E1E1E' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 9px center / 12px; }
-.slot-select select:focus-visible{ outline:3px solid #A9C6F0; outline-offset:2px; }
-.rm-btn{ width:34px; height:34px; flex:none; border:none; border-radius:50%; background:transparent; display:flex; align-items:center;
-  justify-content:center; cursor:pointer; }
-.rm-btn svg{ width:16px; height:16px; fill:none; stroke:#8B1A1A; stroke-width:2.4; stroke-linecap:round; }
-.rm-btn:hover{ background:#F7E1E4; }
-.rm-btn:focus-visible{ outline:3px solid #A9C6F0; outline-offset:1px; }
-
-.empty-actions{ display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
-.empty .add-btn.empty-btn{ border:none; background:#5E0F0F; color:#fff; }
-.empty .add-btn.empty-btn:disabled{ background:#C9A3A3; }
-.empty-btn.soft{ background:#FFEBAC; color:#1F2D4D; }
-
-/* toast ลบแล้ว · เลิกทำ */
-.toast-region{ position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:1000; }
-.toast{ display:flex; align-items:center; gap:10px; padding:10px 14px 10px 18px; border-radius:10px; background:#2B1616; color:#fff;
-  font-size:14px; box-shadow:0 8px 24px rgba(0,0,0,.3); white-space:nowrap; animation:toast-in .2s ease-out; }
-.undo-btn{ padding:4px 10px; border:none; border-radius:6px; background:transparent; color:#FFD86B; font:inherit; font-weight:700; cursor:pointer; }
-.undo-btn:hover{ background:rgba(255,255,255,.1); }
-.undo-btn:focus-visible{ outline:3px solid #A9C6F0; outline-offset:1px; }
-@keyframes toast-in{ from{ opacity:0; transform:translateY(8px); } }
-@media (prefers-reduced-motion: reduce){ .toast{ animation:none; } }
-
-@media (max-width:767.98px){
-  .row{ flex-wrap:wrap; gap:0 8px; padding-bottom:10px; }
-  .row .meal{ flex-basis:100%; padding-bottom:6px; }
-  .row-ctl{ margin-left:62px; }
-  .meal-name{ width:auto; }
-  .toast-region{ bottom:16px; }
-}
-
-/* ตัวอักษรบนมือถือ (≤ 767px): เนื้อหาหลัก 14px, ข้อความรอง ≥ 12px */
-@media (max-width:767.98px){
-  .mark{ font-size:14px; }
-  .edit-error{ font-size:14px; }
-  .badge-manual{ font-size:12px; }
-  .slot-select select{ font-size:14px; }
-}

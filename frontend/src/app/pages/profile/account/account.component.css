@@ -1,5 +1,5 @@
 :host{
-  --maroon:#6E1E1E;
+  --maroon:var(--color-primary);
   --navy:#1F2D4D;
   --cream:#FFFAF1;
   --cream-text:#FFEBAC;
@@ -69,7 +69,7 @@
 .needs-email{
   display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px;
   margin:16px clamp(0px, 4vw, 66px) 0; padding:12px 16px; border-radius:8px;
-  background:#FFF1E0; border:1px solid #F0C9A0; font-size:14px; color:#6E1E1E;
+  background:#FFF1E0; border:1px solid #F0C9A0; font-size:14px; color:var(--color-primary);
 }
 .needs-email p{ margin:0; }
 .needs-email-btn{

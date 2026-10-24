@@ -1,6 +1,6 @@
 :host {
-  --maroon: #6E1E1E;
-  --maroon-deep: #5E0F0F;
+  --maroon: var(--color-primary);
+  --maroon-deep: var(--color-primary);
   --navy: #1F2D4D;
   --cream: #FFFDF7;
   display: block;
@@ -144,7 +144,7 @@ main {
   width: 18px;
   height: 18px;
   fill: none;
-  stroke: #8B1A1A;
+  stroke: var(--color-primary);
   stroke-width: 2;
   stroke-linecap: round;
 }
@@ -271,7 +271,7 @@ main {
   margin: 0 0 4px;
   font-size: 17px;
   font-weight: 700;
-  color: #8B1A1A;
+  color: var(--color-primary);
 }
 
 .delta {
@@ -286,7 +286,7 @@ main {
 
 .delta b {
   font-size: 16px;
-  color: #8B1A1A;
+  color: var(--color-primary);
 }
 
 .delta small {
@@ -343,7 +343,7 @@ main {
   width: 44px;
   height: 44px;
   fill: none;
-  stroke: #8B1A1A;
+  stroke: var(--color-primary);
   stroke-width: 1.6;
   stroke-linecap: round;
 }
@@ -364,7 +364,7 @@ main {
   margin: 4px 0 0;
   font-size: 26px;
   font-weight: 700;
-  color: #8B1A1A;
+  color: var(--color-primary);
   line-height: 1.1;
 }
 

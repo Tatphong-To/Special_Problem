@@ -167,7 +167,7 @@ with sync_playwright() as p:
               and page.locator(".bell").is_visible() and ADMIN in page.inner_text(".admin-name"))
         check("โลโก้ในแถบด้านข้าง", page.locator(".sidebar .logo").is_visible())
         bg = page.evaluate("getComputedStyle(document.querySelector('.sidebar')).backgroundImage")
-        check("แถบด้านข้างสีแดงเข้ม", "111, 30, 32" in bg or "79, 18, 22" in bg, bg)
+        check("แถบด้านข้างสีแดงเข้ม (--color-primary → --color-primary-active)", "110, 30, 30" in bg and "84, 23, 23" in bg, bg)
 
         # ช่วงวันที่: preset + กำหนดเองที่ผิด
         page.click(".range-btn")

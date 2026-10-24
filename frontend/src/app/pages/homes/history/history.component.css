@@ -1,6 +1,6 @@
 :host{
-  --maroon:#6E1E1E;
-  --maroon-deep:#5E0F0F;
+  --maroon:var(--color-primary);
+  --maroon-deep:var(--color-primary);
   --navy:#1F2D4D;
   --cream:#FFFDF7;
   display:block;
@@ -14,7 +14,7 @@
   display:flex; flex-direction:column; gap:28px; }
 .footer-bar{ height:40px; background:var(--maroon); border-top:6px solid #FDEBB0; }
 .sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-.load-error{ margin:10px 0 0; font-size:13px; color:#C62828; }
+.load-error{ margin:10px 0 0; font-size:13px; color:var(--color-danger); }
 
 /* placeholder รูปประกอบที่ยังไม่มีไฟล์ — แสดง path ที่ต้องวางไฟล์ */
 .art-ph{ display:flex; align-items:center; justify-content:center; padding:8px; border:2px dashed #D9A9A9; border-radius:14px;
@@ -26,7 +26,7 @@
   padding:18px 22px; border-radius:12px; background:#FDE9EC; }
 .hero-art img, .hero-art .art-ph{ width:100%; height:auto; display:block; }
 .hero-main{ min-width:0; }
-.hero h1{ margin:0; font-size:clamp(22px, 2.4vw, 28px); font-weight:700; color:#6E1E1E; }
+.hero h1{ margin:0; font-size:clamp(22px, 2.4vw, 28px); font-weight:700; color:var(--color-primary); }
 .hero-sub{ margin:4px 0 18px; font-size:15px; color:#6b5b5b; }
 .stats{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
 .stat{ display:flex; align-items:center; gap:14px; min-width:0; padding:12px 16px; border-radius:8px; background:#fff; }
@@ -34,7 +34,7 @@
   display:flex; align-items:center; justify-content:center; }
 .stat-icon svg{ width:22px; height:22px; fill:none; stroke:#fff; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .stat-text{ display:flex; flex-direction:column; min-width:0; line-height:1.25; }
-.stat-value{ font-size:19px; font-weight:700; color:#5E0F0F; }
+.stat-value{ font-size:19px; font-weight:700; color:var(--color-primary); }
 .stat-unit, .stat-label{ font-size:15px; color:#3a0c0c; }
 .stat-label{ font-weight:600; }
 .stat-max{ font-size:15px; font-weight:500; color:#3a0c0c; }

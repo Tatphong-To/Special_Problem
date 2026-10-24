@@ -1,6 +1,6 @@
 :host{
-  --maroon-deep:#6E1E1E;
-  --maroon-darker:#670300;
+  --maroon-deep:var(--color-primary);
+  --maroon-darker:var(--color-primary-active);
   --cream:#FFFDF7;
   --cream-light:#FFFAF0;
   --cream-dim:#EEDBA9;
@@ -173,7 +173,7 @@
   font-family:'Baloo 2', sans-serif;
   font-weight:800;
   font-size:clamp(24px, 4vw, 32px);
-  color:#930400;
+  color:var(--color-primary);
   margin-bottom:22px;
 }
 

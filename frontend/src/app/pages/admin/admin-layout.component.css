@@ -2,10 +2,10 @@
 :host{ display:block; }
 
 .admin-shell{
-  --adm-red-900:#4f1216;
-  --adm-red-800:#6f1e20;
-  --adm-red-700:#8c2a2e;
-  --adm-red-500:#c2414a;
+  --adm-red-900:var(--color-primary-active);
+  --adm-red-800:var(--color-primary);
+  --adm-red-700:var(--color-primary-hover);
+  --adm-red-500:var(--color-primary-accent);
   --adm-bg:#fbf6f1;
   --adm-card:#ffffff;
   --adm-line:#f0e4dc;
@@ -22,7 +22,7 @@
   --adm-blue:#3d8be0;
   --adm-gray:#b9b0ad;
   --adm-radius:18px;
-  --adm-shadow:0 4px 18px rgba(111, 30, 32, .07);
+  --adm-shadow:0 4px 18px rgba(var(--color-primary-rgb), .07);
   --side-w:220px;
   display:flex;
   min-height:100vh;

@@ -1,5 +1,5 @@
 :host{
-  --maroon:#6E1E1E;
+  --maroon:var(--color-primary);
   --navy:#1F2D4D;
   --cream:#FFFDF7;
   display:block;

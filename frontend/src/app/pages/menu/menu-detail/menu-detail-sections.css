@@ -1,6 +1,6 @@
 /* ส่วนประกอบ + วิธีทำ (แยกไฟล์ — budget CSS ต่อไฟล์ 8kB) */
 :host{
-  --maroon:#7A1D1D;
+  --maroon:var(--color-primary);
   --navy:#1F2D4D;
 }
 

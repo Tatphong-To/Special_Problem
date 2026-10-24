@@ -71,14 +71,14 @@
   font-weight:800;
   font-size:28px;
   line-height:1;
-  color:#6B1C1C;
+  color:var(--color-primary);
   text-decoration:none;
   border-radius:6px;
   padding:4px 6px;
 }
 .brand:hover{ opacity:.85; }
 .brand-logo{ display:none; }
-.brand:focus-visible{ outline:2px solid #6B1C1C; outline-offset:2px; }
+.brand:focus-visible{ outline:2px solid var(--color-primary); outline-offset:2px; }
 
 /* ---------- ซ้าย: รูป ---------- */
 .photo-panel{
@@ -129,7 +129,7 @@
 
 /* ---------- ขวา: ฟอร์ม ---------- */
 .form-panel{
-  background:#6B1C1C;
+  background:var(--color-primary);
   color:#fff;
   display:flex;
   align-items:center;
@@ -152,7 +152,7 @@
   .auth-topbar{
     height:72px;
     padding:0 16px;
-    background:#6B1C1C;
+    background:var(--color-primary);
     box-shadow:0 1px 0 rgba(255,255,255,.08);
   }
   .brand{ color:#FFEBAC; }
@@ -174,7 +174,7 @@
     box-shadow:0 1px 0 rgba(0,0,0,.08);
   }
   .brand{ padding:2px; border-radius:50%; }
-  .brand:focus-visible{ outline-color:#6B1C1C; }
+  .brand:focus-visible{ outline-color:var(--color-primary); }
   .brand-text{ display:none; }
   .brand-logo{ display:block; width:40px; height:40px; border-radius:50%; }
   .photo-panel{ display:block; padding:0; height:25vh; height:25dvh; min-height:140px; }

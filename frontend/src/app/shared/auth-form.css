@@ -219,7 +219,7 @@
   border:1px solid #A9C6F0; border-radius:4px; background:#F3F8FE; color:#1F2D4D; font-size:24px;
 }
 .auth-otp.light input:focus{ border-color:#1F2D4D; background:#fff; box-shadow:0 0 0 3px rgba(169,198,240,.5); }
-.auth-otp.light.invalid input{ border-color:#C62828; }
+.auth-otp.light.invalid input{ border-color:var(--color-danger); }
 
 @media (max-width:767.98px){
   .auth-subtitle{ font-size:12px; }

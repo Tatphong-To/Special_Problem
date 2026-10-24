@@ -22,7 +22,7 @@ import { BmiResult } from '../../bmi';
     .bmi-pill{ display:inline-block; padding:2px 12px; border-radius:999px; font-size:12.5px; font-weight:600; white-space:nowrap; }
     .tone-good{ background:#E3F5C9; color:#3d5a1a; }
     .tone-warn{ background:#FFE9A8; color:#7a5300; }
-    .tone-bad{ background:#F7D2D5; color:#9B2C2C; }
+    .tone-bad{ background:#F7D2D5; color:var(--color-danger-text); }
   `]
 })
 export class BmiBadgeComponent {
