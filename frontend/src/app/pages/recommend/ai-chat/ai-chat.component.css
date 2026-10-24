@@ -36,8 +36,9 @@
 .chip:focus-visible, .send:focus-visible{ outline:3px solid var(--navy); outline-offset:2px; }
 
 /* ---------- pop-up guest ---------- */
-.mini-backdrop{ position:fixed; inset:0; z-index:1000; background:rgba(30,12,12,.5); display:flex; align-items:center; justify-content:center; padding:16px; }
-.mini-dialog{ width:100%; max-width:340px; background:#fff; border-radius:16px; padding:26px 22px 20px; text-align:center; }
+.mini-backdrop{ position:fixed; inset:0; z-index:1000; background:var(--overlay-bg); -webkit-backdrop-filter:blur(var(--overlay-blur)); backdrop-filter:blur(var(--overlay-blur)); display:flex; align-items:center; justify-content:center; padding:16px; }
+.mini-dialog{ width:100%; max-width:340px; background:#fff; border-radius:16px; padding:26px 22px 20px; text-align:center;
+  box-shadow:0 18px 40px rgba(0,0,0,.3), var(--popup-ring); }
 .mini-title{ margin:0 0 16px; font-weight:700; color:#1F2D4D; }
 .mini-actions{ display:flex; flex-direction:column; gap:8px; }
 .mini-primary, .mini-secondary{ padding:11px; border-radius:8px; font:inherit; font-weight:700; font-size:15px; cursor:pointer; }

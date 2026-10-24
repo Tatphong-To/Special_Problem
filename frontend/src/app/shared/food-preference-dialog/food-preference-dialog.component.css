@@ -8,7 +8,9 @@
   align-items:center;
   justify-content:center;
   padding:24px 16px;
-  background:rgba(30,12,12,.6);
+  background:var(--overlay-bg);
+  -webkit-backdrop-filter:blur(var(--overlay-blur));
+  backdrop-filter:blur(var(--overlay-blur));
   overflow-y:auto;
   animation:fpd-fade .15s ease-out;
 }
@@ -20,7 +22,7 @@
   margin:auto;
   border-radius:18px;
   background:#FFFDF7;
-  box-shadow:0 24px 60px rgba(0,0,0,.4);
+  box-shadow:0 24px 60px rgba(0,0,0,.4), var(--popup-ring);
   overflow:hidden;
   font-family:'Prompt', sans-serif;
   animation:fpd-pop .18s ease-out;

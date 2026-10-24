@@ -2709,3 +2709,12 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   เทียบกับโค้ดก่อน 86b8f6d (git worktree เสิร์ฟพอร์ต 4320) ที่ 390/1440: กล่อง สีพื้น สีปุ่ม สีหัวข้อ ตรงกันทุก pop-up ในหน้าโปรไฟล์ — ภาพต่างเฉพาะ
   บรรทัดอีเมล/ชื่อผู้ใช้ทดสอบ. ui_email_change / ui_password_otp คืนข้อตรวจความกว้างเดิม. ui_email_change 47/47, ui_profile 47/47,
   ui_password_otp 33/33, ui_test3 48/48, ng test, lint 0 error, ng build ผ่าน
+- [styles.css + 16 backdrop/scrim + navbar] — พื้นหลังด้านหลัง pop-up ทุกตัวเปลี่ยนจากเทาดำ (rgba(20–30,…,.4–.66)) เป็นครีมโปร่งแสง + เบลอ:
+  ตัวแปร --overlay-bg (ค่าเริ่มต้น rgba(255,250,240,.85) = fallback; @supports backdrop-filter → .6) + --overlay-blur 4px ใน styles.css ที่เดียว.
+  ครอบคลุม: ความชอบ, วิเคราะห์ (กรอกข้อมูล), เพิ่มเมนู, ลืมรหัสผ่าน (หน้า Login + ธีม light-blue), เปลี่ยนรหัสผ่าน, เปลี่ยนอีเมล, กล่องยืนยัน (confirm-dialog),
+  pop-up เล็ก (ถูกใจ guest ในหน้าเมนู/สุ่ม/แชต AI), กล่องเปรียบเทียบสินค้า (sheet มือถือ), แอดมิน (drawer มือถือ, แผงแก้ไขเมนู, modal ผู้ใช้);
+  เมนู ☰ มือถือเดิมไม่มีพื้นหลัง → เพิ่ม .nav-scrim ตกแต่งอย่างเดียว (pointer-events:none — คลิกนอกแผงปิดเหมือนเดิม).
+  pop-up ให้เด่น: --popup-ring (ขอบบางสีแดงจาง) ต่อท้ายเงาเดิมของ pop-up ที่ไม่มีขอบ; การ์ดครีมหน้า Login เงาชัดขึ้น. วัดด้วย Playwright เทียบ commit ก่อนหน้า
+  (worktree พอร์ต 4320) ที่ 390/1440: ทุกตัว rgba(255, 250, 240, 0.6) + blur(4px). ui_random +1 ข้อ (สี/เบลอพื้นหลัง). ผ่าน: ui_random 48/48,
+  ui_pref_allergy 35/35, ui_test3 48/48, ui_close 20/20, ui_profile 47/47, ui_password_otp 33/33, ui_email_change 47/47, ui_analysis 68/68,
+  ui_review_edit 36/36, ui_usermenu 27/27, ui_navbar_mobile 48/48, ui_menu_shop 113/113, ui_admin 150/150, ng test, lint 0 error, ng build

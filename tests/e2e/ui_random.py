@@ -98,6 +98,8 @@ with sync_playwright() as p:
     cols_m = page.evaluate("getComputedStyle(document.querySelector('.fpd-grid')).gridTemplateColumns.split(' ').length")
     page.set_viewport_size({"width": 1440, "height": 900})
     check("grid columns desktop/tablet/mobile = 4/3/3", (cols, cols_t, cols_m) == (4, 3, 3), (cols, cols_t, cols_m))
+    ov = page.evaluate("(() => { const cs = getComputedStyle(document.querySelector('.fpd-backdrop')); return [cs.backgroundColor, cs.backdropFilter]; })()")
+    check("pop-up backdrop = light cream + blur (--overlay-bg / --overlay-blur), not dark", ov == ["rgba(255, 250, 240, 0.6)", "blur(4px)"], ov)
     stayed = True
     for _ in range(14):
         page.keyboard.press("Tab")

@@ -1,7 +1,7 @@
 .am-backdrop{ position:fixed; inset:0; z-index:1100; display:flex; align-items:center; justify-content:center; padding:16px;
-  background:rgba(30,12,12,.55); }
+  background:var(--overlay-bg); -webkit-backdrop-filter:blur(var(--overlay-blur)); backdrop-filter:blur(var(--overlay-blur)); }
 .am-dialog{ position:relative; width:100%; max-width:520px; height:min(640px, calc(100vh - 32px)); display:flex; flex-direction:column;
-  border-radius:12px; background:#FFFDF9; box-shadow:0 24px 60px rgba(0,0,0,.4); overflow:hidden; }
+  border-radius:12px; background:#FFFDF9; box-shadow:0 24px 60px rgba(0,0,0,.4), var(--popup-ring); overflow:hidden; }
 
 .am-head{ display:flex; align-items:center; gap:12px; padding:18px 20px 4px; }
 .am-head h2{ flex:1; margin:0; font-size:20px; font-weight:700; color:var(--color-primary); }

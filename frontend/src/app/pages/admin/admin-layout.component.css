@@ -131,7 +131,7 @@
   .collapsed .logo-text, .collapsed .side-label{ display:inline; }
   .collapsed .side-art{ display:block; }
   .collapsed .side-link{ justify-content:flex-start; padding:0 14px; }
-  .drawer-open .scrim{ display:block; position:fixed; inset:0; background:rgba(30, 10, 12, .45); z-index:25; }
+  .drawer-open .scrim{ display:block; position:fixed; inset:0; background:var(--overlay-bg); -webkit-backdrop-filter:blur(var(--overlay-blur)); backdrop-filter:blur(var(--overlay-blur)); z-index:25; }
 }
 
 @media (max-width:767.98px){
