@@ -73,8 +73,9 @@ def shot(page, name):
     page.set_viewport_size({"width": 390, "height": 844}); page.wait_for_timeout(250)
     page.screenshot(path=os.path.join(SHOTS, f"{name}_390.png"))
     box = page.locator(".cp-dialog").bounding_box()
-    check(f"{name}: 390px no horizontal scroll, dialog near full width",
-          page.evaluate("document.documentElement.scrollWidth") <= 390 and box["width"] >= 360 and box["x"] >= 0, box)
+    check(f"{name}: 390px no horizontal scroll, dialog with 16px margin, height fits content (not full screen)",
+          page.evaluate("document.documentElement.scrollWidth") <= 390 and box["x"] == 16 and box["width"] == 358
+          and box["height"] < 844 - 32, box)
     page.set_viewport_size(w); page.wait_for_timeout(150)
 
 

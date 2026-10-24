@@ -2693,3 +2693,11 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   มือถือ ≤ 767px ติดด้านล่างจอขณะแก้ไข (.card overflow:hidden → clip ให้ sticky ทำงาน). ไอคอนเพศตามค่า (งานก่อนหน้า) ใช้ในปุ่มด้วย.
   เทสต์ปรับจาก .state-btn → .form-save/.form-cancel, radio → .gender-opt, ข้อความปุ่มอีเมล → aria-label; ui_profile +2 ข้อ (ยกเลิกถามทิ้ง, ปุ่มติดล่างที่ 390).
   ui_profile 47/47, ui_allergy 16/16, ui_email_change 47/47, ui_bmi 13/13, ng test, lint 0 error, ng build ผ่าน (account-edit.css 4.37kB เกิน 4kB เตือน)
+- [forgot-password-dialog, change-password-dialog, change-email-dialog (+ steps), styles.css] — pop-up OTP ทั้งระบบดีไซน์เดียว (ตาม mockup):
+  การ์ดครีม มุมโค้ง 16px เงาเบา กว้าง 680px (จอคอม), มือถือขอบ 16px สูงพอดีเนื้อหา (เดิมลืมรหัสผ่านพื้นแดงสูงเต็มจอ); ✕ วงกลมแดง; หัวข้อแดงชิดซ้าย
+  + คำอธิบายเล็ก; ป้ายเหนือช่อง ช่องกรอบโค้ง 10px; ปุ่มหลักสีแดง (--color-primary) เต็มกว้าง 50px (เดิมโปรไฟล์ปุ่มน้ำเงินเข้ม); ตัวบอกขั้น/ปุ่มย้อนกลับเล็ก ชิดซ้าย.
+  ค่ากลาง --dialog-* ใน styles.css ใช้ร่วมกัน 3 component (logic เดิมไม่แตะ — ไม่รวมเป็น component เดียว), ธีม light-blue ของลืมรหัสผ่านลบแล้ว (ดีไซน์เดียว),
+  ช่อง OTP ใช้แบบ light ทุกที่. ลืมรหัสผ่าน: ป้าย "ที่อยู่อีเมล" / "รหัสยืนยัน", placeholder "ใส่รหัสผ่าน" / "ใส่รหัสผ่านอีกครั้ง". contrast: ข้อความรอง 5.7:1,
+  placeholder 4.8:1, ปุ่ม 11:1. เทสต์: ui_email_change / ui_password_otp ปรับข้อตรวจ (การ์ดครีม ปุ่มแดง ขอบ 16px แทน "เกือบเต็มจอ");
+  ui_test3 / ui_random ยังกด "ออกจากระบบ" แบบแท็บเดิม → .logout-btn (หลงจากงานแท็บโปรไฟล์).
+  ui_test3 48/48, ui_email_change 47/47, ui_profile 47/47, ui_close 20/20, ui_password_otp 33/33, ui_random 47/47, ng test, lint 0 error, ng build ผ่าน

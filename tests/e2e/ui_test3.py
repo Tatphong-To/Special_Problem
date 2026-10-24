@@ -126,7 +126,7 @@ with sync_playwright() as p:
     page.wait_for_url("**/home", timeout=8000)
     check("register with email succeeds → home logged in", page.locator(".profile-btn").count() == 1)
     check("DB email lower-cased", sql(f"select email from users where username='{U2}'") == E2)
-    page.goto(f"{BASE}/profile"); page.click(".menu-item:has-text('ออกจากระบบ')"); page.click(".cd-confirm"); page.wait_for_url("**/home"); page.wait_for_timeout(300)
+    page.goto(f"{BASE}/profile"); page.click(".logout-btn"); page.click(".cd-confirm"); page.wait_for_url("**/home"); page.wait_for_timeout(300)
     check("logout clears session", page.evaluate("!sessionStorage.getItem('kinrai_jwt_token') && !localStorage.getItem('kinrai_jwt_token')"))
 
     # ================= C. pop-up open/close/focus =================

@@ -194,7 +194,7 @@ with sync_playwright() as p:
     page.goto(f"{BASE}/home"); page.wait_for_selector(".navbar"); page.click("text=เริ่มสุ่มเมนู")
     page.wait_for_url("**/recommend/random", timeout=5000)
     check("has prefs → 'เริ่มสุ่มเมนู' goes straight to random page", page.locator(".fpd-dialog").count() == 0)
-    page.goto(f"{BASE}/profile"); page.click(".menu-item:has-text('ออกจากระบบ')"); page.click(".cd-confirm"); page.wait_for_url("**/home"); page.wait_for_timeout(300)
+    page.goto(f"{BASE}/profile"); page.click(".logout-btn"); page.click(".cd-confirm"); page.wait_for_url("**/home"); page.wait_for_timeout(300)
     page.goto(f"{BASE}/login"); ui_login(page, U); page.wait_for_url("**/home")
     page.goto(f"{BASE}/recommend/random"); page.wait_for_selector(".result-card")
     check("logout → login again → N still 4", "คุณมีโอกาสอีก 4 ครั้ง" in quota_text(page), quota_text(page))
@@ -231,7 +231,7 @@ with sync_playwright() as p:
     page.goto(f"{BASE}/home"); page.click("text=เริ่มสุ่มเมนู"); page.wait_for_url("**/recommend/random", timeout=5000)
     check("next time → straight to random page", page.locator(".fpd-dialog").count() == 0)
     # direct URL without prefs (new user) → pop-up; dismiss → home
-    page.goto(f"{BASE}/profile"); page.click(".menu-item:has-text('ออกจากระบบ')"); page.click(".cd-confirm"); page.wait_for_url("**/home")
+    page.goto(f"{BASE}/profile"); page.click(".logout-btn"); page.click(".cd-confirm"); page.wait_for_url("**/home")
     W = f"Direct{R}"; register(W)
     page.goto(f"{BASE}/login"); ui_login(page, W); page.wait_for_url("**/home")
     page.goto(f"{BASE}/recommend/random"); page.wait_for_selector(".fpd-dialog")

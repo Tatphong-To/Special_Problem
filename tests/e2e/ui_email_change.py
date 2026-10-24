@@ -87,8 +87,9 @@ def shot(page, name, sel=".ce-dialog"):
     page.set_viewport_size({"width": 390, "height": 844}); page.wait_for_timeout(250)
     page.screenshot(path=os.path.join(SHOTS, f"{name}_390.png"))
     box = page.locator(sel).bounding_box()
-    check(f"{name}: 390px no horizontal scroll + near full width",
-          page.evaluate("document.documentElement.scrollWidth") <= 390 and box["width"] >= 360 and box["x"] >= 0, box)
+    check(f"{name}: 390px no horizontal scroll, dialog with 16px margin, height fits content (not full screen)",
+          page.evaluate("document.documentElement.scrollWidth") <= 390 and box["x"] == 16 and box["width"] == 358
+          and box["height"] < 844 - 32, box)
     page.set_viewport_size(w); page.wait_for_timeout(150)
 
 
@@ -266,8 +267,10 @@ with sync_playwright() as p:
     page.goto(f"{BASE}/login", wait_until="domcontentloaded"); page.wait_for_selector("#login-username")
     page.click("text=ลืมรหัสผ่าน?"); page.wait_for_selector(".fp-dialog")
     bg = page.evaluate("getComputedStyle(document.querySelector('.fp-dialog')).backgroundColor")
-    check("Login forgot pop-up still dark maroon (--color-primary #6E1E1E)", page.locator(".fp-backdrop.theme-light-blue").count() == 0
-          and bg == "rgb(110, 30, 30)" and page.get_attribute("#fp-email", "readonly") is None, bg)
+    btn = page.evaluate("getComputedStyle(document.querySelector('.fp-body .auth-submit')).backgroundColor")
+    check("Login forgot pop-up: same cream card as profile (--dialog-bg), red primary button, email editable",
+          page.locator(".fp-backdrop.theme-light-blue").count() == 0 and bg == "rgb(255, 253, 247)" and btn == "rgb(110, 30, 30)"
+          and page.get_attribute("#fp-email", "readonly") is None, (bg, btn))
     b.close()
 
 for e in CLEAN_EMAILS:

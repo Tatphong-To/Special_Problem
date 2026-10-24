@@ -23,7 +23,8 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), a[href], [tabi
  * focus ถูกกักไว้ใน pop-up และล็อก scroll หน้าหลังระหว่างเปิด.
  *
  * ใช้ 2 แบบ:
- * - หน้า Login (ค่าเริ่มต้น): ธีมแดงเข้ม, กรอกอีเมลเอง, API สาธารณะ /api/auth/* (สำเร็จแล้วทุก session ต้อง login ใหม่)
+ * หน้าตาเดียวทุกที่ (การ์ดครีม — ตัวแปร --dialog-* ใน styles.css ใช้ร่วมกับ pop-up เปลี่ยนรหัสผ่าน/เปลี่ยนอีเมล)
+ * - หน้า Login (ค่าเริ่มต้น): กรอกอีเมลเอง, API สาธารณะ /api/auth/* (สำเร็จแล้วทุก session ต้อง login ใหม่)
  * - หน้าโปรไฟล์ ("ลืมรหัสผ่าน?" ตอนเปลี่ยนอีเมล): {@link theme} = 'light-blue', {@link accountEmail} = อีเมลบัญชี
  *   (แก้ไม่ได้) → ใช้ API /api/users/me/password/* (session ปัจจุบันยังใช้ได้), ขั้นแรกมีลิงก์ {@link backToStart}
  */
@@ -32,11 +33,11 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), a[href], [tabi
   standalone: true,
   imports: [FormsModule, OtpInputComponent],
   templateUrl: './forgot-password-dialog.component.html',
-  styleUrls: ['./forgot-password-dialog.component.css', './forgot-password-dialog.light.css']
+  styleUrls: ['./forgot-password-dialog.component.css']
 })
 export class ForgotPasswordDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
-  /** 'light-blue' = โทนฟ้าแบบ pop-up หน้าโปรไฟล์ */
+  /** 'light-blue' = เปิดจากหน้าโปรไฟล์ (ใส่ class theme-light-blue ไว้แยกในเทสต์ — หน้าตาเหมือนกันแล้ว) */
   @Input() theme: 'dark' | 'light-blue' = 'dark';
   /** โหมดบัญชี (login อยู่): อีเมลของบัญชี — แสดงแบบแก้ไม่ได้ และใช้ API ของหน้าโปรไฟล์ */
   @Input() accountEmail: string | null = null;
