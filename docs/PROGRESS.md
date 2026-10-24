@@ -2640,3 +2640,8 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   แล้ว ease-out ไปหยุดตั้งตรงที่รอบเต็ม (เวลารวม ~2.3–3.2 วิ), จานเด้งตอนหยุด, การ์ดผลไล่ปรากฏ, confetti 26 ชิ้น 1.3 วิ.
   prefers-reduced-motion: ไม่หมุน/เด้ง/confetti แสดงผลทันที (เลื่อนจอทันทีให้เห็นจาน + ปุ่ม). ui_random ตรวจคอลัมน์มือถือ 2 → 3.
   ผ่าน: ui_random 47/47, ui_pref_allergy 35/35, ui_spin2 42/42, ui_guest429, ng test, lint 0 error, ng build
+
+## 2026-10-25
+- [docs/images-needed.md] — ตรวจรูปทุกไฟล์ที่หน้าเว็บอ้างถึง (HTML/TS/CSS/index.html + path ที่สร้างจากโค้ด; ไม่นับ Cloudinary) เทียบกับ frontend/public:
+  ขาด 5 (images/preferences/spicy|sour|sweet|salty.png → emoji, banner.jpg → ภาพปะติด food-types), ไม่มีใครใช้ 0, มีแล้ว 46;
+  ตารางแยกตามหน้า + ของที่แสดงแทนเมื่อขาด + ขนาด/พื้นใส/นามสกุลที่แนะนำ. ยังไม่แก้โค้ด/ไฟล์รูป
