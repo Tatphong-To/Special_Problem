@@ -1,4 +1,4 @@
-.scrim{ position:fixed; inset:0; z-index:50; background:var(--overlay-bg); -webkit-backdrop-filter:blur(var(--overlay-blur)); backdrop-filter:blur(var(--overlay-blur)); }
+.scrim{ position:fixed; inset:0; z-index:50; background:var(--overlay-bg); -webkit-backdrop-filter:var(--overlay-blur); backdrop-filter:var(--overlay-blur); }
 .panel{
   position:fixed;
   top:0;
@@ -9,7 +9,7 @@
   display:flex;
   flex-direction:column;
   background:#fff;
-  box-shadow:-12px 0 32px rgba(45, 20, 22, .18), var(--popup-ring);
+  box-shadow:-12px 0 40px rgba(0,0,0,.25), var(--popup-ring);
   outline:none;
 }
 .panel-head{ display:flex; align-items:center; gap:12px; padding:16px 20px; border-bottom:1px solid var(--adm-line); }

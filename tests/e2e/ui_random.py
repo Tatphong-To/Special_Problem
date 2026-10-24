@@ -99,7 +99,7 @@ with sync_playwright() as p:
     page.set_viewport_size({"width": 1440, "height": 900})
     check("grid columns desktop/tablet/mobile = 4/3/3", (cols, cols_t, cols_m) == (4, 3, 3), (cols, cols_t, cols_m))
     ov = page.evaluate("(() => { const cs = getComputedStyle(document.querySelector('.fpd-backdrop')); return [cs.backgroundColor, cs.backdropFilter]; })()")
-    check("pop-up backdrop = light cream + blur (--overlay-bg / --overlay-blur), not dark", ov == ["rgba(255, 250, 240, 0.6)", "blur(4px)"], ov)
+    check("pop-up backdrop transparent, no blur (--overlay-bg / --overlay-blur) — page behind stays visible", ov == ["rgba(0, 0, 0, 0)", "none"], ov)
     stayed = True
     for _ in range(14):
         page.keyboard.press("Tab")

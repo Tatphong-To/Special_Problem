@@ -190,10 +190,6 @@
     z-index:25;
   }
   .nav-links.open{ display:flex; animation: dropIn .15s ease both; }
-  .nav-scrim{
-    position:absolute; top:100%; left:-8px; right:-8px; height:100vh; z-index:24; pointer-events:none;
-    background:var(--overlay-bg); -webkit-backdrop-filter:blur(var(--overlay-blur)); backdrop-filter:blur(var(--overlay-blur));
-  }
   .nav-link{
     display:flex;
     align-items:center;

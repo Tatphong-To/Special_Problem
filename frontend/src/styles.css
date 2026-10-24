@@ -30,22 +30,20 @@
   --dialog-bg:#FFFDF7;
   --dialog-border:#EADFCF;
   --dialog-radius:16px;
-  --dialog-shadow:0 18px 48px rgba(60,30,20,.28), var(--popup-ring);   /* การ์ดครีมบนพื้นครีมโปร่ง: เงาชัดขึ้น + ขอบบาง */
+  --dialog-shadow:var(--popup-shadow);
   --dialog-text:#2E2424;
   --dialog-muted:#6F6262;                   /* บนครีม 5.9:1 */
   --dialog-input-border:#D6C8BA;
   --dialog-input-radius:10px;
   --dialog-focus-ring:0 0 0 3px rgba(var(--color-primary-rgb), .18);
 
-  /* พื้นหลังด้านหลัง pop-up ทุกตัว (backdrop / scrim) — ครีมโปร่งแสง + เบลอ แทนสีเทาดำ.
-     ค่าเริ่มต้น = ครีมทึบ .85 สำหรับเบราว์เซอร์ที่ไม่รองรับ backdrop-filter; รองรับ → .6 + เบลอ (@supports ด้านล่าง) */
-  --overlay-bg:rgba(255, 250, 240, .85);
-  --overlay-blur:4px;
-  /* ให้ pop-up พื้นขาว/ครีมยังเด่นบนพื้นครีม: ขอบบางสีแดงจาง (ใช้ร่วมกับเงาเดิมของแต่ละ pop-up) */
+  /* พื้นหลังด้านหลัง pop-up ทุกตัว (backdrop / scrim): ใส ไม่มีสี ไม่เบลอ — หน้าด้านหลังเห็นชัด (เจ้าของเลือก 2026-10-25);
+     ยังเป็นชั้นเต็มจอรับคลิก "กดพื้นหลังปิด" เหมือนเดิม. --overlay-blur ใช้เป็นค่า backdrop-filter ตรง ๆ (none | blur(4px)) */
+  --overlay-bg:transparent;
+  --overlay-blur:none;
+  /* pop-up เด่นจากหน้าด้านหลังด้วยเงา + ขอบบางสีแดงจาง */
   --popup-ring:0 0 0 1px rgba(var(--color-primary-rgb), .14);
-}
-@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
-  :root{ --overlay-bg:rgba(255, 250, 240, .6); }
+  --popup-shadow:0 12px 40px rgba(0,0,0,.25), var(--popup-ring);
 }
 
 html, body {

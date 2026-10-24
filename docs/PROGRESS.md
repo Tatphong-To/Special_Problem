@@ -2718,3 +2718,10 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   (worktree พอร์ต 4320) ที่ 390/1440: ทุกตัว rgba(255, 250, 240, 0.6) + blur(4px). ui_random +1 ข้อ (สี/เบลอพื้นหลัง). ผ่าน: ui_random 48/48,
   ui_pref_allergy 35/35, ui_test3 48/48, ui_close 20/20, ui_profile 47/47, ui_password_otp 33/33, ui_email_change 47/47, ui_analysis 68/68,
   ui_review_edit 36/36, ui_usermenu 27/27, ui_navbar_mobile 48/48, ui_menu_shop 113/113, ui_admin 150/150, ng test, lint 0 error, ng build
+- [styles.css + backdrop ทุกตัว, navbar] — เจ้าของไม่ชอบพื้นครีมเบลอ → พื้นหลัง pop-up ใส: --overlay-bg transparent, --overlay-blur none
+  (ใช้เป็นค่า backdrop-filter ตรง ๆ), ลบ fallback .85 (@supports). backdrop ยังเป็นชั้นเต็มจอรับคลิก → กดพื้นหลังปิด / Esc เหมือนเดิม.
+  pop-up เด่นด้วย --popup-shadow (0 12px 40px rgba(0,0,0,.25) + ขอบแดงจาง --popup-ring) — ความชอบ วิเคราะห์ เพิ่มเมนู กล่องยืนยัน pop-up เล็ก
+  modal แอดมิน การ์ดลืมรหัสผ่านหน้า Login (แผงแอดมินด้านข้างเงาซ้าย -12px 0 40px .25 + ขอบ); เปลี่ยนรหัสผ่าน/อีเมลคงหน้าตาเดิม (มีขอบอยู่แล้ว).
+  .nav-scrim ของเมนู ☰ ลบ (ใสแล้วไม่มีประโยชน์ — navbar กลับเหมือนก่อน 8cf36f4). ui_random ข้อพื้นหลัง → rgba(0, 0, 0, 0) + none.
+  ผ่าน: ui_random 48/48, ui_test3 48/48, ui_close 20/20, ui_pref_allergy 35/35, ui_profile 47/47, ui_password_otp 33/33, ui_analysis 68/68,
+  ui_usermenu 27/27, ui_navbar_mobile 48/48, ui_menu_shop 113/113, ng test, lint 0 error, ng build

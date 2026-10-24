@@ -24,9 +24,9 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), a[href], [tabi
   `,
   styles: [`
     .cd-backdrop{ position:fixed; inset:0; z-index:1100; display:flex; align-items:center; justify-content:center;
-      padding:16px; background:var(--overlay-bg); -webkit-backdrop-filter:blur(var(--overlay-blur)); backdrop-filter:blur(var(--overlay-blur)); animation:cd-fade .15s ease-out; }
+      padding:16px; background:var(--overlay-bg); -webkit-backdrop-filter:var(--overlay-blur); backdrop-filter:var(--overlay-blur); animation:cd-fade .15s ease-out; }
     .cd-dialog{ width:100%; max-width:380px; padding:26px 24px 22px; border-radius:18px; background:#FFFDF7;
-      box-shadow:0 24px 60px rgba(0,0,0,.4), var(--popup-ring); font-family:'Prompt', sans-serif; text-align:center;
+      box-shadow:var(--popup-shadow); font-family:'Prompt', sans-serif; text-align:center;
       animation:cd-pop .18s ease-out; }
     .cd-title{ margin:0; font-size:18px; font-weight:700; color:#1F2D4D; }
     .cd-message{ margin:8px 0 0; font-size:13px; color:#6b6b6b; }

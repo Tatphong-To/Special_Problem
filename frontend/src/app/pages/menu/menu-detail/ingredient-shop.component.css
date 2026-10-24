@@ -65,7 +65,7 @@
 .note{ margin:8px 2px 0; font-size:11px; color:#8a8080; }
 
 /* ---------- มือถือ: bottom sheet ---------- */
-.backdrop{ position:fixed; inset:0; z-index:1000; background:var(--overlay-bg); -webkit-backdrop-filter:blur(var(--overlay-blur)); backdrop-filter:blur(var(--overlay-blur)); }
+.backdrop{ position:fixed; inset:0; z-index:1000; background:var(--overlay-bg); -webkit-backdrop-filter:var(--overlay-blur); backdrop-filter:var(--overlay-blur); }
 .shop.sheet{
   position:fixed; left:0; right:0; bottom:0; top:auto; z-index:1001;
   width:auto; max-width:none; max-height:85vh; overflow:auto;

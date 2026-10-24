@@ -1,9 +1,9 @@
 :host{ font-family:'Prompt', sans-serif; }
 *{ box-sizing:border-box; }
 .ad-backdrop{ position:fixed; inset:0; z-index:1100; display:flex; align-items:center; justify-content:center; padding:16px;
-  background:var(--overlay-bg); -webkit-backdrop-filter:blur(var(--overlay-blur)); backdrop-filter:blur(var(--overlay-blur)); }
+  background:var(--overlay-bg); -webkit-backdrop-filter:var(--overlay-blur); backdrop-filter:var(--overlay-blur); }
 .ad-dialog{ position:relative; width:100%; max-width:440px; max-height:calc(100vh - 32px); overflow-y:auto; border-radius:10px;
-  background:#FFFDF9; box-shadow:0 24px 60px rgba(0,0,0,.4), var(--popup-ring); }
+  background:#FFFDF9; box-shadow:var(--popup-shadow); }
 .ad-close{ position:absolute; top:10px; right:10px; z-index:2; width:32px; height:32px; border-radius:50%; border:1.5px solid #fff;
   background:rgba(0,0,0,.25); display:flex; align-items:center; justify-content:center; cursor:pointer; }
 .ad-close svg{ width:16px; height:16px; fill:none; stroke:#fff; stroke-width:2.4; stroke-linecap:round; }
