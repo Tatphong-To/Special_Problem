@@ -2615,3 +2615,8 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   รูป max 640px กว้าง / 40vh สูง กึ่งกลาง, object-fit contain (ไม่ครอปทุกขนาด); ระยะภาพวาด→หัวข้อ 7–9px, หัวข้อ→คำโปรย 8px
   (≥768 ชดเชยขอบใสของรูปด้วย margin-top -4px). วัดด้วย Playwright 7 ขนาด (360×740 … 1920×1080): ไม่ครอป, หัวข้อไม่ทับภาพวาด,
   การ์ดทั้ง 2 ใบเห็นอย่างน้อยครึ่งใบในจอแรกทุกขนาด (1280×720: การ์ดเริ่ม y=494, 1366×768: y=514). ภาพก่อน/หลังใน tests/e2e/shots/hero2/ (ไม่เข้า git)
+- [frontend/src/app/shared/auth-layout (+ auth-form.css)] — หน้า Login / Register บนมือถือ (≤ 767px) ตาม mockup: แถบบนครีม 64px (โลโก้วงกลม
+  images/main/logo.png + ปุ่ม X, fixed) → แบนเนอร์รูปอาหาร clean.jpg เต็มกว้าง 25dvh (จอเตี้ย < 780px = 20dvh) object cover ไม่มีกรอบ Smart Pick
+  → ฟอร์มพื้นแดงไม่ min-height ทั้งจอ (ไม่มีพื้นที่ว่างท้ายหน้า; Register เลื่อนได้ ท้ายหน้าเหลือ 24px). ปุ่มหลักบนมือถือ margin-top 28px
+  (เฉพาะใน app-auth-layout — pop-up ไม่เปลี่ยน). Login พอดีจอ 390×844 และ 360×740; ช่องกรอก 56px, ตัวอักษร ≥ 14px ตามเดิม.
+  768 / 1440 ภาพก่อน-หลังตรงกันทุกพิกเซล. ui_test3 48/48, ui_close 20/20, ng test, lint (0 error), ng build ผ่าน

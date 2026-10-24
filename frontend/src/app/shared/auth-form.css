@@ -241,4 +241,5 @@
   .auth-remember{ font-size:14px; }
   .auth-link{ font-size:14px; }
   .auth-footer{ font-size:14px; }
+  app-auth-layout .auth-submit{ margin-top:28px; }   /* หน้า Login/Register มีรูปแบนเนอร์ด้านบน — Login พอดีจอ 390×844 (pop-up ไม่เปลี่ยน) */
 }
