@@ -47,8 +47,9 @@ with sync_playwright() as p:
 
     # ---- menu order + active ----
     labels = [t.strip() for t in page.locator(".menu .menu-item").all_inner_texts()]
-    check("menu order: บัญชีของฉัน → Dashboard → ประวัติ → ออกจากระบบ",
-          labels == ["บัญชีของฉัน", "Dashboard", "ประวัติ", "ออกจากระบบ"], labels)
+    check("menu order: บัญชีของฉัน → Dashboard → ประวัติ; ออกจากระบบ = ปุ่มเล็กแยกที่แถบชื่อ (ไม่ใช่แท็บ)",
+          labels == ["บัญชีของฉัน", "Dashboard", "ประวัติ"] and page.locator(".who .logout-btn").count() == 1
+          and page.locator(".menu .logout-btn").count() == 0, labels)
     active = page.locator(".menu-item.active")
     check("Dashboard active (one item, aria-current=page, bold)", active.count() == 1 and active.inner_text().strip() == "Dashboard"
           and active.get_attribute("aria-current") == "page"
@@ -82,9 +83,13 @@ with sync_playwright() as p:
     check("390px: page has no horizontal scroll", page.evaluate("document.documentElement.scrollWidth") <= 390,
           page.evaluate("document.documentElement.scrollWidth"))
     nav = page.evaluate("""(() => { const n = document.querySelector('.menu'); const a = n.querySelector('.menu-item.active');
-        const nr = n.getBoundingClientRect(), ar = a.getBoundingClientRect();
-        return { overflow: n.scrollWidth > n.clientWidth, inView: ar.left >= nr.left - 1 && ar.right <= nr.right + 1, rows: new Set([...n.children].map(c => Math.round(c.getBoundingClientRect().top))).size }; })()""")
-    check("390px: 4 tabs in a 2×2 grid (no overflow), active tab visible", nav["inView"] and nav["rows"] == 2 and not nav["overflow"], nav)
+        const nr = n.getBoundingClientRect(), ar = a.getBoundingClientRect(), items = [...n.children];
+        const peek = items.some(c => { const r = c.getBoundingClientRect(); return r.left < innerWidth && r.right > innerWidth; });
+        return { overflow: n.scrollWidth > n.clientWidth, inView: ar.left >= nr.left - 1 && ar.right <= nr.right + 1,
+                 rows: new Set(items.map(c => Math.round(c.getBoundingClientRect().top))).size, peek,
+                 scrollbar: n.offsetHeight - n.clientHeight, minH: Math.min(...items.map(c => c.getBoundingClientRect().height)) }; })()""")
+    check("390px: tabs in one row, swipe horizontally (next tab peeks at the edge), no scrollbar, active tab visible, ≥ 44px",
+          nav["inView"] and nav["rows"] == 1 and nav["overflow"] and nav["peek"] and nav["scrollbar"] == 0 and nav["minH"] >= 44, nav)
     page.screenshot(path=os.path.join(SHOTS, "dashboard_390.png"), full_page=True)
     page.set_viewport_size({"width": 320, "height": 700}); page.wait_for_timeout(300)
     page.click(".menu-item:has-text('บัญชีของฉัน')"); page.wait_for_url("**/profile"); page.wait_for_timeout(300)

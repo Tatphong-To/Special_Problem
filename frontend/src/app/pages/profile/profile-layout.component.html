@@ -19,6 +19,11 @@
         </div>
 
         <p class="hello">สวัสดี {{ name() }}</p>
+        <!-- ออกจากระบบ: ปุ่มเล็กแยกจากเมนู (ทุกขนาดจอ) — ยืนยันผ่าน LogoutService เหมือนเดิม -->
+        <button type="button" class="logout-btn" (click)="askLogout()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H6.5A1.5 1.5 0 005 5.5v13A1.5 1.5 0 006.5 20H14M10 12h10M17 8.5l3.5 3.5-3.5 3.5"/></svg>
+          <span>ออกจากระบบ</span>
+        </button>
       </div>
 
       <div class="avatar-tools" aria-live="polite">
@@ -39,7 +44,7 @@
         }
       </div>
 
-      <nav class="menu" #menuNav>
+      <nav class="menu" #menuNav aria-label="หน้าในบัญชี">
         <a routerLink="/profile" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
            #accountLink="routerLinkActive" [attr.aria-current]="accountLink.isActive ? 'page' : null" class="menu-item">
           <span class="menu-icon" aria-hidden="true">
@@ -61,12 +66,6 @@
           </span>
           <span>ประวัติ</span>
         </a>
-        <button type="button" class="menu-item" (click)="askLogout()">
-          <span class="menu-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" class="line"><path d="M14 4H6.5A1.5 1.5 0 005 5.5v13A1.5 1.5 0 006.5 20H14M10 12h10M17 8.5l3.5 3.5-3.5 3.5"/></svg>
-          </span>
-          <span>ออกจากระบบ</span>
-        </button>
       </nav>
     </aside>
 

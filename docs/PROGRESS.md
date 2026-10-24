@@ -2680,3 +2680,9 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
      preference-subtypes (curry): คัดจากชื่อเมนูที่เป็นแกงก่อน ไม่มีที่ตรง → ต้ม + แจ้ง. Conditions เพิ่ม subtypes (token เก่า → ว่าง)
   เทสต์: CurrySubtypeTest, CurryRequestDataTest (ข้อมูลจริง), AiAnswerWriterTest +3; HomeTabTagsTest รองรับ DB ที่รันไฟล์แก้ tag แล้ว;
   ui_ai_chat +3 ข้อ (แกง / ช่องพิมพ์ในจอ) และปรับข้อคืนตำแหน่ง scroll ให้ปุ่มที่กดไม่อยู่ใต้ช่องพิมพ์ — 63/63; mvn verify 430 ผ่าน, ng build/test/lint ผ่าน
+- [pages/profile/profile-layout, account] — หน้าโปรไฟล์/Dashboard: (1) มือถือ ≤ 767px แท็บแถวเดียวเลื่อนแนวนอน (เดิม 2×2) — แถบยืดถึงขอบจอ แท็บกว้างตามข้อความ
+  จึงเห็นแท็บถัดไปโผล่ที่ขอบ, ไม่มี scrollbar, แท็บที่เลือกเส้นใต้ + ตัวหนา และเลื่อนให้อยู่ในจอเสมอ (revealActiveTab เดิม), สูง 46px.
+  (2) "ออกจากระบบ" ไม่เป็นแท็บแล้วทุกขนาดจอ → ปุ่มเล็ก .logout-btn ในแถบชื่อ (มือถือ/แท็บเล็ตมุมขวา 44px, จอกว้างใต้ชื่อ) — ยืนยันผ่าน LogoutService เดิม.
+  (3) ไอคอนช่องเพศตามค่า: หญิง ♀ / ชาย ♂ / อื่นๆ หรือไม่ระบุ = รูปคน (ทั้งโหมดดูและฟอร์มแก้ไข). ui_dashboard ปรับข้อตรวจเมนู (3 แท็บ + ปุ่มแยก)
+  และข้อ 390 (แถวเดียว เลื่อนได้ เห็นแท็บถัดไป ไม่มี scrollbar ≥ 44px); ui_profile / ui_usermenu ใช้ .logout-btn. ui_profile 45/45, ui_dashboard 13/13,
+  ui_usermenu 27/27, ng test, lint 0 error, ng build ผ่าน

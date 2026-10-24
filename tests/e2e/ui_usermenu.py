@@ -142,7 +142,7 @@ with sync_playwright() as p:
 
     # ---- sidebar logout uses same flow ----
     login(page, U); page.goto(f"{BASE}/profile", wait_until="domcontentloaded"); page.wait_for_selector(".info")
-    page.click(".menu-item:has-text('ออกจากระบบ')"); page.wait_for_selector(".cd-dialog:has-text('ต้องการออกจากระบบใช่ไหม')")
+    page.click(".logout-btn"); page.wait_for_selector(".cd-dialog:has-text('ต้องการออกจากระบบใช่ไหม')")
     check("sidebar logout → same confirm pop-up (single instance)", page.locator(".cd-dialog").count() == 1)
     page.click(".cd-confirm"); page.wait_for_url("**/home"); page.wait_for_selector(".login-btn")
     check("sidebar logout → home + 'เข้าสู่ระบบ'", page.locator(".login-btn").count() == 1)

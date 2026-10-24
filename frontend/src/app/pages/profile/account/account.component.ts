@@ -2,6 +2,7 @@ import { Component, HostListener, OnDestroy, OnInit, effect } from '@angular/cor
 import { BmiBadgeComponent } from '../../../shared/bmi-badge/bmi-badge.component';
 import { BmiResult, computeBmi } from '../../../bmi';
 import { FormsModule } from '@angular/forms';
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Account, AccountService, Gender, ProfileFields } from '../../../account.service';
 import { AuthService } from '../../../auth.service';
@@ -36,7 +37,8 @@ const TOAST_MS = 3500;
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [AllergyFieldComponent, FormsModule, ConfirmDialogComponent, ChangePasswordDialogComponent, ChangeEmailDialogComponent, BmiBadgeComponent],
+  imports: [AllergyFieldComponent, FormsModule, NgTemplateOutlet, ConfirmDialogComponent, ChangePasswordDialogComponent, ChangeEmailDialogComponent,
+    BmiBadgeComponent],
   templateUrl: './account.component.html',
   styleUrls: ['./account.component.css', './account-edit.css', './account-bmi.css']
 })

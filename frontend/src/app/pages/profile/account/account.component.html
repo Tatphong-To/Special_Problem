@@ -63,7 +63,7 @@
             <dd [class.muted]="account.age === null">{{ account.age ?? '-' }}</dd>
           </div>
           <div class="row">
-            <dt><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="15" r="5"/><path d="M12.6 11.4L20 4M15 4h5v5M5.5 18.5L3 21M3 18.5L5.5 21"/></svg>เพศ</dt>
+            <dt><ng-container *ngTemplateOutlet="genderIcon; context: { $implicit: account.gender }"></ng-container>เพศ</dt>
             <dd [class.muted]="!account.gender">{{ genderLabel(account.gender) || '-' }}</dd>
           </div>
           <div class="row">
@@ -136,7 +136,7 @@
 
           <div class="field" role="radiogroup" aria-labelledby="pf-gender-label">
             <span id="pf-gender-label" class="label">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="15" r="5"/><path d="M12.6 11.4L20 4M15 4h5v5"/></svg>เพศ
+              <ng-container *ngTemplateOutlet="genderIcon; context: { $implicit: form.gender }"></ng-container>เพศ
             </span>
             <div class="control radios">
               <label class="radio"><input type="radio" name="gender" value="male" [(ngModel)]="form.gender" (ngModelChange)="onFieldChange('gender')"><span>ผู้ชาย</span></label>
@@ -233,6 +233,17 @@
 @if (pwDialogOpen && account?.email) {
   <app-change-password-dialog [email]="account!.email!" (closed)="onPasswordDialogClosed($event)"></app-change-password-dialog>
 }
+<!-- ไอคอนช่อง "เพศ" ตามเพศที่เลือก: หญิง ♀ / ชาย ♂ / อื่นๆ หรือไม่ระบุ = รูปคน -->
+<ng-template #genderIcon let-g>
+  <svg viewBox="0 0 24 24" aria-hidden="true" [attr.data-gender]="g || 'none'">
+    @switch (g) {
+      @case ('female') { <circle cx="12" cy="9" r="5"/><path d="M12 14v7M9 18h6"/> }
+      @case ('male') { <circle cx="10" cy="14" r="5"/><path d="M13.6 10.4L20 4M15 4h5v5"/> }
+      @default { <circle cx="12" cy="8" r="3.5"/><path d="M5 20.5c.7-3.9 3.3-6.2 7-6.2s6.3 2.3 7 6.2"/> }
+    }
+  </svg>
+</ng-template>
+
 @if (discardOpen) {
   <app-confirm-dialog title="ทิ้งการแก้ไขหรือไม่?" message="ข้อมูลที่แก้ไว้ยังไม่ได้บันทึก"
                       confirmLabel="ทิ้งการแก้ไข" cancelLabel="แก้ไขต่อ" [danger]="true"

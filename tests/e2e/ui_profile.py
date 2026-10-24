@@ -244,7 +244,7 @@ with sync_playwright() as p:
     page.go_back(); page.wait_for_url("**/profile"); page.wait_for_selector(".menu-item")
 
     # ---------- logout ----------
-    page.click(".menu-item:has-text('ออกจากระบบ')"); page.wait_for_selector(".cd-dialog")
+    page.click(".logout-btn"); page.wait_for_selector(".cd-dialog")
     check("logout confirm text", "ต้องการออกจากระบบใช่ไหม" in page.inner_text(".cd-dialog"))
     page.click(".cd-confirm"); page.wait_for_url("**/home")
     check("logout → home + login button + tokens cleared", page.locator(".login-btn").count() == 1
@@ -258,8 +258,8 @@ with sync_playwright() as p:
     check("login with new password → back to /profile", page.url.endswith("/profile"))
 
     # ---------- account without email ----------
-    page.wait_for_selector(".menu-item:has-text('ออกจากระบบ')")
-    page.click(".menu-item:has-text('ออกจากระบบ')"); page.click(".cd-confirm"); page.wait_for_url("**/home")
+    page.wait_for_selector(".logout-btn")
+    page.click(".logout-btn"); page.click(".cd-confirm"); page.wait_for_url("**/home")
     page.goto(f"{BASE}/login?returnUrl=%2Fprofile"); ui_login(page, N)
     page.wait_for_selector(".info")
     check("no-email account → 'ยังไม่ได้เพิ่มอีเมล' + hint", "ยังไม่ได้เพิ่มอีเมล" in page.inner_text(".info")
