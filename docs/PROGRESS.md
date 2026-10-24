@@ -2701,3 +2701,11 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   placeholder 4.8:1, ปุ่ม 11:1. เทสต์: ui_email_change / ui_password_otp ปรับข้อตรวจ (การ์ดครีม ปุ่มแดง ขอบ 16px แทน "เกือบเต็มจอ");
   ui_test3 / ui_random ยังกด "ออกจากระบบ" แบบแท็บเดิม → .logout-btn (หลงจากงานแท็บโปรไฟล์).
   ui_test3 48/48, ui_email_change 47/47, ui_profile 47/47, ui_close 20/20, ui_password_otp 33/33, ui_random 47/47, ng test, lint 0 error, ng build ผ่าน
+- [change-password-dialog / change-email-dialog (+ steps) CSS, forgot-password-dialog] — เจ้าของสั่งคืนหน้าตาเดิมของ pop-up เปลี่ยนรหัสผ่าน
+  และเปลี่ยนอีเมลในหน้าโปรไฟล์ (ก่อน 86b8f6d: พื้นขาว/ฟ้าอ่อน ปุ่มน้ำเงินเข้ม หัวข้อน้ำเงิน) — CSS 3 ไฟล์คืนจาก 86b8f6d^ ตรงตัว.
+  pop-up ลืมรหัสผ่านใช้ร่วม 2 ที่: หน้า Login คงแบบใหม่ (selector ขึ้นต้น .fp-v2 = class ของ backdrop เมื่อไม่ใช่ธีม light-blue),
+  ธีม light-blue ("ลืมรหัสผ่าน?" ใน pop-up เปลี่ยนอีเมล) คืนแบบเดิม — light-base.css (CSS เดิมของ component ที่ selector ขึ้นต้น
+  .fp-backdrop.theme-light-blue) + light.css (ไฟล์เดิม) และข้อความเดิม (ป้าย "อีเมล", ขึ้นบรรทัด, ไม่มีป้ายรหัสยืนยัน/placeholder) เฉพาะธีมนั้น.
+  เทียบกับโค้ดก่อน 86b8f6d (git worktree เสิร์ฟพอร์ต 4320) ที่ 390/1440: กล่อง สีพื้น สีปุ่ม สีหัวข้อ ตรงกันทุก pop-up ในหน้าโปรไฟล์ — ภาพต่างเฉพาะ
+  บรรทัดอีเมล/ชื่อผู้ใช้ทดสอบ. ui_email_change / ui_password_otp คืนข้อตรวจความกว้างเดิม. ui_email_change 47/47, ui_profile 47/47,
+  ui_password_otp 33/33, ui_test3 48/48, ng test, lint 0 error, ng build ผ่าน
