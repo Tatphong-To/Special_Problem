@@ -329,8 +329,9 @@ with sync_playwright() as p:
     cols = page.evaluate("getComputedStyle(document.querySelector('.cols')).gridTemplateColumns.split(' ').length")
     check("390 review: columns stacked", cols == 1, cols)
     page.click(".btn-primary"); page.wait_for_selector("[role=dialog]")
-    box = page.eval_on_selector(".ad-dialog", "e => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }")
-    check("390 pop-up nearly full width", box[0] >= 370, box)
+    box = page.eval_on_selector(".ad-dialog", "e => { const r = e.getBoundingClientRect(); return [r.x, r.width, r.height]; }")
+    check("390 pop-up: 16px margin each side (dimmed page visible), fits 844 without scrolling",
+          box[0] == 16 and box[1] == 358 and box[2] <= 844 - 32, box)
     shot(page, "dialog_step1_390.png")
     page.click(".ad-primary"); page.wait_for_selector(".questions")
     shot(page, "dialog_step2_390.png")

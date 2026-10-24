@@ -17,7 +17,11 @@
 
       @if (step === 1) {
         <h2 id="ad-title">กรอกข้อมูลพื้นฐานของคุณ</h2>
-        <p id="ad-desc" class="ad-desc">ก่อนที่เราจะเริ่มต้นวิเคราะห์ เราขอถามเก็บข้อมูลคุณอีกเล็กน้อย<br>เพื่อให้ระบบวิเคราะห์และแนะนำได้อย่างแม่นยำ</p>
+        <!-- มือถือแสดงฉบับสั้น 2 วลี (ตัดบรรทัดระหว่างวลีเท่านั้น) — analysis-dialog-mobile.css -->
+        <p id="ad-desc" class="ad-desc">
+          <span class="desc-long">ก่อนที่เราจะเริ่มต้นวิเคราะห์ เราขอถามเก็บข้อมูลคุณอีกเล็กน้อย<br>เพื่อให้ระบบวิเคราะห์และแนะนำได้อย่างแม่นยำ</span>
+          <span class="desc-short"><span class="ph">ขอข้อมูลพื้นฐานอีกนิด</span>&ngsp;<span class="ph">เพื่อให้วิเคราะห์และแนะนำได้แม่นยำ</span></span>
+        </p>
 
         <div class="grid">
           <div class="field-card" [class.invalid]="errors.weightKg">
@@ -26,7 +30,7 @@
             <div class="fc-input">
               <input class="min44" id="ad-weight" type="text" inputmode="decimal" autocomplete="off" placeholder="เช่น 65" [(ngModel)]="form.weightKg"
                      (blur)="validateField('weightKg')" [attr.aria-invalid]="!!errors.weightKg" aria-describedby="ad-weight-err">
-              <span class="unit">กิโลกรัม</span>
+              <span class="unit"><span class="u-long">กิโลกรัม</span><span class="u-short" aria-hidden="true">กก.</span></span>
             </div>
             <p id="ad-weight-err" class="err" aria-live="polite">{{ errors.weightKg }}</p>
           </div>
@@ -37,7 +41,7 @@
             <div class="fc-input">
               <input class="min44" id="ad-height" type="text" inputmode="decimal" autocomplete="off" placeholder="เช่น 165" [(ngModel)]="form.heightCm"
                      (blur)="validateField('heightCm')" [attr.aria-invalid]="!!errors.heightCm" aria-describedby="ad-height-err">
-              <span class="unit">เซนติเมตร</span>
+              <span class="unit"><span class="u-long">เซนติเมตร</span><span class="u-short" aria-hidden="true">ซม.</span></span>
             </div>
             <p id="ad-height-err" class="err" aria-live="polite">{{ errors.heightCm }}</p>
           </div>
@@ -77,7 +81,7 @@
         </div>
       } @else {
         <h2 id="ad-title">พฤติกรรมการกินของคุณวันนี้</h2>
-        <p id="ad-desc" class="ad-desc">ตอบคำถามสั้น ๆ ที่ข้อมูลเมนูบอกไม่ได้ เพื่อให้ผลวิเคราะห์ตรงกับคุณมากขึ้น</p>
+        <p id="ad-desc" class="ad-desc"><span class="ph">ตอบคำถามสั้น ๆ ที่ข้อมูลเมนูบอกไม่ได้</span>&ngsp;<span class="ph">เพื่อให้ผลวิเคราะห์ตรงกับคุณมากขึ้น</span></p>
 
         <ol class="questions">
           @for (q of config.questions; track q.key; let i = $index) {
@@ -104,7 +108,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>ย้อนกลับ
           </button>
           <button type="button" class="ad-primary hit44" (click)="submit()" [disabled]="submitting" [attr.aria-busy]="submitting">
-            {{ submitting ? 'กำลังเริ่ม...' : 'เริ่มทำงาน' }}
+            {{ submitting ? 'กำลังเริ่ม...' : 'เริ่มวิเคราะห์' }}
           </button>
         </div>
       }

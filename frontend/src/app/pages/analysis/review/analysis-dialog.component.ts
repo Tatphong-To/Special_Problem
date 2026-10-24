@@ -22,7 +22,8 @@ type Field = 'weightKg' | 'heightCm' | 'age' | 'gender';
   standalone: true,
   imports: [FormsModule, ArtImageComponent],
   templateUrl: './analysis-dialog.component.html',
-  styleUrl: './analysis-dialog.component.css'
+  // มือถือ (≤ 767px) แยกไฟล์ (budget CSS ต่อไฟล์ 8kB)
+  styleUrls: ['./analysis-dialog.component.css', './analysis-dialog-mobile.css']
 })
 export class AnalysisDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
