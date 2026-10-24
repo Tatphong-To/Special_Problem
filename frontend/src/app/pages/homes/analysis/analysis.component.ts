@@ -21,7 +21,8 @@ import { GuestEmptyStateComponent } from '../../../shared/guest-empty-state/gues
   standalone: true,
   imports: [NavbarComponent, RouterLink, ArtImageComponent, GuestEmptyStateComponent],
   templateUrl: './analysis.component.html',
-  styleUrl: './analysis.component.css'
+  // มือถือ (≤ 767px) แยกไฟล์ (budget CSS ต่อไฟล์ 8kB)
+  styleUrls: ['./analysis.component.css', './analysis-mobile.css']
 })
 export class AnalysisComponent implements OnDestroy {
 

@@ -67,7 +67,14 @@
           } @else if (loadError) {
             <p class="empty" role="alert">โหลดผลไม่สำเร็จ กรุณารีเฟรชหน้า</p>
           } @else if (summary) {
-            <p class="empty">ยังไม่มีผลการวิเคราะห์</p>
+            <!-- ไอคอน + คำแนะนำแสดงเฉพาะมือถือ (analysis-mobile.css) — จอ ≥ 768 เหมือนเดิม -->
+            <div class="empty-state">
+              <span class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5h6v2.5H9zM8.5 16l2.2-2.6 2 1.8 2.8-3.6"/></svg>
+              </span>
+              <p class="empty">ยังไม่มีผลการวิเคราะห์</p>
+              <p class="empty-hint">กด "เริ่มต้นตรวจสอบ" เพื่อดูคะแนนครั้งแรกของคุณ</p>
+            </div>
           } @else {
             <p class="empty">กำลังโหลด...</p>
           }
