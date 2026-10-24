@@ -2587,3 +2587,11 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - เทสต์: HomeTabTagsTest 3 (แท็บไทยไม่มีเมนูที่มี tag ต่างชาติ + ทาโก้ถูกตัดหลังติด tag ผ่าน override, เอา tag อาหารตามสั่งออกแล้ว
   ค้นหา /api/recipes?search + /api/recipes/search ยังเจอ, กองแชต AI "ขอเมนูผัด" ยังมีข้าวผัดกิมจิ); ปิด excludeTags → เทสต์ล้ม.
   backend 421/421, coverage gate ผ่าน, Checkstyle 0; frontend lint 0 error, ng test 11/11, build ผ่าน
+
+## 2026-10-24 (apply แท็บหน้าแรกกับ DB ในเครื่อง + รูป hero ใหม่ของเจ้าของ)
+- [DB ในเครื่อง] database/fixes/2026-10-24_home_tab_tags.sql -v apply=1 (เจ้าของอนุมัติ): override 11 + audit 11 (script); รันซ้ำ = 0
+  (สำรองก่อนทดลอง: database/backup/mealrec_before_home_tab_tags_20261024_2031.dump); ผัดหมี่ซั่วฮ่องกงอยู่ในแท็บไทยต่อ (เจ้าของตัดสิน)
+- [frontend/public/images/main/bg.webp] — รูปใหม่ของเจ้าของ (bg.png 341×179 RGBA ใช้ความโปร่งใส) → WebP quality 85 ขนาดเดิม 16.5 KB
+  (จาก 105 KB); home.component.html อ้าง bg.webp เหมือนเดิม; ต้นฉบับ images_originals/main/bg.png (ไม่เข้า git) — ต้นฉบับเดิม
+  1914×901 เปลี่ยนชื่อเป็น bg_2026-10-10.png (ไม่ทับ). รูปใหม่เล็กกว่าเดิม (1914×901) → ภาพ hero กว้าง 60% ของจออาจถูกขยายจนไม่คม
+- [frontend/src/app/pages/homes/history/history.component.html] — ข้อความหน้าประวัติตอนไม่ login (เจ้าของแก้)

@@ -10,8 +10,8 @@
     @if (!loggedIn()) {
 
       <!-- ---------- ไม่ login (ภาพที่ 2) — แถบ breadcrumb ของหน้านี้วาดไว้ข้างบนแล้ว ---------- -->
-      <app-guest-empty-state title="ไม่มีประวัติการใช้งานค่ะ"
-                             subtitle="กรุณาสมัครสมาชิก เพื่อรับบริการวิเคราะห์ข้อมูลโภชนาการของเรา"
+      <app-guest-empty-state title="ไม่มีประวัติการใช้งาน"
+                             subtitle="กรุณาสมัครสมาชิก เพื่อรับบริการบันทึกประวัติการใช้งานของเรา"
                              returnUrl="/history" [showRegister]="true"></app-guest-empty-state>
 
     } @else {
