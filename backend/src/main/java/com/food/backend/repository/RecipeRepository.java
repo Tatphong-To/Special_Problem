@@ -24,7 +24,10 @@ public interface RecipeRepository extends JpaRepository<Recipe, UUID> {
             + "from Recipe r where r.imageUrl is not null and r.imageUrl <> ''")
     List<BannerCandidate> findBannerCandidates();
 
-    /** ชื่อสั้น / tag ที่แอดมินทับ (recipe_override) ชนะค่าต้นทาง — ค้นหาเจอทั้งชื่อบทความและชื่อสั้นที่แอดมินตั้ง */
+    /**
+     * ชื่อสั้น / tag ที่แอดมินทับ (recipe_override) ชนะค่าต้นทาง — ค้นหาเจอทั้งชื่อบทความและชื่อสั้นที่แอดมินตั้ง;
+     * excludeTagsArr = ตัดเมนูที่มี tag ใด tag หนึ่งในรายการ (แท็บ "เมนูอาหารไทย" ตัดเมนูที่มี tag อาหารต่างชาติ)
+     */
     String BROWSE_WHERE = """
             WHERE (CAST(:search AS text) IS NULL OR menu_name ILIKE '%' || CAST(:search AS text) || '%'
                    OR EXISTS (SELECT 1 FROM recipe_override o WHERE o.menu_id = recipe.menu_id
@@ -38,6 +41,11 @@ public interface RecipeRepository extends JpaRepository<Recipe, UUID> {
                            ELSE coalesce((SELECT o.tags FROM recipe_override o WHERE o.menu_id = recipe.menu_id), recipe.tags)
                                 @> CAST(:tagsJson AS jsonb) END)
               AND (CAST(:excluded AS text) IS NULL OR menu_id <> ALL(CAST(CAST(:excluded AS text) AS uuid[])))
+              AND (CAST(:excludeTagsArr AS text) IS NULL
+                   OR NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text(
+                                    coalesce((SELECT o.tags FROM recipe_override o WHERE o.menu_id = recipe.menu_id),
+                                             recipe.tags)) e
+                                  WHERE e = ANY(CAST(:excludeTagsArr AS text[]))))
             """;
 
     @Query(value = "SELECT * FROM recipe " + BROWSE_WHERE,
@@ -48,6 +56,7 @@ public interface RecipeRepository extends JpaRepository<Recipe, UUID> {
                         @Param("tagsArr") String tagsArr,
                         @Param("tagsAny") Boolean tagsAny,
                         @Param("excluded") String excluded,
+                        @Param("excludeTagsArr") String excludeTagsArr,
                         Pageable pageable);
 
     @Query(value = """

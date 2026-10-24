@@ -65,6 +65,12 @@ public class RecipeQueryService {
      * ในระดับ query (จำนวนต่อหน้าไม่ลด)
      */
     public PageResponse<RecipeSummary> browse(String search, String tagsCsv, boolean tagsAny, UUID userId, Pageable pageable) {
+        return browse(search, tagsCsv, tagsAny, null, userId, pageable);
+    }
+
+    /** excludeTagsCsv = ตัดเมนูที่มี tag ใด tag หนึ่ง (ว่าง = ไม่ตัด) */
+    public PageResponse<RecipeSummary> browse(String search, String tagsCsv, boolean tagsAny, String excludeTagsCsv, UUID userId,
+                                              Pageable pageable) {
         Set<UUID> blocked = new java.util.HashSet<>(allergies.blockedMenus(userId));
         blocked.addAll(recommendable.hiddenIds());
         String excluded = blocked.isEmpty() ? null
@@ -72,8 +78,10 @@ public class RecipeQueryService {
         List<String> tags = parseTags(tagsCsv);
         String tagsJson = tags.isEmpty() ? null : toJsonArray(tags);
         String tagsArr = tags.isEmpty() ? null : toPgArray(tags);
+        List<String> excludeTags = parseTags(excludeTagsCsv);
+        String excludeTagsArr = excludeTags.isEmpty() ? null : toPgArray(excludeTags);
         return PageResponse.of(
-                recipes.browse(blankToNull(search), tagsJson, tagsArr, tagsAny, excluded, pageable),
+                recipes.browse(blankToNull(search), tagsJson, tagsArr, tagsAny, excluded, excludeTagsArr, pageable),
                 r -> RecipeSummary.of(r, presentation.shortName(r.getMenuId(), r.getMenuName()))
         );
     }

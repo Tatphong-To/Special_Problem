@@ -241,6 +241,22 @@ docker compose exec backend wget -qO- http://100.75.70.33:11434/api/tags | head 
   ```
   (ท้ายรายงานของแต่ละรอบมีคำสั่งลบเฉพาะบัญชีของรอบนั้นด้วย)
 
+### แก้ข้อมูลเมนูด้วยไฟล์ SQL (`database/fixes/*.sql`)
+ไฟล์แก้ผ่านชั้นทับ `recipe_override` + audit log (ผู้แก้ = script) — มีโหมดทดลอง (ROLLBACK) / จริง (`-v apply=1`), รันซ้ำได้ไม่ซ้ำ
+```bash
+# (เครื่องเจ้าของ) copy ไฟล์ขึ้น VPS
+ssh deploy@179.197.241.36 'mkdir -p ~/app/fixes'
+scp database/fixes/2026-10-24_home_tab_tags.sql deploy@179.197.241.36:~/app/fixes/
+
+# (VPS) สำรอง → ทดลอง → ดูจำนวนแถว/รายการ → จริง → เปิด backend ใหม่
+cd ~/app
+./backup-db.sh
+docker compose exec -T postgres sh -c 'psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < fixes/2026-10-24_home_tab_tags.sql
+docker compose exec -T postgres sh -c 'psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v apply=1' < fixes/2026-10-24_home_tab_tags.sql
+docker compose restart backend          # RecipeOverrides โหลดชั้นทับตอนเริ่ม
+```
+ย้อนกลับ: แอดมินกด "คืนค่าต้นฉบับ" ของเมนูนั้นในหน้า /admin/menus หรือกู้จากไฟล์สำรอง (หัวข้อ restore จาก backup)
+
 ### อื่น ๆ
 - **log**: `docker compose logs -f --tail=200 backend` (จำกัด 10MB × 3 ไฟล์ต่อ service)
 - **schema ใหม่**: เพิ่ม migration `V22__...` ตามปกติ — backend apply เองตอนเริ่ม (seed ใช้แค่ตั้งเครื่องครั้งแรก)

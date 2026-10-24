@@ -39,13 +39,16 @@ public class RecipeBrowseController {
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String tags,
             @RequestParam(required = false, defaultValue = "all") String tagsMatch,
+            @RequestParam(required = false) String excludeTags,
             @AuthenticationPrincipal AuthPrincipal principal) {
         Sort s = "newest".equalsIgnoreCase(sort)
                 ? Sort.by(Sort.Direction.DESC, "created_at")
                 : Sort.by("menu_name");
         boolean any = "any".equalsIgnoreCase(tagsMatch);
         // login → ตัดเมนูที่มีอาหารที่แพ้ (การ์ดหน้าแรก)
-        return service.browse(search, tags, any, principal == null ? null : principal.userId(), PageRequests.of(page, size, s));
+        // excludeTags = ตัดเมนูที่มี tag ใด tag หนึ่ง (comma-separated) — แท็บ "เมนูอาหารไทย" ตัดเมนูที่มี tag อาหารต่างชาติ
+        return service.browse(search, tags, any, excludeTags, principal == null ? null : principal.userId(),
+                PageRequests.of(page, size, s));
     }
 
     /**

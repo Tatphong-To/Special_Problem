@@ -78,9 +78,15 @@ export class HomeComponent implements OnInit {
       thai: 'เมนูผัด'
     };
     const tag = tagByCategory[category];
+    // แท็บ "เมนูอาหารไทย" (tag เมนูผัด) ไม่แสดงเมนูที่มี tag อาหารต่างชาติ — เมนูฟิวชันไทย (ไม่มี tag เหล่านี้) ยังแสดง
+    const excludeTagsByCategory: Record<string, string> = {
+      thai: 'อาหารเกาหลี,อาหารญี่ปุ่น,อาหารฝรั่ง,อาหารเม็กซิกัน'
+    };
+    const params: Record<string, string> = { tags: tag, size: '10', sort: 'newest' };
+    if (excludeTagsByCategory[category]) params['excludeTags'] = excludeTagsByCategory[category];
 
     this.http.get<{ content: Array<{ id: string; menuName: string; displayName: string | null; imageUrl: string | null; calories: string | null }> }>('/api/recipes', {
-      params: { tags: tag, size: '10', sort: 'newest' }
+      params
     }).subscribe({
       next: (response) => {
         this.menuItems = response.content.map((recipe) => ({

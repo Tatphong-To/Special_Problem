@@ -46,6 +46,8 @@ Special_Problem/      # working dir (branch: Natcha-Update)
   database/
     excel/food_database.xlsx   # ปลายทาง export ของ build_database.py (multi-sheet: recipes/products/nutrition)
     seed/reference.sql.gz   # schema (ถึง Flyway ล่าสุด) + ข้อมูลอ้างอิงเท่านั้น ไม่มีผู้ใช้ — ใช้ตั้ง VPS, CI, docker-compose.dev.yml (สร้างด้วย deploy/export-seed.sh)
+    fixes/*.sql        # แก้ข้อมูลเมนูผ่าน recipe_override + audit log (admin_id NULL = script) — โหมดทดลอง ROLLBACK / -v apply=1, รันซ้ำได้;
+                       #   ใช้ทั้ง DB ในเครื่องและ VPS (deploy/README.md) — เจ้าของอนุมัติก่อน apply (กติกาข้อ 4.5)
     backup/            # local เท่านั้น (.git/info/exclude) — pg_dump/CSV สำรองก่อนแก้ข้อมูลใน DB
   scraper/             # Python — เก็บ/ประมวลผลข้อมูลดิบ
     db.py              # ต่อ Postgres ของทุกสคริปต์ (API แบบ psycopg2 ผ่าน docker exec psql — psycopg2 ถูก Windows บล็อก)
@@ -253,6 +255,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
    ถ้าต้องเปลี่ยน schema ให้สร้าง migration ใหม่ (เช่น `V2__...sql`) แทนการแก้ของเดิม
 4. **Python ทั้งหมดต้องรันผ่าน venv** ของโปรเจกต์ ห้ามติดตั้ง package แบบ global
 5. **Scraper ส่งออกข้อมูลเป็นไฟล์ (.xlsx/.csv) เท่านั้น** — ห้ามเขียน DB ตรงจากโค้ด scraper
+   - ไฟล์ SQL ใน `database/fixes/` (ชั้นทับ recipe_override + audit log เท่านั้น — เจ้าของอนุมัติแนวทาง 2026-10-24) สำรอง → ทดลอง → อนุมัติ → apply
    - การเขียนเข้า DB ทำผ่าน `processing/load/db_loader.py` (โหลดครั้งแรก), `processing/load/recipe_refresh.py`
      (อัปเดตเมนูเดิม), `processing/load/demo_analyses.py` (ข้อมูลสาธิต), `processing/load/recipe_images.py`
      (เฉพาะ recipe.cdn_image_url / image_credit — เจ้าของอนุมัติ 2026-10-11) หรือ `processing/load/admin_test_users.py`
