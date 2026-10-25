@@ -99,6 +99,26 @@ with sync_playwright() as p:
     page.goto(f"{BASE}/signup"); page.wait_for_selector("#reg-email")
     check("/signup redirects to /register", page.url.endswith("/register"), page.url)
 
+    # ================= A2. ปุ่มตาในช่องรหัสผ่าน + ระยะขอบมือถือ (360px) =================
+    m = b.new_context(viewport={"width": 360, "height": 740}).new_page()
+    for path, ids in (("login", ["#login-password"]), ("register", ["#reg-password", "#reg-confirm"])):
+        m.goto(f"{BASE}/{path}"); m.wait_for_selector(ids[-1])
+        lx = m.locator(".auth-field > label").first.bounding_box()["x"]
+        check(f"{path} 360px: ป้ายช่องห่างขอบจอ ≥ 24px, ไม่มี scroll แนวนอน",
+              lx >= 24 and m.evaluate("document.documentElement.scrollWidth") <= 360, lx)
+        for i in ids:
+            t = m.locator(f"{i} ~ .pw-toggle"); bb = t.bounding_box()
+            check(f"{path} {i}: ปุ่มตา ≥ 44×44, aria-label 'แสดงรหัสผ่าน', autocomplete คงเดิม",
+                  bb["width"] >= 44 and bb["height"] >= 44 and t.get_attribute("aria-label") == "แสดงรหัสผ่าน"
+                  and m.get_attribute(i, "autocomplete") in ("current-password", "new-password"), bb)
+        first = m.locator(f"{ids[0]} ~ .pw-toggle"); first.click(); m.wait_for_timeout(300)
+        types = [m.get_attribute(i, "type") for i in ids]
+        check(f"{path}: กดตาช่องแรก → แสดงเฉพาะช่องนั้น + aria-label 'ซ่อนรหัสผ่าน'",
+              types[0] == "text" and all(x == "password" for x in types[1:]) and first.get_attribute("aria-label") == "ซ่อนรหัสผ่าน", types)
+        first.click(); m.wait_for_timeout(300)
+        check(f"{path}: กดอีกครั้ง → ซ่อนกลับ", m.get_attribute(ids[0], "type") == "password")
+    m.close()
+
     # ================= B. Register email =================
     labels = page.locator(".auth-field > label").all_inner_texts()
     check("register field order", labels == ["Username", "Email", "Password", "Confirm Password"], labels)

@@ -24,6 +24,8 @@ export class RegisterComponent {
   email = '';
   password = '';
   confirmPassword = '';
+  showPassword = false;
+  showConfirm = false;
   remember = false;
 
   errors: FieldErrors<Field> = {};

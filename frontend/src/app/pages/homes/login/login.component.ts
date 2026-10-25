@@ -21,6 +21,7 @@ export class LoginComponent implements OnInit {
 
   username = '';
   password = '';
+  showPassword = false;
   remember = false;
 
   errors: FieldErrors<Field> = {};

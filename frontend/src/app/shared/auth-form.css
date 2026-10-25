@@ -86,6 +86,11 @@
 }
 .auth-icon-btn:hover svg{ stroke:#FFEBAC; }
 .auth-icon-btn:focus-visible{ outline:2px solid #FFEBAC; outline-offset:1px; }
+/* ปุ่มตาในช่องรหัสผ่านหน้า Login / Register: พื้นที่กด 44×44 (margin ติดลบ → ช่องไม่สูงขึ้นบนจอคอม, ไอคอนชิดขวา)
+   ไอคอนขาวทึบ 20px ให้เห็นชัดบนพื้นแดง; input เป็น flex:1 จึงหดให้ปุ่มเอง ตัวอักษรไม่ทับไอคอน */
+.auth-icon-btn.pw-toggle{ width:44px; height:44px; margin:-6px -10px -6px 4px; }
+.auth-icon-btn.pw-toggle svg{ width:20px; height:20px; stroke:#fff; stroke-width:1.9; }
+.auth-icon-btn.pw-toggle:hover svg{ stroke:#FFEBAC; }
 
 /* error ไม่จองที่ — render เฉพาะตอนมี (@if) แล้วดันช่องล่างลงตามธรรมชาติ */
 .auth-error,

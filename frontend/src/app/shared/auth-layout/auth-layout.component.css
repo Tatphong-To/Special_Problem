@@ -180,7 +180,7 @@
   .photo-panel{ display:block; padding:0; height:25vh; height:25dvh; min-height:140px; }
   .photo{ width:100%; height:100%; aspect-ratio:auto; background-position:center 55%; }
   .photo::before, .smart-pick{ display:none; }
-  .form-panel{ min-height:0; padding:20px 16px 24px; }
+  .form-panel{ min-height:0; padding:20px 24px 24px; }   /* ข้างละ 24px: ป้าย/เส้นใต้ช่องไม่ชิดขอบจอบนพื้นแดงเต็มจอ */
 }
 /* มือถือจอเตี้ย (360×740): รูปเตี้ยลงให้หน้า Login พอดีจอ */
 @media (max-width:767.98px) and (max-height:779.98px){

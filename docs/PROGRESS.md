@@ -2789,3 +2789,11 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   (หลังปรับ UI): ผลเหมือนเดิม" (ไม่มีช่องวันที่ — ตามแบบเดิมในไฟล์; ผลจริง / ผ่าน/ไม่ผ่าน ไม่แตะ). ตรวจขั้นตอน 9 ข้อกับ UI ปัจจุบันอีกครั้ง
   (ป้าย/ข้อความทุกตัวในขั้นตอนมีในเทมเพลตจริง): ตรงทั้งหมด ยกเว้น ANA-07 ผลที่คาดหวังเขียนขั้นตอนหน้า กำลังวิเคราะห์ แบบสรุป → ใช้ป้ายจริง
   (ตรวจสอบอาหาร 5 หมู่ → ตรวจสอบความเสี่ยง → สรุปผลและคำแนะนำ). สถานะทั้งไฟล์: ผ่าน 124/124, ไม่ผ่าน 0. production = sha-2d9b627 (VPS last_good)
+- [pages/homes/login, register (html/ts), shared/auth-form.css, shared/auth-layout, tests/e2e/ui_test3.py] — ปุ่มตาดู/ซ่อนรหัสผ่าน
+  ในช่อง Password (Login) และ Password / Confirm Password (Register): ไอคอนเดียวกับขั้นที่ 3 ของ pop-up ลืมรหัสผ่าน (ตา / ตาขีดฆ่า, @if ตามสถานะ),
+  สลับแยกแต่ละช่อง, aria-label แสดงรหัสผ่าน/ซ่อนรหัสผ่าน + aria-pressed, type="button" (ไม่ submit). .auth-icon-btn.pw-toggle: พื้นที่กด 44×44
+  (margin ติดลบ → ช่องสูงเท่าเดิม 56px มือถือ / 33px จอคอม), ไอคอนขาว 20px (hover ครีม) — input flex:1 เว้น 4px ก่อนปุ่ม ตัวอักษรไม่ชนไอคอน.
+  autocomplete / name / id เดิม, Enter ยัง login, ตรวจรหัสผ่านตอนสมัครเหมือนเดิม. มือถือ ≤ 767px: .form-panel ข้างละ 24px (เดิม 16 —
+  ภาพที่เจ้าของส่งถูกครอปซ้าย ~12px จึงดูชิดกว่าจริง). capture 360/390/1440 ทั้งสองหน้า: ไม่มี scroll แนวนอน. ui_test3 +9 ข้อ (A2) 57/57,
+  ui_password_otp 33/33, ui_close 20/20; CI ในเครื่องครบ: mvn verify 430 + JaCoCo + Checkstyle 0, LLM none smoke, lint 0 error,
+  check:breakpoints, ng build production, ng test + coverage, scraper OK, docker build backend/frontend
