@@ -2768,3 +2768,7 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   เทสต์: EmailChangeControllerTest.wrongPasswordThen429 (ผิด 4 = 400, ครั้งที่ 5 = 429 + retryAfterSeconds, รหัสถูกระหว่างจำกัด = 429), ui_manual_fixes PRO-08 5/5,
   ui_email_change 47/47, ui_profile 47/47, ui_password_otp 33/33. CI ในเครื่อง: mvn verify 430 + JaCoCo + Checkstyle 0, lint 0 error, check:breakpoints,
   ng build production, ng test + coverage, scraper 86 OK. .gitignore: docs/testing/screenshots/
+- [OtpCodes, PasswordOtpControllerTest, tests/e2e/api_test3.py] — ข้อความหลังใส่ OTP ผิดครั้งที่ 5: "ใส่รหัสผิดเกิน 5 ครั้ง" → "ใส่รหัสผิดครบ 5 ครั้ง กรุณาขอรหัสใหม่"
+  (ครั้งที่ 5 = ครบ ไม่ใช่เกิน). ข้อความสร้างที่เดียว (OtpCodes.tooManyAttempts) ใช้ทุกจุดที่ตรวจ OTP: ลืมรหัสผ่าน, เปลี่ยนรหัสผ่าน, เปลี่ยนอีเมล;
+  หน้าเว็บแยกกรณีด้วย code OTP_TOO_MANY_ATTEMPTS ไม่ได้อ่านข้อความ. เดิมไม่มีเทสต์ตรวจข้อความนี้ → เพิ่มใน PasswordOtpControllerTest และ api_test3.
+  ผ่าน: mvn verify 430 + JaCoCo + Checkstyle 0, api_test3 50/50, lint 0 error, check:breakpoints, ng build production, ng test + coverage, scraper OK

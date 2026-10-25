@@ -177,8 +177,11 @@ check("login with OLD password fails", post("login", {"username": f"fxhappy{R}",
 
 post("forgot-password", {"email": emails["wrong"]}); real = latest_otp(emails["wrong"])
 wrong = "000000" if real != "000000" else "111111"
-errs = [post("verify-otp", {"email": emails["wrong"], "otp": wrong})[1]["error"] for _ in range(5)]
+bodies = [post("verify-otp", {"email": emails["wrong"], "otp": wrong})[1] for _ in range(5)]
+errs = [x["error"] for x in bodies]
 check("wrong OTP ×4 = OTP_INVALID, 5th = TOO_MANY", errs == ["OTP_INVALID"] * 4 + ["OTP_TOO_MANY_ATTEMPTS"], errs[-1])
+check("5th wrong OTP message = 'ใส่รหัสผิดครบ 5 ครั้ง กรุณาขอรหัสใหม่'",
+      bodies[-1].get("message") == "ใส่รหัสผิดครบ 5 ครั้ง กรุณาขอรหัสใหม่", bodies[-1].get("message"))
 check("correct OTP after 5 wrong → rejected", post("verify-otp", {"email": emails["wrong"], "otp": real})[0] == 400)
 
 post("forgot-password", {"email": emails["expire"]}); real = latest_otp(emails["expire"])

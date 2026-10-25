@@ -114,6 +114,6 @@ public class OtpCodes {
 
     private OtpVerificationException tooManyAttempts() {
         return new OtpVerificationException("OTP_TOO_MANY_ATTEMPTS",
-                "ใส่รหัสผิดเกิน " + props.otpMaxAttempts() + " ครั้ง กรุณาขอรหัสใหม่");
+                "ใส่รหัสผิดครบ " + props.otpMaxAttempts() + " ครั้ง กรุณาขอรหัสใหม่");
     }
 }

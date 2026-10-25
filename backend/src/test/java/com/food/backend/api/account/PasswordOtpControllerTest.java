@@ -194,6 +194,7 @@ class PasswordOtpControllerTest {
         }
         JsonNode err = call(post("/api/users/me/password/verify-otp"), s.access(), Map.of("otp", wrong), 400);
         assertThat(err.get("error").asText()).isEqualTo("OTP_TOO_MANY_ATTEMPTS");
+        assertThat(err.get("message").asText()).isEqualTo("ใส่รหัสผิดครบ 5 ครั้ง กรุณาขอรหัสใหม่");   // ครั้งที่ 5 = ครบ (ไม่ใช่ "เกิน")
         err = call(post("/api/users/me/password/verify-otp"), s.access(), Map.of("otp", otp), 400);
         assertThat(err.get("error").asText()).isEqualTo("OTP_NOT_FOUND");
     }
