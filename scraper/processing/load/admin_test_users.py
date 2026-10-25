@@ -46,11 +46,14 @@ GENDERS = ["female"] * 12 + ["male"] * 10 + ["other"] * 2 + [None] * 6
 AGES = [(18, 25)] * 9 + [(26, 35)] * 8 + [(36, 45)] * 6 + [(46, 55)] * 3 + [(56, 70)] * 1 + [(15, 17)] * 1 + [None] * 2
 
 
-def password(rng: random.Random) -> str:
-    """9 ตัวพอดี: a-z 1, A-Z 1, อักขระพิเศษ 1, ตัวเลข 6 (CredentialRules)"""
-    chars = [rng.choice("abcdefghijkmnpqrstuvwxyz"), rng.choice("ABCDEFGHJKLMNPQRSTUVWXYZ"), rng.choice("!@#$%&*")]
+def password() -> str:
+    """9 ตัวพอดี: a-z 1, A-Z 1, อักขระพิเศษ 1, ตัวเลข 6 (CredentialRules) — สุ่มด้วย secrets ทุกตัว
+    (ไม่ใช้ rng ที่มี --seed: seed เดียวกันต้องได้ข้อมูลทดสอบเดิม แต่ไม่ควรได้รหัสผ่านเดิมที่เดาได้)"""
+    chars = [secrets.choice("abcdefghijkmnpqrstuvwxyz"), secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ"), secrets.choice("!@#$%&*")]
     chars += [str(secrets.randbelow(10)) for _ in range(6)]
-    rng.shuffle(chars)
+    for i in range(len(chars) - 1, 0, -1):          # Fisher–Yates ด้วย secrets (secrets ไม่มี shuffle)
+        j = secrets.randbelow(i + 1)
+        chars[i], chars[j] = chars[j], chars[i]
     return "".join(chars)
 
 
@@ -109,7 +112,7 @@ def create(cur, count: int, days: int, seed: int | None, pw: str | None) -> None
         raise SystemExit(f"มีบัญชีทดสอบชุดนี้อยู่แล้ว (@{DOMAIN} / {PREFIX}..) — ลบก่อนด้วย --delete --commit")
     rng = random.Random(seed)
     now = datetime.now(TH)
-    pw = pw or password(rng)
+    pw = pw or password()
     pw_hash = bcrypt_hash(pw)
     cur.execute("""SELECT r.menu_id::text, r.menu_name, array_agg(DISTINCT g.food_group)
                    FROM recipe r JOIN recipe_ingredient ri ON ri.menu_id = r.menu_id

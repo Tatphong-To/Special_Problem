@@ -20,6 +20,11 @@ const ROLL_DEG_PER_MS = 0.8;
 const ROLL_SLOWDOWN_MS = [90, 120, 160, 210, 270, 340];
 const CONFETTI_COLORS = ['#FFEBAC', '#A9C6F0', '#F28B82', '#FDD663', '#81C995', '#6E1E1E'];
 const CONFETTI_MS = 1600;
+
+/** 0 ≤ x < 1 จาก crypto — ตำแหน่ง/หน่วงเวลาของ confetti (ไม่ใช้ Math.random ตามกฎ SonarQube S2245) */
+function rand(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+}
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** ผลการสุ่มที่กำลังแสดง */
@@ -409,13 +414,13 @@ export class RandomModeComponent implements OnInit, OnDestroy {
   /** confetti สั้น ๆ จากกลางจาน (ไม่เล่นเมื่อ reduced motion — showResult(animate) ไม่ถูกเรียกแบบ animate อยู่แล้ว) */
   private burstConfetti(): void {
     this.confetti = Array.from({ length: 26 }, (_, k) => {
-      const angle = (k / 26) * Math.PI * 2 + Math.random() * .4;
-      const dist = 90 + Math.random() * 90;
+      const angle = (k / 26) * Math.PI * 2 + rand() * .4;
+      const dist = 90 + rand() * 90;
       const dx = Math.round(Math.cos(angle) * dist);
       const dy = Math.round(Math.sin(angle) * dist * .7 - 50);
       const color = CONFETTI_COLORS[k % CONFETTI_COLORS.length];
-      const delay = Math.round(Math.random() * 120);
-      const rot = Math.round(Math.random() * 720 - 360);
+      const delay = Math.round(rand() * 120);
+      const rot = Math.round(rand() * 720 - 360);
       return { style: `--dx:${dx}px; --dy:${dy}px; --rot:${rot}deg; --delay:${delay}ms; background:${color}` };
     });
     this.later(() => (this.confetti = []), CONFETTI_MS);

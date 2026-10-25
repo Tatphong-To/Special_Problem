@@ -13,6 +13,7 @@ import { Component, ElementRef, EventEmitter, Input, Output, QueryList, ViewChil
          [attr.aria-label]="'รหัสยืนยัน ' + length + ' หลัก'" (paste)="onPaste($event)">
       @for (d of digits; track $index) {
         <input #box type="text" inputmode="numeric" pattern="[0-9]*"
+               [attr.id]="$index === 0 ? firstId : null"
                [attr.autocomplete]="$index === 0 ? 'one-time-code' : 'off'"
                [attr.aria-label]="'หลักที่ ' + ($index + 1)"
                [attr.aria-invalid]="invalid || null"
@@ -29,6 +30,8 @@ export class OtpInputComponent {
   @Input() length = 6;
   @Input() invalid = false;
   @Input() light = false;
+  /** id ของช่องหลักแรก — ให้ <label for> ของหน้าที่ใช้ผูกกับช่องได้ (กดป้ายแล้วโฟกัสช่องแรก) */
+  @Input() firstId: string | null = null;
   /** ค่าปัจจุบัน (ต่อกันทุกช่อง) ทุกครั้งที่เปลี่ยน */
   @Output() valueChange = new EventEmitter<string>();
 
