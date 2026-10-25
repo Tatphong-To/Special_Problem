@@ -2772,3 +2772,4 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   (ครั้งที่ 5 = ครบ ไม่ใช่เกิน). ข้อความสร้างที่เดียว (OtpCodes.tooManyAttempts) ใช้ทุกจุดที่ตรวจ OTP: ลืมรหัสผ่าน, เปลี่ยนรหัสผ่าน, เปลี่ยนอีเมล;
   หน้าเว็บแยกกรณีด้วย code OTP_TOO_MANY_ATTEMPTS ไม่ได้อ่านข้อความ. เดิมไม่มีเทสต์ตรวจข้อความนี้ → เพิ่มใน PasswordOtpControllerTest และ api_test3.
   ผ่าน: mvn verify 430 + JaCoCo + Checkstyle 0, api_test3 50/50, lint 0 error, check:breakpoints, ng build production, ng test + coverage, scraper OK
+- [docs/testing/manual-test-cases.xlsx] — ผลทดสอบซ้ำ PRO-08 ของเจ้าของ (หลังแก้ล็อกครั้งที่ 5): ผ่าน. ตรวจก่อน commit: เปลี่ยนเฉพาะ F34/G34, Freeze Panes ตรึงแค่หัวตาราง
