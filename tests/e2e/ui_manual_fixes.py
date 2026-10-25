@@ -2,6 +2,7 @@
 (Cloudinary จำลอง 11502, Mailpit 1025/8025). ชื่อข้อตรวจขึ้นต้นด้วยรหัสกรณีทดสอบ (เช่น "ADF-09 ...").
 
   FPW-05  OTP หมดอายุ → ใช้รหัสเดิมซ้ำไม่ได้, ขอรหัสใหม่แล้วใช้ได้
+  PRO-08  (รอบ 2026-10-25) ยืนยันรหัสผ่านปัจจุบันผิดครั้งที่ 5 ใน pop-up เปลี่ยนอีเมล → ถูกจำกัดทันที (เดิมเห็นตอนครั้งที่ 6)
   MNU-04  ปุ่มถูกใจในหน้ารายละเอียด: สลับถูกใจ/ยกเลิก สอดคล้องกับหน้า เมนูที่ถูกใจ
   MNU-05  guest กดถูกใจ → ชวน login → กลับมาหน้าเดิมและถูกใจให้
   ANA-03  ค้นหาเพิ่มมื้อไม่เจอเมนูที่ไม่ใช่มื้ออาหาร (เจ้าของตัดสิน 2026-10-22)
@@ -154,6 +155,34 @@ with sync_playwright() as p:
         check("FPW-05 หลังขอรหัสใหม่ รหัสเก่าใช้ไม่ได้", page.locator("#fp-new").count() == 0)
         paste_otp(page, code2); page.click(".fp-body .auth-submit"); page.wait_for_selector("#fp-new", timeout=8000)
         check("FPW-05 รหัสใหม่ใช้ได้ → ไปหน้าตั้งรหัสใหม่", page.locator("#fp-new").count() == 1)
+        ctx.close()
+
+    # ---------- PRO-08: ยืนยันรหัสผ่านปัจจุบันผิด 5 ครั้ง (pop-up เปลี่ยนอีเมล) ----------
+    if want("PRO-08"):
+        locked_user = f"MfxLock{R}"; register(locked_user)   # บัญชีแยก — ตัวนับผิดเป็นต่อบัญชี ไม่ให้ USER ถูกล็อก
+        ctx = b.new_context(viewport={"width": 390, "height": 844}); page = ctx.new_page()
+        login(page, locked_user)
+        page.goto(f"{BASE}/profile"); page.wait_for_selector(".info")
+        page.click(".section >> nth=0 >> .edit-link"); page.click(".email-readonly .email-action")
+        page.wait_for_selector("#ce-password")
+
+        def wrong_password():
+            page.fill("#ce-password", "Wrong123456!"); page.click(".ce-submit"); page.wait_for_timeout(700)
+            return " | ".join(t.strip() for t in page.locator(".ce-dialog [role=alert]").all_inner_texts() if t.strip())
+
+        first4 = [wrong_password() for _ in range(4)]
+        check("PRO-08 ผิดครั้งที่ 1–4 → 'รหัสผ่านไม่ถูกต้อง'", all(m == "รหัสผ่านไม่ถูกต้อง" for m in first4), first4)
+        fifth = wrong_password()
+        check("PRO-08 ผิดครั้งที่ 5 → ถูกจำกัดทันที พร้อมเวลาที่ต้องรอ", "ลองใหม่อีกครั้งในอีกสักครู่" in fifth and "นาที" in fifth, fifth)
+        box = page.locator(".ce-form-error").bounding_box()
+        check("PRO-08 390px: ข้อความจำกัดอยู่ในจอ", box is not None and box["x"] >= 0 and box["x"] + box["width"] <= 390, box)
+        shot(page, "PRO-08_locked_390")
+        page.fill("#ce-password", PW); page.click(".ce-submit"); page.wait_for_timeout(700)
+        check("PRO-08 ระหว่างถูกจำกัด รหัสผ่านถูกก็ไปขั้นอีเมลไม่ได้", page.locator("#ce-email").count() == 0
+              and "ลองใหม่อีกครั้งในอีกสักครู่" in page.inner_text(".ce-dialog"))
+        r = requests.post(f"{API}/api/users/me/email/verify-password", headers=hdr(locked_user), json={"currentPassword": PW})
+        check("PRO-08 API: ถูกจำกัด → 429 + retryAfterSeconds", r.status_code == 429 and r.json().get("retryAfterSeconds", 0) > 0,
+              r.status_code)
         ctx.close()
 
     # ---------- MNU-04 / MNU-05: ปุ่มถูกใจในหน้ารายละเอียด ----------

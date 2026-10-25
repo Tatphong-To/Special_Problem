@@ -172,10 +172,15 @@ class EmailChangeControllerTest {
     @Test
     void wrongPasswordThen429() throws Exception {
         Session s = register();
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 4; i++) {
             JsonNode err = call(post("/api/users/me/email/verify-password"), s.access(), Map.of("currentPassword", "Bad1!2345"), 400);
             assertThat(err.get("fieldErrors").get("currentPassword").asText()).isEqualTo("รหัสผ่านไม่ถูกต้อง");
         }
+        // ผิดครั้งที่ 5 = ถูกจำกัดทันที (manual PRO-08) พร้อมเวลาที่ต้องรอ
+        JsonNode fifth = call(post("/api/users/me/email/verify-password"), s.access(), Map.of("currentPassword", "Bad1!2345"), 429);
+        assertThat(fifth.get("message").asText()).isEqualTo("ลองใหม่อีกครั้งในอีกสักครู่");
+        assertThat(fifth.get("retryAfterSeconds").asLong()).isPositive();
+        // ระหว่างถูกจำกัด รหัสผ่านถูกก็ยังไม่ได้ ticket
         JsonNode err = call(post("/api/users/me/email/verify-password"), s.access(), Map.of("currentPassword", PW), 429);
         assertThat(err.get("message").asText()).isEqualTo("ลองใหม่อีกครั้งในอีกสักครู่");
     }

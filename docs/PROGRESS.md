@@ -2758,3 +2758,13 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   (ค่าทุกช่องเหมือนเดิม), generator ตั้ง A2 เสมอ (เดิม C2). สำรอง docs/testing/backup/manual-test-cases_20261025_150537.xlsx
 - [docs/testing/manual-test-cases.xlsx] — ผลทดสอบของเจ้าของ (2026-10-25): LOG-09 / LOG-10 ผ่าน. ตรวจก่อน commit: เปลี่ยนเฉพาะ ผลจริง / ผ่าน/ไม่ผ่าน
   ของ 2 ข้อนี้ (ช่องอื่นทุกชีตเหมือนเดิม), Freeze Panes ยังตรึงแค่หัวตาราง (ySplit 1), dropdown / สี ยังครอบ G2:G125
+- [EmailChangeService, PasswordAttemptLimiter, EmailChangeControllerTest, tests/e2e/ui_manual_fixes.py, manual-test-cases.xlsx (PRO-08), .gitignore]
+  — manual test รอบ 2026-10-25: PRO-08 ไม่ผ่าน (ผลจริง: ไม่ถูกจำกัด แต่ขึ้น "ไม่พบรหัสยืนยันที่ใช้งานได้ กรุณากด ส่งรหัสอีกครั้ง"; ไม่มีภาพหน้าจอ —
+  ไม่พบโฟลเดอร์ docs/testing/screenshots/). จำลองในหน้าเว็บจริง: ข้อความนี้มาจากขั้น OTP เท่านั้น (ใส่ OTP ผิดครั้งที่ 6+ ทั้ง pop-up เปลี่ยนอีเมลและ
+  เปลี่ยนรหัสผ่าน — พฤติกรรมตามแบบ FPW-03); ขั้นรหัสผ่านปัจจุบันผิดครั้งที่ 1–5 ได้ "รหัสผ่านไม่ถูกต้อง" ทั้งหมด จำกัดเห็นตอนครั้งที่ 6.
+  สาเหตุ: (1) ขั้นตอน PRO-08 ที่แก้รอบก่อน ("ขั้นยืนยันตัวตน… กด ยืนยัน") กำกวมกับปุ่ม "ยืนยันตัวตน" ของขั้น OTP (2) ผิดครบ 5 ครั้งตามขั้นตอนแล้วยังไม่เห็นว่าถูกจำกัด.
+  แก้: verify-password ผิดครั้งที่ครบเกณฑ์ (5) ตอบ 429 "ลองใหม่อีกครั้งในอีกสักครู่" + retryAfterSeconds ทันที (หน้าเว็บแสดง "(รออีก 15 นาที)" อยู่แล้ว);
+  ขั้นตอน/ผลที่คาดหวัง PRO-08 ระบุหน้าแรกของ pop-up + ข้อความครั้งที่ 1–4 / 5 และแยกจาก FPW-03 (ผลที่กรอกไม่แตะ — ต่างจากไฟล์ที่เจ้าของบันทึกเฉพาะ D34/E34).
+  เทสต์: EmailChangeControllerTest.wrongPasswordThen429 (ผิด 4 = 400, ครั้งที่ 5 = 429 + retryAfterSeconds, รหัสถูกระหว่างจำกัด = 429), ui_manual_fixes PRO-08 5/5,
+  ui_email_change 47/47, ui_profile 47/47, ui_password_otp 33/33. CI ในเครื่อง: mvn verify 430 + JaCoCo + Checkstyle 0, lint 0 error, check:breakpoints,
+  ng build production, ng test + coverage, scraper 86 OK. .gitignore: docs/testing/screenshots/

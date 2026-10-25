@@ -13,7 +13,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * นับการยืนยันรหัสผ่านปัจจุบันที่ "ผิด" ต่อบัญชี (เปลี่ยนอีเมล + เปลี่ยนรหัสผ่าน ใช้ตัวนับเดียวกัน) แบบ sliding window.
- * ผิดครบ maxFailures ภายใน window → ครั้งถัดไปตอบ 429 จนครั้งแรกพ้นช่วง. ยืนยันถูก = ล้างตัวนับ.
+ * ผิดครบ maxFailures ภายใน window → ครั้งที่ครบตอบ 429 ทันที (ผู้เรียกตรวจ retryAfterSeconds หลัง recordFailure)
+ * และทุกครั้งถัดไปจนครั้งแรกพ้นช่วง. ยืนยันถูก = ล้างตัวนับ.
  * เก็บในหน่วยความจำ (restart = รีเซ็ต, ไม่แชร์ข้าม instance) แบบเดียวกับ IpRateLimiter.
  */
 @Component

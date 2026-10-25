@@ -100,6 +100,11 @@ public class EmailChangeService {
         }
         if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
             attempts.recordFailure(userId);
+            // ผิดครั้งที่ครบเกณฑ์ → แจ้งว่าถูกจำกัดทันที (ไม่ใช่ "รหัสผ่านไม่ถูกต้อง" อีกครั้งแล้วค่อยเจอ 429 ตอนลองครั้งถัดไป)
+            long locked = attempts.retryAfterSeconds(userId);
+            if (locked > 0) {
+                throw new TooManyRequestsException(PASSWORD_ATTEMPTS, TOO_MANY_ATTEMPTS, locked);
+            }
             throw new FieldValidationException("currentPassword", WRONG_PASSWORD);
         }
         attempts.reset(userId);

@@ -61,3 +61,4 @@ recipe_images/**/*.webp
 
 # สำเนา manual-test-cases.xlsx ก่อนสร้างใหม่ (มีผลทดสอบที่กรอกไว้ — เก็บในเครื่อง)
 docs/testing/backup/
+docs/testing/screenshots/
