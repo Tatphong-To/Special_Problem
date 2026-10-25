@@ -2725,3 +2725,5 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   .nav-scrim ของเมนู ☰ ลบ (ใสแล้วไม่มีประโยชน์ — navbar กลับเหมือนก่อน 8cf36f4). ui_random ข้อพื้นหลัง → rgba(0, 0, 0, 0) + none.
   ผ่าน: ui_random 48/48, ui_test3 48/48, ui_close 20/20, ui_pref_allergy 35/35, ui_profile 47/47, ui_password_otp 33/33, ui_analysis 68/68,
   ui_usermenu 27/27, ui_navbar_mobile 48/48, ui_menu_shop 113/113, ng test, lint 0 error, ng build
+- [shared/allergy-picker/allergy-picker.component.html] — commit การจัดรูปแบบของเจ้าของ (ย่อหน้า/ตัดบรรทัดอย่างเดียว ไม่เปลี่ยน markup/ข้อความ —
+  ข้อความหมายเหตุที่ตัดบรรทัดยังแสดงเป็นช่องว่างเดียว). ng build ผ่าน, lint 0 error
