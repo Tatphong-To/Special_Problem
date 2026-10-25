@@ -290,6 +290,12 @@ Special_Problem/      # working dir (branch: Natcha-Update)
      ชุดที่จำลองรูปเสียให้ `ctx.route(stub_images.AROIFIN, ...)` เพิ่มเอง (route ที่ลงทีหลังชนะ)
    - หน้าเว็บยังลิงก์รูปจาก aroifin.com (ยังไม่ย้ายรูป) แต่ `frontend/src/environments/environment.ts` ตั้ง
      `loadExternalMenuImages: false` → `shared/menu-image` ไม่โหลดรูปจาก aroifin.com เลย (แสดงภาพสำรอง); เปิดกลับเมื่อเจ้าของอนุญาต
+10. **ก่อน push `main` ต้องรันทุกขั้นที่ CI รัน (`.github/workflows/ci.yml`) ในเครื่องให้ผ่านก่อน** — CI ล้ม = Deploy ไม่ทำงาน
+    (2026-10-25: `check:breakpoints` ล้มหลัง push เพราะรันแค่ lint + ng build). ทุกขั้น ไม่ใช่เฉพาะส่วนที่แก้:
+    frontend `npm run lint` → `npm run check:breakpoints` → `npx ng build --configuration production` →
+    `npx ng test --watch=false --browsers=ChromeHeadless --code-coverage`; backend `./mvnw -B -ntp verify` (ต้องเปิด DB);
+    scraper `python -m unittest discover -s scraper/tests -t .` — ถ้า ci.yml เพิ่มขั้นใหม่ ให้รันขั้นนั้นด้วยและแก้รายการนี้ให้ตรง.
+    ขั้นที่รันในเครื่องไม่ได้ (docker build, LLM none smoke) แจ้งเจ้าของว่าไม่ได้รัน; รายงานผลทุกขั้นก่อน push
 
 ## 5. คำสั่งที่ใช้บ่อย (เติมรายละเอียดจริงเมื่อ agent สำรวจโปรเจกต์แล้ว)
 
@@ -333,7 +339,8 @@ python -m unittest discover -s scraper/tests -t .
 # backend (Maven) — ต้องเป็น JDK 21 (ดูหมายเหตุด้านบน)
 cd backend && ./mvnw -B -ntp compile
 cd backend && ./mvnw -B -ntp verify        # = CI: เทสต์ + JaCoCo gate (line ≥ 89%, branch ≥ 76%) + Checkstyle — ต้องมี DB ที่โหลด seed
-cd frontend && npm run lint && npx ng test --watch=false --browsers=ChromeHeadless --code-coverage   # = CI ฝั่ง frontend
+cd frontend && npm run lint && npm run check:breakpoints && npx ng build --configuration production && npx ng test --watch=false --browsers=ChromeHeadless --code-coverage   # = CI ฝั่ง frontend (กติกาข้อ 4.10)
+#   check:breakpoints = @media ใช้แค่ชุดกลาง --bp-* ใน src/styles.css: max-width 479.98/767.98/1023.98/1199.98px หรือ min-width 480/768/1024/1200px
 cd backend && ./mvnw -B -ntp test          # + รายงาน coverage JaCoCo → backend/target/site/jacoco/jacoco.xml (SonarQube: docs/sonarqube/README.md)
 #   เทสต์ที่สร้างผู้ใช้ใน DB จริงต้องลบเองใน @AfterEach ด้วย support/TestUsers.delete(...) + sweep(prefix) (ลบตัวนับโควตา/OTP ที่ไม่มี FK ด้วย)
 cd backend && ./mvnw -B -ntp spring-boot:run

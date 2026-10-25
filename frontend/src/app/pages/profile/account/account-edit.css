@@ -97,6 +97,6 @@ button:focus-visible{ outline:3px solid #A9C6F0; outline-offset:2px; }
   .field-error{ font-size:13px; }
   .form-error{ font-size:14px; }
 }
-@media (max-width:379.98px){
+@media (max-width:479.98px){
   .gender-opt svg{ display:none; }
 }

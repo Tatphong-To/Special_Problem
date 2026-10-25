@@ -2727,3 +2727,10 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   ui_usermenu 27/27, ui_navbar_mobile 48/48, ui_menu_shop 113/113, ng test, lint 0 error, ng build
 - [shared/allergy-picker/allergy-picker.component.html] — commit การจัดรูปแบบของเจ้าของ (ย่อหน้า/ตัดบรรทัดอย่างเดียว ไม่เปลี่ยน markup/ข้อความ —
   ข้อความหมายเหตุที่ตัดบรรทัดยังแสดงเป็นช่องว่างเดียว). ng build ผ่าน, lint 0 error
+- [frontend/scripts/check-breakpoints.mjs, account-edit.css, styles.css, docs/AGENTS.md] — CI ล้มที่ `check:breakpoints` (Deploy ไม่ทำงาน):
+  min-width:768px (home.component.css) / 1024px (account-edit.css) = ขอบเดียวกับชุดกลางจากอีกด้าน → สคริปต์ยอมรับ min-width ที่ได้จาก --bp-* (480/768/1024/1200px;
+  767.98 → 768) แทนการเขียน CSS ใหม่; max-width:379.98px (ซ่อนไอคอนในปุ่มเพศ) → 479.98px. capture เทียบด้วย Playwright (360/375/390/414/430/479/480):
+  360–375 เหมือนเดิม (ไอคอนซ่อนอยู่แล้ว), 380–479 ไอคอนหาย — ปุ่มขนาดเดิม 46px ข้อความไม่ล้น ไม่มี scroll แนวนอน. AGENTS.md เพิ่มกติกาข้อ 4.10
+  (ก่อน push main ต้องรันทุกขั้นที่ CI รันในเครื่อง) + คำสั่ง CI ฝั่ง frontend ในหัวข้อ 5. mealrec-postgres ถูกลบอีกครั้ง → `docker compose up -d postgres`
+  บน volume เดิม (ข้อมูลครบ: recipe 711, users 37). ผ่าน: lint 0 error, check:breakpoints (119 ใน 118 ไฟล์), ng build --configuration production,
+  ng test + coverage, mvn verify 430 เทสต์ + JaCoCo + Checkstyle 0, scraper unittest 86 (ไม่ได้รัน: docker build, LLM none smoke)
