@@ -2734,3 +2734,8 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   (ก่อน push main ต้องรันทุกขั้นที่ CI รันในเครื่อง) + คำสั่ง CI ฝั่ง frontend ในหัวข้อ 5. mealrec-postgres ถูกลบอีกครั้ง → `docker compose up -d postgres`
   บน volume เดิม (ข้อมูลครบ: recipe 711, users 37). ผ่าน: lint 0 error, check:breakpoints (119 ใน 118 ไฟล์), ng build --configuration production,
   ng test + coverage, mvn verify 430 เทสต์ + JaCoCo + Checkstyle 0, scraper unittest 86 (ไม่ได้รัน: docker build, LLM none smoke)
+- [VPS production — database/fixes/2026-10-24_home_tab_tags.sql] — รันบน VPS ตาม deploy/README.md (เจ้าของอนุมัติ 2026-10-25):
+  สำรอง ~/backups/mealrec_20261025_072937.dump (2.0M) → ทดลอง (ROLLBACK): 11 เมนูตรงชื่อทั้งหมด, สร้าง override ใหม่ 11 + audit 11 → apply=1 COMMIT
+  → docker compose restart backend (healthy, health 200, ไม่มี ERROR ใน log). ตรวจเว็บจริง: GET /api/recipes ด้วยพารามิเตอร์ของแท็บ "เมนูอาหารไทย"
+  ครบ 115 รายการไม่มีข้าวผัดกิมจิ (ไม่ใส่ excludeTags มี — ตัดด้วย tag อาหารเกาหลี). admin_audit_log: 11 แถว RECIPE_EDIT/RECIPE admin_id NULL
+  (หน้า /admin/audit แสดงเป็น "สคริปต์ของระบบ" — LEFT JOIN users; ไม่ได้เปิดหน้าเว็บเพราะไม่มีบัญชีแอดมิน production)
