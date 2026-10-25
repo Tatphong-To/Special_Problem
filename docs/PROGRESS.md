@@ -2784,3 +2784,8 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   (JUnit 430, frontend มี ng test + threshold, e2e 31 ชุด). ผลสุดท้าย: Gate PASSED, open 0, new_violations 0, new_coverage 87.4%, coverage 86.7%,
   Accept รวม 32, false positive 15. CI ในเครื่องครบทุกขั้น: mvn verify 430 + JaCoCo + Checkstyle 0, LLM none smoke, lint 0 error,
   check:breakpoints, ng build production, ng test + coverage, scraper 86 OK, docker build backend/frontend; e2e ui_password_otp 33/33, ui_random 48/48
+- [docs/testing/manual-test-cases.xlsx + build_manual_test_cases.py] — เจ้าของทดสอบซ้ำ 21 ข้อหลังปรับ UI (PRO-06/07, ALG-01/02, ANA-02/03/05/06/07
+  ที่ขั้นตอนเขียนใหม่ + FPW-02–07, PRO-03, PRO-09, AI-01, AI-05, DSH-01, MNU-05) ผลเหมือนเดิม → ต่อท้าย หมายเหตุ "ทดสอบซ้ำ 25/10/2026
+  (หลังปรับ UI): ผลเหมือนเดิม" (ไม่มีช่องวันที่ — ตามแบบเดิมในไฟล์; ผลจริง / ผ่าน/ไม่ผ่าน ไม่แตะ). ตรวจขั้นตอน 9 ข้อกับ UI ปัจจุบันอีกครั้ง
+  (ป้าย/ข้อความทุกตัวในขั้นตอนมีในเทมเพลตจริง): ตรงทั้งหมด ยกเว้น ANA-07 ผลที่คาดหวังเขียนขั้นตอนหน้า กำลังวิเคราะห์ แบบสรุป → ใช้ป้ายจริง
+  (ตรวจสอบอาหาร 5 หมู่ → ตรวจสอบความเสี่ยง → สรุปผลและคำแนะนำ). สถานะทั้งไฟล์: ผ่าน 124/124, ไม่ผ่าน 0. production = sha-2d9b627 (VPS last_good)
