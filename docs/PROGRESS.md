@@ -2752,3 +2752,9 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   "ต้องการออกจากระบบใช่ไหม", ยกเลิก = ยังอยู่ /profile และยัง login, ยืนยัน = ไปหน้าหลัก navbar แสดงปุ่ม เข้าสู่ระบบ, เปิด /profile อีกครั้งถูกพาไป /login.
   แทรกแถว 18–19 ในไฟล์ที่กรอกผลแล้ว: ผลที่กรอกทุกแถวเดิมไม่เปลี่ยน, dropdown / สีผ่าน-ไม่ผ่าน / ตัวกรอง ขยายเป็น G2:G125, สูตรชีต สรุป 88 ช่อง
   ชี้ถึงแถว 125 (คำนวณใหม่ตอนเปิด), generator สร้างได้ตรงกับ xlsx ทุกแถวตามลำดับ. สำรอง docs/testing/backup/manual-test-cases_20261025_144840.xlsx
+- [docs/testing/manual-test-cases.xlsx + build_manual_test_cases.py] — แก้ Freeze Panes ชีต กรณีทดสอบ (ตรึง 68 แถวจนเลื่อนไม่ได้):
+  สาเหตุจากสคริปต์เพิ่ม LOG-09/10 (c60c92f) — openpyxl อ่าน freeze_panes จาก topLeftCell (E67 = ตำแหน่งเลื่อนดู ไม่ใช่จุดตรึง C2) แล้ว "เลื่อน" เป็น E69
+  → xSplit 4 / ySplit 68. แก้: ตรึงเฉพาะแถวหัวตาราง (A2) โดยแก้แค่ <pane>/<selection> ใน xl/worksheets/sheet2.xml ส่วนอื่นของไฟล์ไบต์เดิม
+  (ค่าทุกช่องเหมือนเดิม), generator ตั้ง A2 เสมอ (เดิม C2). สำรอง docs/testing/backup/manual-test-cases_20261025_150537.xlsx
+- [docs/testing/manual-test-cases.xlsx] — ผลทดสอบของเจ้าของ (2026-10-25): LOG-09 / LOG-10 ผ่าน. ตรวจก่อน commit: เปลี่ยนเฉพาะ ผลจริง / ผ่าน/ไม่ผ่าน
+  ของ 2 ข้อนี้ (ช่องอื่นทุกชีตเหมือนเดิม), Freeze Panes ยังตรึงแค่หัวตาราง (ySplit 1), dropdown / สี ยังครอบ G2:G125

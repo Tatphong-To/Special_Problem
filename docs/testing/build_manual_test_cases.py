@@ -383,7 +383,7 @@ def guide_sheet(wb):
 
 def cases_sheet(wb):
     ws = wb.create_sheet("กรณีทดสอบ")
-    ws.freeze_panes = "C2"
+    ws.freeze_panes = "A2"   # ตรึงเฉพาะแถวหัวตาราง (ไม่ตรึงคอลัมน์ — เลื่อนดูได้ทุกขนาดจอ)
     for j, h in enumerate(HEADERS, start=1):
         c = ws.cell(row=1, column=j, value=h)
         cell_style(c, bold=True, color="FFFFFF")
