@@ -47,10 +47,11 @@ RATING_COLOR = {"A": "#00aa00", "B": "#b0d513", "C": "#eabe06", "D": "#ed7d20", 
 
 # หัวข้อ "ขอบเขตการวัด coverage" — ตรงกับ sonar.coverage.exclusions ใน sonar-project.properties
 COVERAGE_SCOPE = [
-    ("backend (Java / Spring Boot)", "วัด", "JUnit 386 เทสต์ (unit + integration กับ PostgreSQL จริง) — JaCoCo ส่ง "
-     "backend/target/site/jacoco/jacoco.xml ให้ SonarQube (./mvnw test)"),
-    ("frontend (Angular)", "ยกเว้น", "ไม่มี unit test — ทดสอบหน้าเว็บจริงด้วย e2e Playwright (tests/e2e/, 30 ชุดใน run_suites.sh รวม ui_admin) "
-     "กับ backend เทสต์ 8082 + frontend 4300 / 4310; coverage ของ e2e ส่งให้ SonarQube ไม่ได้"),
+    ("backend (Java / Spring Boot)", "วัด", "JUnit 430 เทสต์ (unit + integration กับ PostgreSQL จริง) — JaCoCo ส่ง "
+     "backend/target/site/jacoco/jacoco.xml ให้ SonarQube (./mvnw verify ใน CI มี JaCoCo gate ด้วย)"),
+    ("frontend (Angular)", "ยกเว้น", "unit test ระดับ \"สร้างได้\" (ng test 11 เทสต์ใน 9 ไฟล์ spec + coverage threshold ของ Karma ใน CI — "
+     "ไม่ได้ส่งให้ SonarQube); การทำงานจริงทดสอบด้วย e2e Playwright (tests/e2e/, 31 ชุดใน run_suites.sh รวม ui_admin, "
+     "ui_manual_fixes) กับ backend เทสต์ 8082 + frontend 4300 / 4310 — coverage ของ e2e ส่งให้ SonarQube ไม่ได้"),
     ("scraper (Python)", "ยกเว้น", "สคริปต์ประมวลผลข้อมูล offline (scrape → clean → match → load) ทดสอบด้วย unittest แยก "
      "(scraper/tests/, 86 เทสต์) ไม่ได้เป็นส่วนของระบบที่ผู้ใช้เรียก"),
 ]

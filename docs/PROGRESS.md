@@ -2773,3 +2773,14 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   หน้าเว็บแยกกรณีด้วย code OTP_TOO_MANY_ATTEMPTS ไม่ได้อ่านข้อความ. เดิมไม่มีเทสต์ตรวจข้อความนี้ → เพิ่มใน PasswordOtpControllerTest และ api_test3.
   ผ่าน: mvn verify 430 + JaCoCo + Checkstyle 0, api_test3 50/50, lint 0 error, check:breakpoints, ng build production, ng test + coverage, scraper OK
 - [docs/testing/manual-test-cases.xlsx] — ผลทดสอบซ้ำ PRO-08 ของเจ้าของ (หลังแก้ล็อกครั้งที่ 5): ผ่าน. ตรวจก่อน commit: เปลี่ยนเฉพาะ F34/G34, Freeze Panes ตรึงแค่หัวตาราง
+- [docs/sonarqube/ (report-round5-2026-10-25.pdf, rounds.json, README.md, accepted-issues.csv, sonar_report.py) + โค้ดที่แก้ใน 89393fb]
+  — SonarQube รอบ 5 (หลังแก้ hero, Login/Register มือถือ, สีหลัก, แท็บเมนูอาหารไทย, pop-up ความชอบ, animation สุ่ม, วิเคราะห์มือถือ, แชต AI,
+  โปรไฟล์, ลืมรหัสผ่าน, พื้นหลัง pop-up, PRO-08). สแกนแรก: Gate FAILED (new_violations 25), new_coverage backend 87.4%.
+  issue ใหม่ 25: Web:S6853 1 (label "รหัสยืนยัน" ใน pop-up ลืมรหัสผ่านไม่ผูกช่อง → label for= ช่องแรก, app-otp-input รับ firstId),
+  typescript:S2245 4 (confetti Math.random → crypto.getRandomValues), python:S2245 20 (admin_test_users.py ข้อมูลทดสอบแบบ seed —
+  เจ้าของอนุมัติ Accept, เจ้าของกด Accept ที่หน้าเว็บเพราะ Global Analysis Token กดไม่ได้). password() ของบัญชีทดสอบเดิมใช้ rng ที่มี seed
+  (เดาได้) → secrets ทุกตัว (Fisher–Yates ด้วย secrets.randbelow — SystemRandom ก็ยังโดน S2245). accepted-issues.csv: +20 แถว และเลื่อน
+  AiAnswerWriter.java 50/54 → 58/62 (โค้ดเลื่อนจากงานแชต AI — รายงานเคยขึ้น "ไม่พบ (แก้แล้ว?)"). sonar_report.py: ขอบเขต coverage ตามจริง
+  (JUnit 430, frontend มี ng test + threshold, e2e 31 ชุด). ผลสุดท้าย: Gate PASSED, open 0, new_violations 0, new_coverage 87.4%, coverage 86.7%,
+  Accept รวม 32, false positive 15. CI ในเครื่องครบทุกขั้น: mvn verify 430 + JaCoCo + Checkstyle 0, LLM none smoke, lint 0 error,
+  check:breakpoints, ng build production, ng test + coverage, scraper 86 OK, docker build backend/frontend; e2e ui_password_otp 33/33, ui_random 48/48
