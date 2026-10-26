@@ -2815,3 +2815,7 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   ReviewerAccountRunnerTest 5; ui_reviewer 28/28 (ทุกหน้า, ปุ่ม/ช่องปิด, 390px, แอดมินตั้ง REVIEWER ผ่าน UI), ui_admin 150/150.
   CI ในเครื่องครบ: mvn verify 438 + JaCoCo + Checkstyle 0, LLM none smoke, lint 0 error, check:breakpoints, ng build production,
   ng test + coverage, scraper OK, docker build backend/frontend. mealrec-postgres ปิดอยู่ (เครื่อง restart) → docker compose start postgres
+- [VPS production] — deploy 923da95 (V22) ผ่าน (last_good = sha-923da95) แล้วสร้างบัญชีผู้ประเมิน expert01–expert03 (role REVIEWER, อีเมล
+  @example.com) ด้วย `docker compose run --rm --no-deps backend --app.reviewer.create=<u>` — รหัสผ่านสุ่มแจ้งเจ้าของทางแชตครั้งเดียว (ไม่บันทึกที่ไหน).
+  ตรวจบนเว็บจริงทั้ง 3 บัญชี: login ได้ role REVIEWER, GET overview/users/menus/settings 200, PUT settings / ระงับบัญชี 403.
+  ลบหลังประเมิน: `--app.reviewer.delete=<u>` (deploy/README.md 3.7.1)
