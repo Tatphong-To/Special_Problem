@@ -23,6 +23,8 @@ const TH_DT = new Intl.DateTimeFormat('th-TH-u-ca-gregory', { dateStyle: 'medium
 export class AdminSettingsComponent implements OnInit {
 
   private admin = inject(AdminService);
+  /** บัญชีผู้ประเมิน: ค่าตั้งและปุ่มบันทึก/คืนค่ากดไม่ได้ */
+  readonly ro = this.admin.readOnly;
   private auth = inject(AuthService);
 
   data = signal<SettingsView | null>(null);

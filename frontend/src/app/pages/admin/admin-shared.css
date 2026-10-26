@@ -78,6 +78,11 @@
 .btn.primary:hover{ background:var(--adm-red-700); }
 .btn.danger{ color:#b3261e; border-color:#f3c9c5; }
 .btn:disabled{ opacity:.5; cursor:not-allowed; }
+/* บัญชีผู้ประเมิน (REVIEWER): <fieldset class="ro-lock" [disabled]> ครอบส่วนที่แก้ได้ — ปิดทุกปุ่ม/ช่องข้างในทีเดียว,
+   display:contents = ไม่มีกล่องของตัวเอง เลย์เอาต์เหมือนเดิม */
+fieldset.ro-lock{ display:contents; }
+fieldset.ro-lock:disabled :is(input, select, textarea, .file-btn, .chip button){ opacity:.55; cursor:not-allowed; }
+fieldset.ro-lock:disabled .file-btn{ pointer-events:none; }
 .btn:focus-visible{ outline:2px solid var(--adm-red-700); outline-offset:2px; }
 
 @media (max-width:767.98px){

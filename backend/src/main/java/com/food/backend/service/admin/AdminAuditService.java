@@ -32,6 +32,8 @@ public class AdminAuditService {
     /** ชื่อการกระทำ (action) ที่แสดงในหน้าแอดมิน */
     public static final Map<String, String> ACTION_LABELS = Map.ofEntries(
             Map.entry("USER_ROLE_CHANGE", "เปลี่ยน role ผู้ใช้"),
+            Map.entry("USER_CREATE", "สร้างบัญชี"),
+            Map.entry("USER_DELETE", "ลบบัญชี"),
             Map.entry("USER_SUSPEND", "ระงับบัญชี"),
             Map.entry("USER_UNSUSPEND", "เปิดบัญชี"),
             Map.entry("RECIPE_HIDE", "ซ่อนเมนู"),

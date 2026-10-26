@@ -112,7 +112,9 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       repository/
       security/        # JWT filter/service, AuthPrincipal, UserAccessService (role + ระงับบัญชี อ่านจาก DB ทุกคำขอ, cache 30 วิ)
       service/{account, admin, airecommend, analysis, auth, browse, dashboard, history, like, mail, preference, profile, random, recipe}/   # account = โปรไฟล์/อีเมล/รหัสผ่าน/รูป (Cloudinary)
-        # admin/ = ระบบแอดมิน: AdminAuditService (admin_audit_log ค่าก่อน/หลัง), AdminBootstrapRunner (ตั้งแอดมินคนแรก), AdminDataStatusService (สถานะข้อมูล + กระดิ่ง),
+        # admin/ = ระบบแอดมิน: AdminAuditService (admin_audit_log ค่าก่อน/หลัง), AdminBootstrapRunner (ตั้งแอดมินคนแรก),
+        #          ReviewerAccountRunner (สร้าง/ลบบัญชีผู้ประเมิน REVIEWER — GET /api/admin/** ได้, แก้ไขทุกแบบ 403 ใน SecurityConfig;
+        #          หน้าแอดมินครอบส่วนแก้ไขด้วย <fieldset class="ro-lock" [disabled]="ro()"> + ป้าย "บัญชีดูอย่างเดียว" — ส่วนแก้ไขใหม่ต้องอยู่ใน ro-lock ด้วย), AdminDataStatusService (สถานะข้อมูล + กระดิ่ง),
         #          AdminPrivacy (กติกา "น้อยกว่า 5" / ปิดอีเมล / ไม่นับ @example.com), AdminOverviewService, AdminMenuQueryService + AdminMenuService (ชั้นทับเมนู),
         #          AppSettings (app_setting: โควตาสุ่ม/แชต AI, ซ่อนเมนูที่ไม่ใช่มื้ออาหาร + ประเภท — มีผลทันที, ค่าเริ่มต้นจาก yml), AdminAnalysisService, AdminUserService,
         #          CloudinaryRecipeImageStorage (รูปเมนู kinrai/recipes/recipe_{id} + สำเนา _source ไว้ย้อน), RecipeManifest (แถวใน recipe_images/manifest.csv), ImageCredits,
@@ -132,10 +134,10 @@ Special_Problem/      # working dir (branch: Natcha-Update)
       recipe-quality/suspect-recipes.txt   # menu_id ที่ซ่อนจากการสุ่ม/แบนเนอร์ (app.recipe-quality.*)
       recipe-quality/non-meal-recipes.txt  # เมนูที่ไม่ใช่มื้ออาหาร — ซ่อนจากการแนะนำทุกจุด (app.non-meal.exclude สวิตช์เดียว; ค้นหาเพิ่มมื้อก็ไม่เจอ (เจ้าของตัดสิน 2026-10-22) แต่หน้ารายละเอียดยังเปิดได้;
                                            #  เครื่องมือรูปใช้ไฟล์+สวิตช์เดียวกัน) — สร้างด้วย scraper.processing.profiling.non_meal_recipes
-      db/migration/    # V1–V21 apply แล้ว (Flyway ตอน backend start; devtools apply ทันทีที่ save) — ล่าสุด:
+      db/migration/    # V1–V22 apply แล้ว (Flyway ตอน backend start; devtools apply ทันทีที่ save) — ล่าสุด:
         # V4 users_username · V5 normalize_usernames · V6 refresh_token_remember_me · V7 password_reset_otp
         # V8 users_email_unique_lower · V9 random_spin_and_food_preferences · V10 spin_history_guest_and_like_context
-        # V11 users_avatar · V12 otp_purpose_and_email_change_ticket · V13 ingredient_food_group · V14 eating_analysis · V15 ai_recommend · V16 user_meal_log_review_edits · V17 eating_analysis_demo_flag · V18 recipe_cdn_image · V19 admin_role_and_audit (users.role / suspended_at, admin_audit_log) · V20 recipe_override (ชั้นทับเมนูของแอดมิน) · V21 app_setting (ค่าตั้งที่แอดมินแก้ได้)
+        # V11 users_avatar · V12 otp_purpose_and_email_change_ticket · V13 ingredient_food_group · V14 eating_analysis · V15 ai_recommend · V16 user_meal_log_review_edits · V17 eating_analysis_demo_flag · V18 recipe_cdn_image · V19 admin_role_and_audit (users.role / suspended_at, admin_audit_log) · V20 recipe_override (ชั้นทับเมนูของแอดมิน) · V21 app_setting (ค่าตั้งที่แอดมินแก้ได้) · V22 reviewer_role (role REVIEWER = ดูหน้าแอดมินอย่างเดียว)
   frontend/            # Angular 19 (standalone components) — Dockerfile + nginx.conf (static + SPA fallback + /api → backend ใน compose)
     eslint.config.js   # npm run lint (angular-eslint; fail เฉพาะ error) · karma.conf.js = coverage threshold (ng test --code-coverage)
     src/environments/environment.ts   # สวิตช์ frontend: loadExternalMenuImages (false = ไม่โหลดรูปเมนูจาก aroifin.com)
@@ -192,7 +194,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
     `wongnai.com/_api/v1.6/cooking/recipes` — ปัจจุบันแหล่งหลักคือ Aroifin แทน)
 - **Output / DB**: ข้อมูล clean+match โหลดเข้า Postgres แล้ว (Phase 3, `db_loader`); แก้รายเมนูภายหลังด้วย
   `recipe_refresh` (คง `menu_id` เพราะ likes/history ผูก ON DELETE CASCADE)
-- **Backend**: Flyway **V1–V21** — 25 ตาราง (+ email_change_ticket, ingredient_food_group, eating_analysis, eating_analysis_meal, eating_analysis_recommendation, ai_recommend_history, ai_chat_usage): `users, refresh_tokens, password_reset_otp, password_reset_token,
+- **Backend**: Flyway **V1–V22** — 25 ตาราง (+ email_change_ticket, ingredient_food_group, eating_analysis, eating_analysis_meal, eating_analysis_recommendation, ai_recommend_history, ai_chat_usage): `users, refresh_tokens, password_reset_otp, password_reset_token,
   user_preference, recipe, recipe_step, ingredient_master, recipe_ingredient, food_item, food_nutrition_serving,
   ingredient_food_mapping, product, user_activity_log, user_meal_log, user_recipe_likes, random_spin_usage,
   random_spin_history`. มี JWT auth (+ refresh/remember me, forgot password OTP), Browse/Search API, Profile API,
@@ -346,6 +348,10 @@ cd backend && ./mvnw -B -ntp test          # + รายงาน coverage JaCoC
 cd backend && ./mvnw -B -ntp spring-boot:run
 # ตั้งแอดมินคนแรก (username ที่สมัครไว้แล้ว — ไม่มีหน้าสมัครเป็นแอดมิน): ไม่เปิดเว็บเซิร์ฟเวอร์, บันทึก audit log แล้วปิดเอง (exit 1 = ไม่พบ/ถูกระงับ)
 cd backend && ./mvnw -q spring-boot:run -Dspring-boot.run.arguments="--app.admin.grant=<username>"
+# บัญชีผู้ประเมินระบบ (REVIEWER — ดูหน้าแอดมินได้ แก้ไม่ได้): สร้าง (รหัสผ่านสุ่มพิมพ์ทาง stdout ครั้งเดียว) / ลบ (เฉพาะ REVIEWER)
+#   บน VPS: docker compose run --rm --no-deps backend --app.reviewer.create=<username>   (deploy/README.md 3.7.1)
+cd backend && ./mvnw -q spring-boot:run -Dspring-boot.run.arguments="--app.reviewer.create=<username>"
+cd backend && ./mvnw -q spring-boot:run -Dspring-boot.run.arguments="--app.reviewer.delete=<username>"
 
 # ชุดเทสต์ e2e (API + Playwright) — tests/e2e/ (วิธีเปิด backend 8082 / frontend 4300 / mock LLM / Mailpit ดู tests/e2e/README.md)
 #   ทุกชุดเรียก test_cleanup.track(R) — ลบบัญชี/ข้อมูลของรอบนั้นตอนจบแม้ล้มกลางทาง; ไม่มี secret ในโค้ด (ค่าอยู่ใน e2e_config.py / env)

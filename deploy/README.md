@@ -156,6 +156,17 @@ docker compose run --rm --no-deps backend --app.admin.grant=<username>
 # ไม่เปิดเว็บเซิร์ฟเวอร์ — บันทึก audit log แล้วปิดเอง (exit 1 = ไม่พบ username / ถูกระงับ)
 ```
 
+### 3.7.1 บัญชีผู้ประเมินระบบ (REVIEWER — ดูหน้าแอดมินได้ทุกหน้า แก้อะไรไม่ได้)
+```bash
+cd ~/app
+# สร้าง: อีเมล <username>@example.com (ไม่นับในสถิติ) + รหัสผ่านสุ่มตามกฎ พิมพ์ทางหน้าจอครั้งเดียว (ไม่ลง log)
+docker compose run --rm --no-deps backend --app.reviewer.create=<username>
+# หลังประเมินเสร็จ — ลบ (ทำได้เฉพาะบัญชี REVIEWER; exit 1 = ไม่พบ / ไม่ใช่ REVIEWER)
+docker compose run --rm --no-deps backend --app.reviewer.delete=<username>
+```
+หรือระงับชั่วคราวในหน้า /admin/users (ปุ่ม "ระงับ") / แอดมินเปลี่ยน role ผู้ใช้เดิมเป็น REVIEWER ได้จากหน้าเดียวกัน.
+ผู้ประเมิน: GET /api/admin/** ได้, คำขอแก้ไขทุกแบบ 403 (SecurityConfig) — ปุ่ม/ช่องแก้ไขในหน้าแอดมินกดไม่ได้ + ป้าย "บัญชีดูอย่างเดียว"
+
 ### 3.8 สำรอง DB อัตโนมัติ
 ```bash
 ~/app/backup-db.sh                # ทดสอบ 1 ครั้ง → ~/backups/mealrec_*.dump

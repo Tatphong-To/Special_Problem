@@ -14,9 +14,12 @@ export interface AuthUser {
   displayName: string | null;
   /** รูปโปรไฟล์ (Cloudinary) — null = ใช้ตัวอักษรแรกของ username */
   avatarUrl?: string | null;
-  /** USER | ADMIN — แสดงลิงก์ "จัดการระบบ" เท่านั้น (สิทธิ์จริงตรวจที่ backend ทุกคำขอ); session เก่าไม่มีค่า → syncRole() */
-  role?: 'USER' | 'ADMIN';
+  /** แสดงลิงก์ "จัดการระบบ" เท่านั้น (สิทธิ์จริงตรวจที่ backend ทุกคำขอ); session เก่าไม่มีค่า → syncRole() */
+  role?: UserRole;
 }
+
+/** REVIEWER = ผู้ประเมินระบบ: เห็นหน้าแอดมินทุกหน้า แต่แก้อะไรไม่ได้ (backend ตอบ 403 ทุกคำขอแก้ไข) */
+export type UserRole = 'USER' | 'ADMIN' | 'REVIEWER';
 
 /** response ของ POST /api/auth/register | /login | /refresh (รูปแบบเดียวกัน) */
 export interface TokenResponse {
@@ -115,15 +118,17 @@ export class AuthService {
     this.currentUser.set(next);
   }
 
-  isAdmin(): boolean {
-    return this.currentUser()?.role === 'ADMIN';
+  /** แอดมินและผู้ประเมิน (REVIEWER) เปิดหน้าแอดมินได้ */
+  canOpenAdmin(): boolean {
+    const role = this.currentUser()?.role;
+    return role === 'ADMIN' || role === 'REVIEWER';
   }
 
   /** session ที่บันทึกก่อนมี role: อ่าน role จาก /api/users/me ครั้งเดียว (navbar เรียกตอนเปิดแอป) */
   syncRole(): void {
     const user = this.currentUser();
     if (!user || user.role) return;
-    this.http.get<{ role?: 'USER' | 'ADMIN' }>('/api/users/me').subscribe({
+    this.http.get<{ role?: UserRole }>('/api/users/me').subscribe({
       next: me => { if (me.role) this.updateUser({ role: me.role }); },
       error: () => {}
     });

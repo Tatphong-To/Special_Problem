@@ -58,7 +58,9 @@ public class SecurityConfig {
                         // /error ต้อง permit ไม่งั้น error dispatch (404/500) ทุกอันบน path ที่ต้อง auth
                         // จะกลายเป็น 401 บัง status จริง
                         .requestMatchers("/error").permitAll()
-                        // ระบบแอดมิน (V19): role อ่านจาก DB ทุกคำขอ (JwtAuthenticationFilter) — ไม่ login 401, ผู้ใช้ทั่วไป 403
+                        // ระบบแอดมิน (V19): role อ่านจาก DB ทุกคำขอ (JwtAuthenticationFilter) — ไม่ login 401, ผู้ใช้ทั่วไป 403.
+                        // REVIEWER (V22) อ่านได้อย่างเดียว: GET ผ่าน, คำขอแก้ไขทุกแบบ (PUT/POST/PATCH/DELETE) ตอบ 403 — ลำดับสำคัญ (GET ก่อน)
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/admin/**").hasAnyRole("ADMIN", "REVIEWER")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )

@@ -15,12 +15,12 @@ export const adminGuard: CanActivateFn = (_route, state) => {
     return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
   }
   return inject(AdminService).me().pipe(
-    map(() => {
-      if (auth.currentUser()?.role !== 'ADMIN') auth.updateUser({ role: 'ADMIN' });
+    map(me => {
+      if (auth.currentUser()?.role !== me.role) auth.updateUser({ role: me.role });   // ADMIN หรือ REVIEWER (ดูอย่างเดียว)
       return true;
     }),
     catchError(err => {
-      if (err?.status === 403 && auth.currentUser()?.role === 'ADMIN') auth.updateUser({ role: 'USER' });
+      if (err?.status === 403 && auth.canOpenAdmin()) auth.updateUser({ role: 'USER' });
       return of(err?.status === 401
         ? router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } })
         : router.createUrlTree(['/home']));

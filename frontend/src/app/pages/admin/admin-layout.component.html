@@ -41,7 +41,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>
       </button>
       <div class="heading">
-        <h1>{{ title }}</h1>
+        <h1>{{ title }}@if (readOnly()) { <span class="ro-badge" title="ผู้ประเมินระบบ: เปิดดูได้ทุกหน้า แต่แก้ไขข้อมูลไม่ได้">บัญชีดูอย่างเดียว</span> }</h1>
         @if (subtitle) { <p>{{ subtitle }}</p> }
       </div>
 
@@ -103,7 +103,7 @@
             <app-user-avatar [url]="me()?.avatarUrl" [name]="me()?.username ?? ''" [size]="40"></app-user-avatar>
             <span class="admin-name">
               <strong>{{ me()?.displayName || me()?.username }}</strong>
-              <small>ผู้ดูแลระบบ</small>
+              <small>{{ readOnly() ? 'ผู้ประเมินระบบ' : 'ผู้ดูแลระบบ' }}</small>
             </span>
             <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
           </button>

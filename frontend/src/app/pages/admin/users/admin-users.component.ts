@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subject, Subscription, debounceTime } from 'rxjs';
 import { AdminService, AdminUserPage, AdminUserRow } from '../../../admin.service';
-import { AuthService } from '../../../auth.service';
+import { AuthService, UserRole } from '../../../auth.service';
 
 type ActionKind = 'suspend' | 'unsuspend' | 'role';
 
@@ -42,7 +42,9 @@ export class AdminUsersComponent implements OnInit {
   /** dialog ยืนยันการแก้ */
   target = signal<AdminUserRow | null>(null);
   kind = signal<ActionKind | null>(null);
-  newRole: 'USER' | 'ADMIN' = 'USER';
+  newRole: UserRole = 'USER';
+  /** บัญชีผู้ประเมิน: ปุ่มระงับ / เปลี่ยน role กดไม่ได้ */
+  readonly ro = this.admin.readOnly;
   reason = '';
   formError = '';
   busy = signal(false);
@@ -81,7 +83,8 @@ export class AdminUsersComponent implements OnInit {
   open(u: AdminUserRow, kind: ActionKind): void {
     this.target.set(u);
     this.kind.set(kind);
-    this.newRole = u.role === 'ADMIN' ? 'USER' : 'ADMIN';
+    // ค่าเริ่มต้นของ dialog = สิทธิ์น้อยกว่าเดิม (ADMIN → USER, USER → REVIEWER, REVIEWER → USER)
+    this.newRole = u.role === 'USER' ? 'REVIEWER' : 'USER';
     this.reason = '';
     this.formError = '';
   }
@@ -120,6 +123,10 @@ export class AdminUsersComponent implements OnInit {
         this.notice.set(kind === 'suspend' ? `ระงับบัญชี ${u.username} แล้ว — ออกจากระบบทุกอุปกรณ์ทันที`
           : kind === 'unsuspend' ? `เปิดบัญชี ${u.username} แล้ว` : `เปลี่ยน role ของ ${u.username} เป็น ${this.newRole} แล้ว`);
         this.cancel();
+        if (kind === 'role' && u.self && this.newRole === 'REVIEWER') {
+          this.auth.updateUser({ role: 'REVIEWER' });
+          this.admin.readOnly.set(true);
+        }
         if (selfDemoted) {
           this.auth.updateUser({ role: 'USER' });
           void this.router.navigate(['/home']);

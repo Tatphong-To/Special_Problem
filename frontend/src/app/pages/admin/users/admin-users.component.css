@@ -22,6 +22,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible{ outline:2px s
 .badge[data-tone="active"]{ background:var(--adm-green-soft); color:#1f6e45; }
 .badge[data-tone="suspended"]{ background:#fde3e5; color:#9b1c2a; }
 .badge[data-tone="admin"]{ background:var(--adm-purple-soft); color:#5a3fc0; }
+.badge[data-tone="reviewer"]{ background:var(--adm-orange-soft); color:#8a5300; }
 .pager{ display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-top:12px; font-size:13px; color:var(--adm-muted); }
 .pager span{ margin-right:auto; }
 .privacy{ margin:12px 0 0; font-size:12px; color:var(--adm-muted); }

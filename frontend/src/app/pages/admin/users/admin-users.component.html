@@ -12,7 +12,7 @@
     </label>
     <label class="field"><span>role</span>
       <select class="min44" [(ngModel)]="role" (ngModelChange)="onFilter()" name="role">
-        <option value="">ทั้งหมด</option><option value="USER">USER</option><option value="ADMIN">ADMIN</option>
+        <option value="">ทั้งหมด</option><option value="USER">USER</option><option value="REVIEWER">REVIEWER</option><option value="ADMIN">ADMIN</option>
       </select>
     </label>
   </div>
@@ -52,8 +52,8 @@
               <td class="c-date" data-label="สมัคร">{{ date(u.createdAt) }}</td>
               <td class="c-date" data-label="ใช้งานล่าสุด">{{ date(u.lastActiveAt) }}</td>
               <td class="c-badges"><span class="badge" [attr.data-tone]="u.status">{{ u.status === 'active' ? 'ใช้งานได้' : 'ถูกระงับ' }}</span></td>
-              <td class="c-badges"><span class="badge" [attr.data-tone]="u.role === 'ADMIN' ? 'admin' : 'user'">{{ u.role }}</span></td>
-              <td class="c-actions"><div class="actions">
+              <td class="c-badges"><span class="badge" [attr.data-tone]="u.role.toLowerCase()">{{ u.role }}</span></td>
+              <td class="c-actions"><fieldset class="ro-lock" [disabled]="ro()" [attr.title]="ro() ? 'บัญชีดูอย่างเดียว' : null"><div class="actions">
                 @if (u.status === 'active') {
                   <button type="button" class="btn danger" [disabled]="u.self" [attr.title]="u.self ? 'ระงับบัญชีของตัวเองไม่ได้' : null"
                           (click)="open(u, 'suspend')">ระงับ</button>
@@ -61,7 +61,7 @@
                   <button type="button" class="btn" (click)="open(u, 'unsuspend')">เปิดบัญชี</button>
                 }
                 <button type="button" class="btn" (click)="open(u, 'role')">เปลี่ยน role</button>
-              </div></td>
+              </div></fieldset></td>
             </tr>
           } @empty {
             @if (!loading()) { <tr><td colspan="6" class="empty-note">ไม่พบผู้ใช้</td></tr> }
@@ -91,10 +91,12 @@
         <label class="lbl">role ใหม่
           <select class="min44" [(ngModel)]="newRole" name="newRole">
             <option value="USER">USER — ผู้ใช้ทั่วไป</option>
+            <option value="REVIEWER">REVIEWER — ดูหน้าแอดมินได้ แก้ไม่ได้ (ผู้ประเมินระบบ)</option>
             <option value="ADMIN">ADMIN — จัดการระบบได้</option>
           </select>
         </label>
         @if (u.self && newRole === 'USER') { <p class="warn">คุณจะไม่สามารถเข้าหน้าจัดการระบบได้อีก</p> }
+        @if (u.self && newRole === 'REVIEWER') { <p class="warn">คุณจะดูหน้าจัดการระบบได้อย่างเดียว แก้อะไรไม่ได้อีก</p> }
       }
     }
     <label class="lbl">เหตุผล <span class="req">(จำเป็น)</span>

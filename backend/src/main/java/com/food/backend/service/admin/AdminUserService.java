@@ -50,7 +50,7 @@ public class AdminUserService {
         this.access = access;
     }
 
-    /** q = username หรืออีเมล (บางส่วน, ไม่สนตัวพิมพ์); status = active | suspended; role = USER | ADMIN */
+    /** q = username หรืออีเมล (บางส่วน, ไม่สนตัวพิมพ์); status = active | suspended; role = USER | ADMIN | REVIEWER */
     public UserPage list(UUID self, String q, String status, String role, int page, int size) {
         int sz = Math.max(1, Math.min(MAX_PAGE_SIZE, size <= 0 ? 20 : size));
         int pg = Math.max(0, page);
@@ -142,7 +142,8 @@ public class AdminUserService {
         if (target == Role.ADMIN && u.get("suspended_at") != null) {
             throw new AdminRuleException("บัญชีนี้ถูกระงับอยู่ — เปิดบัญชีก่อนตั้งเป็นแอดมิน");
         }
-        if (target == Role.USER && u.get("suspended_at") == null && activeAdmins() <= 1) {
+        // ลดจาก ADMIN (เป็น USER หรือ REVIEWER) — ดูจาก role ปัจจุบัน: REVIEWER → USER ไม่เกี่ยวกับจำนวนแอดมิน
+        if (Role.ADMIN.name().equals(current) && u.get("suspended_at") == null && activeAdmins() <= 1) {
             throw new AdminRuleException("ลด role แอดมินคนสุดท้ายไม่ได้ — ต้องมีแอดมินที่ใช้งานได้อย่างน้อย 1 คน");
         }
         jdbc.update("UPDATE users SET role = ?, updated_at = now() WHERE id = ?", target.name(), id);
@@ -201,7 +202,7 @@ public class AdminUserService {
         try {
             return Role.valueOf(role == null ? "" : role.strip().toUpperCase());
         } catch (IllegalArgumentException e) {
-            throw new FieldValidationException("role", "role ต้องเป็น USER หรือ ADMIN");
+            throw new FieldValidationException("role", "role ต้องเป็น USER, REVIEWER หรือ ADMIN");
         }
     }
 

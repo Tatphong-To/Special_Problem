@@ -1,5 +1,7 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { tap } from 'rxjs';
+import { UserRole } from './auth.service';
 
 /** ตัวตนของแอดมินที่ login (GET /api/admin/me) */
 export interface AdminMe {
@@ -7,7 +9,8 @@ export interface AdminMe {
   username: string;
   displayName: string | null;
   avatarUrl: string | null;
-  role: 'ADMIN';
+  /** REVIEWER = ดูอย่างเดียว */
+  role: 'ADMIN' | 'REVIEWER';
 }
 
 /** เรื่องที่ต้องจัดการ (กระดิ่ง) — link = หน้าแอดมินที่เกี่ยวข้อง */
@@ -183,7 +186,7 @@ export interface AdminUserRow {
   lastActiveAt: string | null;
   status: 'active' | 'suspended';
   suspendedAt: string | null;
-  role: 'USER' | 'ADMIN';
+  role: UserRole;
   self: boolean;
 }
 
@@ -250,9 +253,11 @@ export interface AuditPage {
 @Injectable({ providedIn: 'root' })
 export class AdminService {
   private http = inject(HttpClient);
+  /** true = บัญชีผู้ประเมิน (REVIEWER): หน้าแอดมินปิดปุ่ม/ช่องแก้ไขทั้งหมด (backend ตอบ 403 อยู่แล้ว — นี่คือหน้าตา) */
+  readonly readOnly = signal(false);
 
   me() {
-    return this.http.get<AdminMe>('/api/admin/me');
+    return this.http.get<AdminMe>('/api/admin/me').pipe(tap(m => this.readOnly.set(m.role === 'REVIEWER')));
   }
 
   notifications() {
@@ -306,7 +311,7 @@ export class AdminService {
     return this.http.put<AdminUserRow>(`/api/admin/users/${id}/status`, { action, reason });
   }
 
-  setUserRole(id: string, role: 'USER' | 'ADMIN', reason: string) {
+  setUserRole(id: string, role: UserRole, reason: string) {
     return this.http.put<AdminUserRow>(`/api/admin/users/${id}/role`, { role, reason });
   }
 

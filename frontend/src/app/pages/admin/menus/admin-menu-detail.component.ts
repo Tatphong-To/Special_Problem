@@ -43,6 +43,8 @@ export class AdminMenuDetailComponent implements OnChanges {
   @ViewChild('panel') panel?: ElementRef<HTMLElement>;
 
   private admin = inject(AdminService);
+  /** บัญชีผู้ประเมิน: ส่วนที่แก้ได้ทั้งหมดกดไม่ได้ */
+  readonly ro = this.admin.readOnly;
   private auth = inject(AuthService);
 
   readonly stock = STOCK;

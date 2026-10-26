@@ -2797,3 +2797,21 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   ภาพที่เจ้าของส่งถูกครอปซ้าย ~12px จึงดูชิดกว่าจริง). capture 360/390/1440 ทั้งสองหน้า: ไม่มี scroll แนวนอน. ui_test3 +9 ข้อ (A2) 57/57,
   ui_password_otp 33/33, ui_close 20/20; CI ในเครื่องครบ: mvn verify 430 + JaCoCo + Checkstyle 0, LLM none smoke, lint 0 error,
   check:breakpoints, ng build production, ng test + coverage, scraper OK, docker build backend/frontend
+
+## 2026-10-27
+- [V22__reviewer_role, Role, SecurityConfig, AdminUserService, AdminAuditService, ReviewerAccountRunner, BackendApplication,
+  frontend admin (guard/service/layout/menus/users/settings, navbar, auth.service), tests (ReviewerAccessTest, ReviewerAccountRunnerTest,
+  tests/e2e/ui_reviewer.py), deploy/README.md 3.7.1, AGENTS.md] — บัญชีผู้ประเมินระบบ (เจ้าของเลือก role ดูอย่างเดียว):
+  role REVIEWER (V22 ขยาย chk_users_role). SecurityConfig: GET /api/admin/** = ADMIN หรือ REVIEWER, method อื่นทั้งหมด = ADMIN →
+  REVIEWER เห็นทุกหน้า (กติกาความเป็นส่วนตัวเดิม: อีเมลปิดบางส่วน, ไม่มีข้อมูลสุขภาพรายคน) แก้อะไรไม่ได้ (403). หน้าแอดมิน: AdminService.readOnly
+  (จาก /api/admin/me) → <fieldset class="ro-lock" [disabled]> (display:contents) ครอบส่วนแก้ไขของเมนู (ซ่อน/ชื่อ/tag/รูป/ย้อนกลับ),
+  ปุ่มระงับ/เปลี่ยน role, ค่าตั้ง + ป้าย "บัญชีดูอย่างเดียว" ที่หัวทุกหน้า + "ผู้ประเมินระบบ"; navbar แสดง "จัดการระบบ" ให้ REVIEWER;
+  guard เก็บ role จริง (เดิมตั้ง ADMIN เสมอ). หน้าผู้ใช้: ตัวกรอง/dialog มี REVIEWER (ค่าเริ่มต้น = สิทธิ์น้อยกว่าเดิม), badge สีส้ม.
+  แก้ข้อผิดเดิมใน setRole: กันลดแอดมินคนสุดท้ายดูจาก role ปัจจุบัน (เดิมดูแค่ target == USER → ADMIN→REVIEWER ข้ามได้, REVIEWER→USER ถูกบล็อกผิด).
+  คำสั่ง --app.reviewer.create=<u> (อีเมล <u>@example.com ไม่นับในสถิติ, รหัสผ่าน SecureRandom ตามกฎ 9 ตัว พิมพ์ stdout ครั้งเดียว ไม่ลง log)
+  / --app.reviewer.delete=<u> (ลบได้เฉพาะ REVIEWER) — audit USER_CREATE / USER_DELETE, ไม่เปิดเว็บเซิร์ฟเวอร์.
+  เทสต์: ReviewerAccessTest อ่าน endpoint จาก RequestMappingHandlerMapping — ทุกคำขอแก้ไขของ /api/admin/** 403 + audit/app_setting/ผู้ใช้ไม่เปลี่ยน,
+  ทุก GET 200 ไม่มีค่ารายคน (password/weight/height/allergies/age/gender/bmi) อีเมลเหมือนที่แอดมินเห็น, แอดมินตั้ง/ถอน REVIEWER;
+  ReviewerAccountRunnerTest 5; ui_reviewer 28/28 (ทุกหน้า, ปุ่ม/ช่องปิด, 390px, แอดมินตั้ง REVIEWER ผ่าน UI), ui_admin 150/150.
+  CI ในเครื่องครบ: mvn verify 438 + JaCoCo + Checkstyle 0, LLM none smoke, lint 0 error, check:breakpoints, ng build production,
+  ng test + coverage, scraper OK, docker build backend/frontend. mealrec-postgres ปิดอยู่ (เครื่อง restart) → docker compose start postgres

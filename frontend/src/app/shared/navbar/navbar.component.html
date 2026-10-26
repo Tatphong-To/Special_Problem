@@ -38,7 +38,7 @@
             <svg class="item-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4.5"/><path d="M3.5 21.5c.8-5 4.2-7.8 8.5-7.8s7.7 2.8 8.5 7.8z"/></svg>
             <span>โปรไฟล์ผู้ใช้</span>
           </button>
-          @if (user.role === 'ADMIN') {
+          @if (authService.canOpenAdmin()) {
             <button #menuItem type="button" class="dropdown-item" role="menuitem" tabindex="-1" (click)="goToAdmin()">
               <svg class="item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l8 3.2v5.6c0 5-3.4 9.1-8 10.2-4.6-1.1-8-5.2-8-10.2V5.7z"/><path class="item-tick" d="M8.5 12l2.4 2.4 4.6-4.8"/></svg>
               <span>จัดการระบบ</span>

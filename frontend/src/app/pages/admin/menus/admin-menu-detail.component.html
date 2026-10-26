@@ -27,6 +27,8 @@
         </div>
       </section>
 
+      <!-- ส่วนที่แก้ได้ (สถานะ / ชื่อและ tag / รูป / ย้อนกลับ) — บัญชีผู้ประเมินกดไม่ได้ -->
+      <fieldset class="ro-lock" [disabled]="ro()">
       <!-- สถานะ -->
       <section class="block" aria-labelledby="h-status">
         <h3 id="h-status">สถานะการแนะนำ</h3>
@@ -146,6 +148,8 @@
                   (click)="confirmRevert.set(true)">ย้อนส่วนที่เลือก</button>
         </section>
       }
+
+      </fieldset>
 
       <!-- ประวัติ -->
       <section class="block" aria-labelledby="h-history">

@@ -43,6 +43,8 @@ export class AdminLayoutComponent implements OnInit {
   ];
 
   me = signal<AdminMe | null>(null);
+  /** บัญชีผู้ประเมิน (REVIEWER) — ป้าย "บัญชีดูอย่างเดียว" ที่หัวทุกหน้า */
+  readonly readOnly = this.admin.readOnly;
   title = '';
   subtitle = '';
   showRange = false;
