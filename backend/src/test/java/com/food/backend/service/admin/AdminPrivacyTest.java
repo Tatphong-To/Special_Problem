@@ -68,7 +68,7 @@ class AdminPrivacyTest {
 
     @Test
     void masksEmail() {
-        assertThat(AdminPrivacy.maskEmail("natcha@gmail.com")).isEqualTo("na***@gmail.com");
+        assertThat(AdminPrivacy.maskEmail("natcha@example.com")).isEqualTo("na***@example.com");
         assertThat(AdminPrivacy.maskEmail("ab@x.co")).isEqualTo("a***@x.co");
         assertThat(AdminPrivacy.maskEmail("a@x.co")).isEqualTo("a***@x.co");
         assertThat(AdminPrivacy.maskEmail(null)).isNull();

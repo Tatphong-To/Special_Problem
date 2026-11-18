@@ -13,7 +13,7 @@ import java.util.Locale;
  *   <li>ข้อมูลที่บอกลักษณะของคน (คะแนน Behavior Score, เพศ, ช่วงอายุ, ภาพรวมการวิเคราะห์) จากผู้ใช้น้อยกว่า {@link #MIN_GROUP} คน
  *       (รวม 0) → value = null, label = "น้อยกว่า 5" (ไม่ส่งตัวเลขจริง)</li>
  *   <li>สัดส่วน (เพศ / ช่วงอายุ): ถ้าถูกซ่อนแค่ช่องเดียว ซ่อนช่องที่เล็กที่สุดที่เหลือด้วย — กันคำนวณย้อนจากยอดรวม</li>
- *   <li>อีเมลแสดงแบบปิดบางส่วน: natcha@gmail.com → na***@gmail.com</li>
+ *   <li>อีเมลแสดงแบบปิดบางส่วน: natcha@example.com → na***@example.com</li>
  * </ul>
  * บัญชีทดสอบ (@example.com) ไม่นับในสถิติ ({@link #realUser}) และผลวิเคราะห์สาธิต (is_demo) ไม่นับ
  */
@@ -121,7 +121,7 @@ public final class AdminPrivacy {
         return out;
     }
 
-    /** natcha@gmail.com → na***@gmail.com, a@x.com → a***@x.com; ไม่มีอีเมล → null */
+    /** natcha@example.com → na***@example.com, a@x.com → a***@x.com; ไม่มีอีเมล → null */
     public static String maskEmail(String email) {
         if (email == null || email.isBlank()) return null;
         int at = email.indexOf('@');
