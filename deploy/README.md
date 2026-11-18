@@ -5,7 +5,7 @@
                   ├─ /api/*, /actuator/health → 127.0.0.1:8080  backend  (Spring Boot)
                   └─ ที่เหลือ                  → 127.0.0.1:8081  frontend (nginx + ไฟล์ Angular)
                                                   postgres (ไม่เปิดพอร์ต, volume kinrai_pgdata)
-                  backend ─(LLM_PROVIDER=ollama)→ Ollama บนโน้ตบุ๊กผ่าน Tailscale 100.75.70.33:11434 (ปิดอยู่ → template)
+                  backend ─(LLM_PROVIDER=ollama)→ Ollama บนโน้ตบุ๊กผ่าน Tailscale <tailscale-ip>:11434 (ปิดอยู่ → template)
 
 PR เข้า main → CI ·  merge/push main → CI ผ่านทุก job → Deploy:
   build + push ghcr.io/tatphong-to/special_problem-{backend,frontend}:sha-<7> (+ latest)
@@ -50,8 +50,8 @@ PR เข้า main → CI ·  merge/push main → CI ผ่านทุก job
 
 | ชนิด | ชื่อ | ค่า |
 |---|---|---|
-| secret | `VPS_HOST` | `179.197.241.36` |
-| secret | `VPS_USER` | `deploy` |
+| secret | `VPS_HOST` | `<vps-ip>` |
+| secret | `VPS_USER` | `<user>` |
 | secret | `VPS_SSH_KEY` | private key ที่สร้างไว้ใช้ deploy โดยเฉพาะ (2.2) |
 | secret | `VPS_KNOWN_HOSTS` | **บังคับ** — host key ที่ตรวจ fingerprint แล้ว (2.2); ไม่มี = job deploy fail (ไม่ keyscan เอง ไม่ปิด StrictHostKeyChecking) |
 | variable | `APP_URL` | ตั้ง **หลัง** ตั้ง VPS เสร็จ (3.5): `http://kinraidee.tech` → หลัง certbot เปลี่ยนเป็น `https://kinraidee.tech` |
@@ -63,13 +63,13 @@ PR เข้า main → CI ·  merge/push main → CI ผ่านทุก job
 ```bash
 # (เครื่องเจ้าของ) คีย์แยกจากคีย์ส่วนตัว
 ssh-keygen -t ed25519 -f kinrai_deploy -N "" -C "github-actions-deploy"
-ssh-copy-id -i kinrai_deploy.pub deploy@179.197.241.36
+ssh-copy-id -i kinrai_deploy.pub <user>@<vps-ip>
 # เนื้อหาไฟล์ kinrai_deploy (private) → secret VPS_SSH_KEY แล้วลบไฟล์ในเครื่องทิ้ง
 
 # host key ของ VPS
-ssh-keyscan -t ed25519 179.197.241.36 > vps_known_hosts      # ← ค่าที่จะใส่ secret
+ssh-keyscan -t ed25519 <vps-ip> > vps_known_hosts      # ← ค่าที่จะใส่ secret
 ssh-keygen -lf vps_known_hosts                                # fingerprint ที่ได้จากเครือข่าย
-ssh deploy@179.197.241.36 'ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub'   # fingerprint จริงบนเครื่อง
+ssh <user>@<vps-ip> 'ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub'   # fingerprint จริงบนเครื่อง
 ```
 fingerprint (`SHA256:...`) ทั้งสองบรรทัด **ต้องตรงกัน** — ตรงแล้วจึงใส่เนื้อหา `vps_known_hosts` เป็น secret `VPS_KNOWN_HOSTS`
 (ถ้าไม่ตรง = อาจมีคนดักกลางทาง/คนละเครื่อง ห้ามใช้). ปลอดภัยที่สุดคือดู fingerprint บนเครื่องผ่าน console ของผู้ให้บริการ VPS
@@ -95,16 +95,16 @@ Required reviewers ของ production — Settings → Environments → `produ
 2. (แนะนำ) **Deployment branches and tags** → Selected branches → `main`
 3. หลังจากนี้ job "Deploy to VPS" จะรอที่หน้า Actions จนผู้มีสิทธิ์กด **Review deployments → Approve**
 
-## 3. VPS — ตั้งครั้งแรก (user `deploy`)
+## 3. VPS — ตั้งครั้งแรก (user `<user>`)
 
 ### 3.1 copy ไฟล์ (จากเครื่องเจ้าของ ที่ root ของ repo)
 ```bash
-ssh deploy@179.197.241.36 'mkdir -p ~/app/seed'
+ssh <user>@<vps-ip> 'mkdir -p ~/app/seed'
 scp deploy/docker-compose.yml deploy/deploy.sh deploy/make-env.sh deploy/restore-seed.sh deploy/backup-db.sh \
-    deploy@179.197.241.36:~/app/
-scp database/seed/reference.sql.gz deploy@179.197.241.36:~/app/seed/
-scp deploy/nginx.conf deploy@179.197.241.36:~/kinraidee.tech.nginx.conf
-ssh deploy@179.197.241.36 'chmod +x ~/app/*.sh'
+    <user>@<vps-ip>:~/app/
+scp database/seed/reference.sql.gz <user>@<vps-ip>:~/app/seed/
+scp deploy/nginx.conf <user>@<vps-ip>:~/kinraidee.tech.nginx.conf
+ssh <user>@<vps-ip> 'chmod +x ~/app/*.sh'
 ```
 
 ### 3.2 สร้าง .env
@@ -174,7 +174,7 @@ crontab -e
 # เพิ่มบรรทัด (ทุกวัน 03:15 เวลาเครื่อง):
 15 3 * * * /home/deploy/app/backup-db.sh >> /home/deploy/backups/backup.log 2>&1
 ```
-ควรดึงไฟล์สำรองออกนอก VPS เป็นระยะ: `scp 'deploy@179.197.241.36:backups/*.dump' .`
+ควรดึงไฟล์สำรองออกนอก VPS เป็นระยะ: `scp '<user>@<vps-ip>:backups/*.dump' .`
 
 ---
 
@@ -204,7 +204,7 @@ docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB
 ```
 ใช้ GUI จากเครื่องตัวเอง: เปิดอุโมงค์ SSH ไปที่ container (ไม่เปิดพอร์ตบน VPS)
 ```bash
-ssh -L 15432:$(ssh deploy@179.197.241.36 "docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' kinrai-postgres-1"):5432 deploy@179.197.241.36
+ssh -L 15432:$(ssh <user>@<vps-ip> "docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' kinrai-postgres-1"):5432 <user>@<vps-ip>
 # แล้วต่อ localhost:15432 user mealrec_user รหัส DB_PASSWORD ใน ~/app/.env
 ```
 แก้ข้อมูลจริง: สำรองก่อนทุกครั้ง (`./backup-db.sh`)
@@ -227,10 +227,10 @@ docker compose up -d --wait                                       # backend โ�
 cd ~/app && nano .env
 #   none:    LLM_PROVIDER=none
 #   ollama:  LLM_PROVIDER=ollama
-#            OLLAMA_BASE_URL=http://100.75.70.33:11434
+#            OLLAMA_BASE_URL=http://<tailscale-ip>:11434
 #            LLM_MODEL=qwen3.5:9b          (หรือ qwen2.5:7b)
 docker compose up -d backend
-docker compose exec backend wget -qO- http://100.75.70.33:11434/api/tags | head -c 200   # ollama: ตรวจว่าเห็นโมเดล
+docker compose exec backend wget -qO- http://<tailscale-ip>:11434/api/tags | head -c 200   # ollama: ตรวจว่าเห็นโมเดล
 ```
 โหมด ollama: โน้ตบุ๊กปิด/Ollama ล่ม → คำแนะนำและแชต AI ใช้ template อัตโนมัติ (ไม่ error) — เปิดกลับมาก็ใช้ LLM ได้เองไม่ต้องรีสตาร์ท
 
@@ -256,8 +256,8 @@ docker compose exec backend wget -qO- http://100.75.70.33:11434/api/tags | head 
 ไฟล์แก้ผ่านชั้นทับ `recipe_override` + audit log (ผู้แก้ = script) — มีโหมดทดลอง (ROLLBACK) / จริง (`-v apply=1`), รันซ้ำได้ไม่ซ้ำ
 ```bash
 # (เครื่องเจ้าของ) copy ไฟล์ขึ้น VPS
-ssh deploy@179.197.241.36 'mkdir -p ~/app/fixes'
-scp database/fixes/2026-10-24_home_tab_tags.sql deploy@179.197.241.36:~/app/fixes/
+ssh <user>@<vps-ip> 'mkdir -p ~/app/fixes'
+scp database/fixes/2026-10-24_home_tab_tags.sql <user>@<vps-ip>:~/app/fixes/
 
 # (VPS) สำรอง → ทดลอง → ดูจำนวนแถว/รายการ → จริง → เปิด backend ใหม่
 cd ~/app

@@ -2447,7 +2447,7 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
 - [tests/smoke/smoke.sh] — health, หน้าแรก, SPA route, GET /api/tags, GET /api/recipes (ไม่แตะ LLM) ลองซ้ำ ≤ 120 วิ
 - [.github/workflows/deploy.yml] — workflow_run: conclusion success + head_branch main + event push; environment production;
   VPS_KNOWN_HOSTS บังคับ (ไม่ keyscan); up → smoke → mark-good / rollback + fail; concurrency deploy-production
-- [deploy/make-env.sh] — --llm none (ค่าเริ่มต้น) | ollama (http://100.75.70.33:11434, qwen3.5:9b); ไม่มี IMAGE_TAG แล้ว
+- [deploy/make-env.sh] — --llm none (ค่าเริ่มต้น) | ollama (http://<tailscale-ip>:11434, qwen3.5:9b); ไม่มี IMAGE_TAG แล้ว
 - [deploy/README.md] — known_hosts + เทียบ fingerprint, branch protection / required reviewers (private repo ต้อง GitHub Pro — Student Pack),
   rollback ด้วยมือ, เข้า DB ผ่าน docker compose exec / SSH tunnel, restore จาก backup, สลับ LLM
 - [frontend/nginx.conf] — /actuator/health ส่งต่อ backend เหมือน deploy/nginx.conf (smoke test ใช้ได้ทั้ง dev compose และ VPS)
@@ -2819,3 +2819,7 @@ Cloudflare/anti-bot บล็อก · selector หลุดที่การ�
   @example.com) ด้วย `docker compose run --rm --no-deps backend --app.reviewer.create=<u>` — รหัสผ่านสุ่มแจ้งเจ้าของทางแชตครั้งเดียว (ไม่บันทึกที่ไหน).
   ตรวจบนเว็บจริงทั้ง 3 บัญชี: login ได้ role REVIEWER, GET overview/users/menus/settings 200, PUT settings / ระงับบัญชี 403.
   ลบหลังประเมิน: `--app.reviewer.delete=<u>` (deploy/README.md 3.7.1)
+
+## 2026-11-19
+- [README.md, deploy/.env.example] — เขียน README ภาษาไทย (ข้อเท็จจริงตรวจจากโค้ด/DB จริง; ลองรันทั้งแบบ dev และ
+  docker-compose.dev.yml ผ่าน); เปลี่ยน OLLAMA_BASE_URL ใน .env.example เป็น placeholder

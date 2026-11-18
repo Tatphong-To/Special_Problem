@@ -40,7 +40,7 @@ Special_Problem/      # working dir (branch: Natcha-Update)
     deploy.sh          # บน VPS: up <sha-tag> / mark-good / rollback / status (image tag :deployed, ~/app/.last_good_tag)
     .env.example, make-env.sh (--llm none|ollama), restore-seed.sh, backup-db.sh, nginx.conf (Nginx ของเครื่อง VPS)
     export-seed.sh     # (ในเครื่อง) DB → database/seed/reference.sql.gz
-  README.md            # ยังว่าง (PLAN 8.3)
+  README.md            # เอกสารโครงการภาษาไทย (ภาพรวม, สถาปัตยกรรม, ER, tech stack, วิธีรัน, deploy)
   .gitignore
   CLAUDE.md            # ไฟล์สั้นๆ ชี้มาอ่าน docs/AGENTS.md (@docs/AGENTS.md) — อยู่ที่ root
   database/
